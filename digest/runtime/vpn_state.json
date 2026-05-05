@@ -1,0 +1,76 @@
+{
+  "action": "connect",
+  "slug": "germaniya_156_118",
+  "prefer": "auto",
+  "tried": [
+    "external_amnezia_gui"
+  ],
+  "attempts": [
+    {
+      "backend": "external_amnezia_gui",
+      "ok": true,
+      "result": {
+        "ok": true,
+        "kind": "external_amnezia_gui",
+        "slug": "germaniya_156_118",
+        "socks5": "socks5://127.0.0.1:10808",
+        "http": null,
+        "exit_ip": "93.185.156.118",
+        "exit_country": "DE",
+        "exit_city": "Frankfurt am Main",
+        "exit_org": "AS216127 INTERNATIONAL HOSTING COMPANY LIMITED"
+      },
+      "probe": {
+        "probes": [
+          {
+            "url": "https://t.me",
+            "reachable": true,
+            "status": 200,
+            "via_proxy": false
+          },
+          {
+            "url": "https://www.newsnow.co.uk",
+            "reachable": true,
+            "status": 200,
+            "via_proxy": false
+          },
+          {
+            "url": "https://www.reuters.com",
+            "reachable": false,
+            "error": "HTTP Error 401: HTTP Forbidden"
+          }
+        ],
+        "blocked_count": 1,
+        "all_reachable": false,
+        "degraded_mode": true
+      }
+    }
+  ],
+  "connected": true,
+  "backend_used": "external_amnezia_gui",
+  "final_probe": {
+    "probes": [
+      {
+        "url": "https://t.me",
+        "reachable": true,
+        "status": 200,
+        "via_proxy": false
+      },
+      {
+        "url": "https://www.newsnow.co.uk",
+        "reachable": true,
+        "status": 200,
+        "via_proxy": false
+      },
+      {
+        "url": "https://www.reuters.com",
+        "reachable": false,
+        "error": "HTTP Error 401: HTTP Forbidden"
+      }
+    ],
+    "blocked_count": 1,
+    "all_reachable": false,
+    "degraded_mode": true
+  },
+  "ts": "2026-04-30T21:07:45+00:00"
+}

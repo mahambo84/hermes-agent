@@ -1,0 +1,1074 @@
+version: 5
+description: |
+  Полная база источников военно-политического дайджеста.
+  Источник правды — плоский source_catalog. Легаси-секции sources.* удалены
+  (см. backups/sources_yaml/). Поле fetch_profile добавлено для роутинга
+  (см. этап I плана hermes_digest_overhaul).
+metadata:
+  last_updated: 2026-05-01 00:55:00+03:00
+  schema_version: 5
+  total_sources: 53
+  by_class:
+    C1: 13
+    C2: 19
+    C3: 20
+    C4: 1
+    C5: 0
+  by_type:
+    rss: 16
+    website: 8
+    telegram: 26
+    manual: 3
+  aggregators_count: 2
+  cleanup_history:
+  - date: 2026-05-01
+    action: removed_dead_telegram_handles
+    removed_ids:
+    - tg_annan_news
+    - tg_austriatary
+    - tg_instituteforgovernment
+    - tg_tovarisch_ai
+    - tg_inasmchannel
+    - tg_turanar
+    - tg_afrikar
+    reason: |
+      MTProto-проверка показала: 5 handle (annan_news, austriatary,
+      instituteforgovernment, tovarisch_ai, inasmchannel) не существуют
+      (username_not_occupied); 2 handle (turanar, afrikar) указывают
+      на личные аккаунты (chat_type=private), а не на каналы.
+      См. RUNBOOK / mtproto_handle_check.py.
+  - date: 2026-05-01
+    action: fixed_telegram_handle_typo
+    changes:
+    - tg_bbc_russian: '@bbc_russian → @BBCRussian'
+    reason: |
+      Реальный handle BBC News Русская служба — @BBCRussian (camelCase
+      без подчёркивания). 386K подписчиков, активный.
+  - date: 2026-05-01
+    action: added_telegram_channels
+    added_ids:
+    - tg_anna_news
+    - tg_mib_india
+    - tg_ot_portal_news
+    reason: |
+      Все 3 канала проверены через MTProto (mtproto_handle_check.py),
+      существуют как channel-type, активны (свежие посты сегодня).
+      ANNA NEWS — 242K подписчиков, военно-политическое агентство (C1);
+      MIB India — официальный гос-канал министерства Индии (C1);
+      Восточная Трибуна — региональный портал по Дальнему Востоку (C3).
+  - date: 2026-05-01
+    action: added_western_top_tier_websites
+    added_ids:
+    - nyt_international
+    - cnn_world
+    reason: |
+      NYT International и CNN World добавлены как top-tier западные СМИ
+      (class C1). Probe через web_render показал доступность во всех
+      3 fetch_profile (static_http / playwright_stealth / flaresolverr);
+      выбран playwright_stealth — статика отдаёт только превью, JS-рендер
+      даёт полный текст (NYT 50KB, CNN 26KB).
+  - date: 2026-05-01
+    action: fixed_inosmichannel_access_profile
+    changes:
+    - 'tg_inosmichannel: auth_required → open, fallback_mode: vpn_first → tme_static'
+    reason: |
+      MTProto-проверка показала, что @inosmichannel — публичный канал
+      (chat_type=channel, 150K подписчиков, активен). Прежняя классификация
+      auth_required была некорректной; канал доступен и через MTProto,
+      и через t.me/s/inosmichannel без авторизации.
+priorities:
+  language:
+    ru: 1.1
+    en: 1.1
+    other: 1.0
+quality:
+  minimum_sources_per_event: 2
+  novelty_window_hours: 48
+  scenario_probability_min: 50
+  significance_scale:
+  - 1
+  - 10
+  significance_baseline_threshold: 6
+  maximum_sources_to_display: 50
+aggregators:
+  newsnow:
+    enabled: true
+    type: aggregator
+    script: /home/maksim/.hermes/skills/news/newsnow_reader/scripts/read.py
+    priority: high
+    fallback_enabled: true
+    notes: |
+      Меta-агрегатор UK; парсится отдельным скриптом, выдаёт ссылки,
+      которые далее проходят через основной пайплайн.
+  dahab_pro:
+    enabled: true
+    type: aggregator
+    url: https://www.dahab.pro/
+    collection_mode: browser_chromium
+    access_profile: js_heavy,anti_bot
+    fallback_mode: manual_verification
+    fetch_profile: playwright_stealth
+    notes: |
+      Арабский OSINT-агрегатор; требует JS-рендеринг и persistent cookies.
+source_catalog:
+- id: aljazeera_main
+  name: Al Jazeera All News
+  url: https://www.aljazeera.com/xml/rss/all.xml
+  type: rss
+  region: MiddleEast/Qatar
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: vpn_first
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: aljazeera_mideast
+  name: Al Jazeera Middle East
+  url: https://www.aljazeera.com/xml/rss/middle_east.xml
+  type: rss
+  region: MiddleEast
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: vpn_first
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: rt_russian
+  name: RT на русском
+  url: https://russian.rt.com/rss
+  type: rss
+  region: Russia/RU
+  direction: media
+  class: C1
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: japantimes
+  name: Japan Times
+  url: https://www.japantimes.co.jp/feed/
+  type: rss
+  region: Asia/Japan
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: syria_direct
+  name: Syria Direct
+  url: https://syriadirect.org/feed/
+  type: rss
+  region: MiddleEast/Syria
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tirana_times
+  name: Tirana Times
+  url: https://www.tiranatimes.com/feed/
+  type: rss
+  region: Europe/Albania
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: civil_georgia
+  name: Civil Georgia
+  url: https://civil.ge/feed
+  type: rss
+  region: Europe/Georgia
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: europarl
+  name: European Parliament Press Releases
+  url: https://www.europarl.europa.eu/rss/doc/press-releases/en.xml
+  type: rss
+  region: Europe/UE
+  direction: official
+  class: C2
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: moldpres
+  name: Moldovan President RSS
+  url: https://www.moldpres.md/config/rss.php?lang=eng
+  type: rss
+  region: Europe/Moldova
+  direction: official
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: ukrinform
+  name: Ukrinform Last News
+  url: https://www.ukrinform.net/rss/block-lastnews
+  type: rss
+  region: Europe/Ukraine
+  direction: official
+  class: C2
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: lemonde
+  name: Le Monde International
+  url: https://www.lemonde.fr/en/rss/une.xml
+  type: rss
+  region: Europe/France
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: gov_uk
+  name: UK Government News
+  url: https://www.gov.uk/search/news-and-communications.atom
+  type: rss
+  region: Europe/UK
+  direction: official
+  class: C1
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: bmas_germany
+  name: BMAS — German Federal Ministry of Labour and Social Affairs
+  url: https://www.bmas.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed.xml
+  type: rss
+  region: Europe/Germany
+  direction: official
+  class: C3
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  notes: |
+    ! Это министерство труда и социальной политики ФРГ, не оборонное.
+    ? TODO: рассмотреть замену на BMVg (https://www.bmvg.de/) для военной тематики.
+- id: aksalser
+  name: Aksalser News
+  url: http://www.aksalser.com/news/feed/
+  type: rss
+  region: MiddleEast/Syria
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: bbc_world
+  name: BBC World News RSS
+  url: https://feeds.bbci.co.uk/news/world/rss.xml
+  type: rss
+  region: Europe/UK
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: nytimes_world
+  name: New York Times World
+  url: https://rss.nytimes.com/services/xml/rss/nyt/World.xml
+  type: rss
+  region: Global/International
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  fetch_profile: static_http
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: us_dod
+  name: US Department of Defense
+  url: https://www.dod.mil/
+  type: website
+  region: NorthAmerica/USA
+  direction: official
+  class: C1
+  access_profile: open
+  collection_mode: http
+  fallback_mode: browser_first
+  fetch_profile: playwright_stealth
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.95
+  verification_success: 0.95
+- id: us_centcom
+  name: US Central Command (CENTCOM)
+  url: https://www.centcom.mil/
+  type: website
+  region: NorthAmerica/USA
+  direction: official
+  class: C1
+  access_profile: open
+  collection_mode: http
+  fallback_mode: vpn_first
+  fetch_profile: playwright_stealth_geo
+  geo_profile: us_west
+  early_signal: true
+  historical_usage: 0.92
+  verification_success: 0.92
+- id: whitehouse
+  name: The White House
+  url: https://www.whitehouse.gov/
+  type: website
+  region: NorthAmerica/USA
+  direction: official
+  class: C1
+  access_profile: open
+  collection_mode: http
+  fallback_mode: browser_first
+  fetch_profile: playwright_stealth
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.93
+  verification_success: 0.93
+- id: un_main
+  name: United Nations
+  url: https://www.un.org/
+  type: website
+  region: Global/International
+  direction: official
+  class: C1
+  access_profile: open
+  collection_mode: http
+  fallback_mode: browser_first
+  fetch_profile: playwright_stealth
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.94
+  verification_success: 0.94
+- id: nato_main
+  name: North Atlantic Treaty Organization
+  url: https://www.nato.int/
+  type: website
+  region: Europe/NATO
+  direction: official
+  class: C1
+  access_profile: open
+  collection_mode: http
+  fallback_mode: browser_first
+  fetch_profile: playwright_stealth
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.91
+  verification_success: 0.91
+- id: osce_main
+  name: OSCE Organization
+  url: https://www.osce.org/
+  type: website
+  region: Europe/Global
+  direction: official
+  class: C2
+  access_profile: open
+  collection_mode: http
+  fallback_mode: browser_first
+  fetch_profile: playwright_stealth
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.87
+  verification_success: 0.87
+- id: nyt_international
+  name: The New York Times — International
+  url: https://www.nytimes.com/international/
+  type: website
+  region: NorthAmerica/USA
+  direction: media
+  class: C1
+  access_profile: open
+  collection_mode: http
+  fallback_mode: browser_first
+  fetch_profile: playwright_stealth
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.9
+  verification_success: 0.9
+  description: 'NYT International — англоязычная западная пресса top-tier;
+    освещение конфликтов с проамериканской / проевропейской оптикой.
+    Полный JS-рендер через Playwright (статика отдаёт превью без статей).'
+- id: cnn_world
+  name: CNN World
+  url: https://edition.cnn.com/world
+  type: website
+  region: NorthAmerica/USA
+  direction: media
+  class: C1
+  access_profile: open
+  collection_mode: http
+  fallback_mode: browser_first
+  fetch_profile: playwright_stealth
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.88
+  verification_success: 0.88
+  description: 'CNN World (edition.cnn.com) — крупнейшая американская
+    cable-news сеть; ежедневное покрытие международных событий.
+    Полный текст через Playwright stealth.'
+- id: tg_rybar
+  name: Rybar
+  url: https://t.me/rybar
+  telegram_handle: '@rybar'
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C1
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_vpoanalytics
+  name: VPO Analytics
+  url: https://t.me/vpoanalytics
+  telegram_handle: '@vpoanalytics'
+  type: telegram
+  region: MiddleEast
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_trtnarusskom
+  name: TRT Russian
+  url: https://t.me/trtnarusskom
+  telegram_handle: '@trtnarusskom'
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_kief_point
+  name: Kief Point
+  url: https://t.me/kief_point
+  telegram_handle: '@kief_point'
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_protest_syria
+  name: Protest Syria
+  url: https://t.me/protest_syria
+  telegram_handle: '@protest_syria'
+  type: telegram
+  region: MiddleEast/Syria
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_sof_news24
+  name: SOF News 24
+  url: https://t.me/sof_news24
+  telegram_handle: '@sof_news24'
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_arabiasocialism
+  name: Arab Socialism
+  url: https://t.me/arabiasocialism
+  telegram_handle: '@arabiasocialism'
+  type: telegram
+  region: MiddleEast
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_bbbreaking
+  name: BBBreaking
+  url: https://t.me/bbbreaking
+  telegram_handle: '@bbbreaking'
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_mayday_7700
+  name: Mayday 7700
+  url: https://t.me/mayday_7700
+  telegram_handle: '@mayday_7700'
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_cyber_mipz
+  name: Cyber MipZ
+  url: https://t.me/cyber_MipZ
+  telegram_handle: '@cyber_MipZ'
+  type: telegram
+  region: Global/Technology
+  direction: telegram_channel
+  class: C4
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_russian_osint
+  name: Russian OSINT
+  url: https://t.me/Russian_OSINT
+  telegram_handle: '@Russian_OSINT'
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_directorate4
+  name: Directorate 4
+  url: https://t.me/directorate4
+  telegram_handle: '@directorate4'
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_poisk_mil
+  name: Poisk Military
+  url: https://t.me/poisk_mil
+  telegram_handle: '@poisk_mil'
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_tass_agency
+  name: TASS Agency
+  url: https://t.me/tass_agency
+  telegram_handle: '@tass_agency'
+  type: telegram
+  region: Russia/RU
+  direction: official
+  class: C1
+  access_profile: official
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_bbc_russian
+  name: BBC News | Русская служба
+  url: https://t.me/BBCRussian
+  telegram_handle: '@BBCRussian'
+  type: telegram
+  region: Europe/UK
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_iranist1
+  name: IRANist 1
+  url: https://t.me/iranist1
+  telegram_handle: '@iranist1'
+  type: telegram
+  region: MiddleEast/Iran
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_radioazadi1
+  name: Radio Azadi 1
+  url: https://t.me/radioazadi1
+  telegram_handle: '@radioazadi1'
+  type: telegram
+  region: MiddleEast/Iran
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_voiceofisrael
+  name: Voice of Israel
+  url: https://t.me/voiceofisrael
+  telegram_handle: '@voiceofisrael'
+  type: telegram
+  region: MiddleEast/Israel
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_semenovkirill
+  name: Semenov Kirill
+  url: https://t.me/semenovkirill
+  telegram_handle: '@semenovkirill'
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_oleg_blokhin
+  name: Oleg Blokhin
+  url: https://t.me/oleg_blokhin
+  telegram_handle: '@oleg_blokhin'
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_rybar_africa
+  name: Rybar Africa
+  url: https://t.me/rybar_africa
+  telegram_handle: '@rybar_africa'
+  type: telegram
+  region: Africa
+  direction: telegram_channel
+  class: C3
+  access_profile: auth_required
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Рыбарь — африканские конфликты и события в Африке
+- id: tg_tovarish_ii
+  name: Tovarish II
+  url: https://t.me/tovarish_ii
+  telegram_handle: '@tovarish_ii'
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C3
+  access_profile: auth_required
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военный блогер, оперативная информация
+- id: tg_inosmichannel
+  name: ИноСМИ
+  url: https://t.me/inosmichannel
+  telegram_handle: '@inosmichannel'
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: tme_static
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.7
+  verification_success: 0.7
+  description: 'Агрегатор иностранных СМИ (ИноСМИ) — переводы зарубежных
+    публикаций о России и мире, 150K подписчиков, активный.'
+- id: tg_anna_news
+  name: ANNA NEWS
+  url: https://t.me/anna_news
+  telegram_handle: '@anna_news'
+  type: telegram
+  region: Russia/Caucasus
+  direction: telegram_channel
+  class: C1
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: tme_static
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.85
+  verification_success: 0.85
+  description: 'Abkhazian Network News Agency (ANNA NEWS) — крупнейшее независимое
+    военно-политическое агентство постсоветского пространства. 242K подписчиков,
+    публикует ежедневные сводки с фронтов и аналитику.'
+- id: tg_mib_india
+  name: 'Ministry of Information & Broadcasting India'
+  url: https://t.me/MIB_India
+  telegram_handle: '@MIB_India'
+  type: telegram
+  region: Asia/India
+  direction: telegram_channel
+  class: C1
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: tme_static
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.8
+  verification_success: 0.9
+  description: 'Официальный канал Министерства информации и вещания Индии.
+    Государственные релизы, позиция Дели по международным конфликтам, индийско-китайские
+    и индийско-пакистанские отношения.'
+- id: tg_ot_portal_news
+  name: 'Восточная Трибуна | Новости'
+  url: https://t.me/ot_portal_news
+  telegram_handle: '@ot_portal_news'
+  type: telegram
+  region: Asia/RussianFarEast
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: tme_static
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: 'Региональный новостной портал по Дальнему Востоку и азиатскому
+    направлению (Россия — Китай — Корея — Япония).'
+- id: manual_52
+  name: 'Manual intake #53'
+  url: ''
+  type: manual
+  region: Unknown/Unknown
+  direction: manual
+  class: C3
+  access_profile: open
+  collection_mode: manual
+  fallback_mode: manual_verification
+  fetch_profile: none
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.0
+  verification_success: 0.0
+- id: manual_53
+  name: 'Manual intake #54'
+  url: ''
+  type: manual
+  region: Unknown/Unknown
+  direction: manual
+  class: C3
+  access_profile: open
+  collection_mode: manual
+  fallback_mode: manual_verification
+  fetch_profile: none
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.0
+  verification_success: 0.0
+- id: manual_54
+  name: 'Manual intake #55'
+  url: ''
+  type: manual
+  region: Unknown/Unknown
+  direction: manual
+  class: C3
+  access_profile: open
+  collection_mode: manual
+  fallback_mode: manual_verification
+  fetch_profile: none
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.0
+  verification_success: 0.0
+source_roles:
+  aggregators:
+  - dahab_pro
+  - newsnow
+  official_government:
+  - us_dod
+  - us_centcom
+  - whitehouse
+  - un_main
+  - nato_main
+  - osce_main
+  - gov_uk
+  - bmas_germany
+  - ukrinform
+  - europarl
+  - rt_russian
+  - moldpres
+  - tg_tass_agency
+  media_verified:
+  - bbc_world
+  - aljazeera_main
+  - aljazeera_mideast
+  - nytimes_world
+  - lemonde
+  - japantimes
+monitoring_policy:
+  quality_first: true
+  queue_mode: prioritized
+  target_focus:
+  - Ukraine
+  - MiddleEast
+  - US-Israel-Iran
+  - Russia
+  - NATO
+  - Europe/EU
+  class_intervals_min:
+    C1: 30
+    C2: 60
+    C3: 180
+    C4: 720
+    C5: 60
+  conservative_priority_bootstrap: true
+  gpu_degradation_thresholds:
+    queue_wait_warning_ms: 120000
+    queue_wait_degraded_ms: 300000
+    vram_warning_pct: 85
+    vram_degraded_pct: 95
+monitoring_policy_extended:
+  priority_regions:
+  - MiddleEast
+  - Europe/Ukraine
+  - NorthAmerica/USA
+  - Russia/RU
+  - Africa/Sahel
+  - Asia/CentralAsia
+  minimum_sources_by_class:
+    C1: 2
+    C2: 3
+    C3: 5
+  fallback_strategy:
+    enabled: true
+    max_failures_before_degradation: 3
+    auto_switch_to_alternatives: true
+    report_missing_sources: true
+  source_status_check_interval: 3600
+  deprecated_sources: []
+  experimental_sources: []
+collection_settings:
+  max_concurrent_requests: 10
+  request_delay_ms: 500
+  max_retries_per_source: 3
+  timeout_seconds: 30
+  use_steady_state: true
+  rate_limit_headers: true
+verification_settings:
+  cross_reference_threshold: 0.7
+  confidence_minimum: 0.6
+  duplicate_detection_window_hours: 48
+  source_reputation_weight: 0.3
+  recency_weight: 0.2
+fetch_profile_defaults:
+  static_http:
+    timeout_s: 20
+    max_retries: 3
+    backoff_s: 2
+  playwright_local:
+    timeout_s: 25
+    simulate_human: false
+  playwright_stealth:
+    timeout_s: 30
+    simulate_human: true
+    persistent_context: true
+  playwright_stealth_geo:
+    timeout_s: 35
+    simulate_human: true
+    persistent_context: true
+    require_vpn: true
+  flaresolverr:
+    endpoint: http://127.0.0.1:8191/v1
+    timeout_s: 60
+  mtproto:
+    rate_limit_per_min: 20
+    cache_ttl_s: 180
+geo_profiles:
+  none:
+    description: Без VPN — direct connection
+    wireguard_conf: null
+  ru_ru:
+    description: RU exit для российских СМИ
+    wireguard_conf: /home/maksim/.hermes/digest/vpn_profiles/ru_ru.conf
+  de_eu:
+    description: EU exit для BBC, Reuters, европейских ресурсов
+    wireguard_conf: /home/maksim/.hermes/digest/vpn_profiles/de_eu.conf
+  us_west:
+    description: US-West exit для DoD, CENTCOM, AP
+    wireguard_conf: /home/maksim/.hermes/digest/vpn_profiles/us_west.conf
+  me:
+    description: Middle East / TR exit для региональных СМИ
+    wireguard_conf: /home/maksim/.hermes/digest/vpn_profiles/me.conf

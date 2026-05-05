@@ -1,0 +1,32 @@
+aggregator: newsnow
+url_root: https://www.newsnow.co.uk
+fetch_profile: playwright_stealth
+persistent: true
+simulate_human: true
+accept_cookies: true
+
+categories:
+  - id: world_news
+    url: https://www.newsnow.co.uk/h/World+News
+    selector: a[href*="/A/"]
+  - id: russia
+    url: https://www.newsnow.co.uk/h/World+News/Russia
+    selector: a[href*="/A/"]
+  - id: ukraine_war
+    url: https://www.newsnow.co.uk/h/World+News/War+and+Terrorism/Russo-Ukrainian+War
+    selector: a[href*="/A/"]
+  - id: israel
+    url: https://www.newsnow.co.uk/h/World+News/Middle+East/Israel
+    selector: a[href*="/A/"]
+  - id: iran
+    url: https://www.newsnow.co.uk/h/World+News/Middle+East/Iran
+    selector: a[href*="/A/"]
+  - id: africa_conflict
+    url: https://www.newsnow.co.uk/h/World+News/Africa
+    selector: a[href*="/A/"]
+
+# ! Расширять до URL оригинала — аггрегатор отдаёт redirect-ссылку /A/<id>.
+# ! Отдельный handler следует за redirect, нормализует URL, отдаёт в основной пайплайн.
+expand_links: true
+expand_max_per_section: 25
+rate_limit_seconds: 60

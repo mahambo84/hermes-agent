@@ -1,0 +1,790 @@
+{
+  "generated_at_utc": "2026-04-30T21:58:26.968433+00:00",
+  "checked": 53,
+  "reachable": 53,
+  "unreachable": 0,
+  "mtproto_active": false,
+  "results": [
+    {
+      "id": "aljazeera_main",
+      "name": "Al Jazeera All News",
+      "url": "https://www.aljazeera.com/xml/rss/all.xml",
+      "type": "rss",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 594,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 17292,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "civil_georgia",
+      "name": "Civil Georgia",
+      "url": "https://civil.ge/feed",
+      "type": "rss",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 670,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 51468,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "europarl",
+      "name": "European Parliament Press Releases",
+      "url": "https://www.europarl.europa.eu/rss/doc/press-releases/en.xml",
+      "type": "rss",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 777,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 19741,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tirana_times",
+      "name": "Tirana Times",
+      "url": "https://www.tiranatimes.com/feed/",
+      "type": "rss",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 840,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 107896,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "japantimes",
+      "name": "Japan Times",
+      "url": "https://www.japantimes.co.jp/feed/",
+      "type": "rss",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 881,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 40210,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "rt_russian",
+      "name": "RT на русском",
+      "url": "https://russian.rt.com/rss",
+      "type": "rss",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 1012,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 72092,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "moldpres",
+      "name": "Moldovan President RSS",
+      "url": "https://www.moldpres.md/config/rss.php?lang=eng",
+      "type": "rss",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 581,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 12024,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "syria_direct",
+      "name": "Syria Direct",
+      "url": "https://syriadirect.org/feed/",
+      "type": "rss",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 1249,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 267946,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "gov_uk",
+      "name": "UK Government News",
+      "url": "https://www.gov.uk/search/news-and-communications.atom",
+      "type": "rss",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 541,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 12677,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "ukrinform",
+      "name": "Ukrinform Last News",
+      "url": "https://www.ukrinform.net/rss/block-lastnews",
+      "type": "rss",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 734,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 25720,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "bmas_germany",
+      "name": "BMAS — German Federal Ministry of Labour and Social Affairs",
+      "url": "https://www.bmas.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed.xml",
+      "type": "rss",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 618,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 27306,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "lemonde",
+      "name": "Le Monde International",
+      "url": "https://www.lemonde.fr/en/rss/une.xml",
+      "type": "rss",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 924,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 22583,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "bbc_world",
+      "name": "BBC World News RSS",
+      "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+      "type": "rss",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 804,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 23786,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "nytimes_world",
+      "name": "New York Times World",
+      "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+      "type": "rss",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 897,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 126429,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "un_main",
+      "name": "United Nations",
+      "url": "https://www.un.org/",
+      "type": "website",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 561,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 11048,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "whitehouse",
+      "name": "The White House",
+      "url": "https://www.whitehouse.gov/",
+      "type": "website",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 937,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 264403,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "aksalser",
+      "name": "Aksalser News",
+      "url": "http://www.aksalser.com/news/feed/",
+      "type": "rss",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 1452,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 93288,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "osce_main",
+      "name": "OSCE Organization",
+      "url": "https://www.osce.org/",
+      "type": "website",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 819,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 181248,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "cnn_world",
+      "name": "CNN World",
+      "url": "https://edition.cnn.com/world",
+      "type": "website",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 1161,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 4296975,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "nato_main",
+      "name": "North Atlantic Treaty Organization",
+      "url": "https://www.nato.int/",
+      "type": "website",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 1633,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 302148,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "nyt_international",
+      "name": "The New York Times — International",
+      "url": "https://www.nytimes.com/international/",
+      "type": "website",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 2300,
+        "status_code": 200,
+        "via": "urllib",
+        "body_size": 1448791,
+        "fetch_profile_used": null
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "aljazeera_mideast",
+      "name": "Al Jazeera Middle East",
+      "url": "https://www.aljazeera.com/xml/rss/middle_east.xml",
+      "type": "rss",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 7883,
+        "status_code": 404,
+        "via": "web_render",
+        "body_size": 275656,
+        "fetch_profile_used": "playwright_stealth"
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "us_centcom",
+      "name": "US Central Command (CENTCOM)",
+      "url": "https://www.centcom.mil/",
+      "type": "website",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 12503,
+        "status_code": 200,
+        "via": "web_render",
+        "body_size": 293820,
+        "fetch_profile_used": "flaresolverr"
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "us_dod",
+      "name": "US Department of Defense",
+      "url": "https://www.dod.mil/",
+      "type": "website",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "elapsed_ms": 13564,
+        "status_code": 200,
+        "via": "web_render",
+        "body_size": 224431,
+        "fetch_profile_used": "flaresolverr"
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_rybar",
+      "name": "Rybar",
+      "url": "https://t.me/rybar",
+      "telegram_handle": "@rybar",
+      "type": "telegram",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 15
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_vpoanalytics",
+      "name": "VPO Analytics",
+      "url": "https://t.me/vpoanalytics",
+      "telegram_handle": "@vpoanalytics",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 14
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_trtnarusskom",
+      "name": "TRT Russian",
+      "url": "https://t.me/trtnarusskom",
+      "telegram_handle": "@trtnarusskom",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 8
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_kief_point",
+      "name": "Kief Point",
+      "url": "https://t.me/kief_point",
+      "telegram_handle": "@kief_point",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 13
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_protest_syria",
+      "name": "Protest Syria",
+      "url": "https://t.me/protest_syria",
+      "telegram_handle": "@protest_syria",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 11
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_sof_news24",
+      "name": "SOF News 24",
+      "url": "https://t.me/sof_news24",
+      "telegram_handle": "@sof_news24",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 19
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_arabiasocialism",
+      "name": "Arab Socialism",
+      "url": "https://t.me/arabiasocialism",
+      "telegram_handle": "@arabiasocialism",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_bbbreaking",
+      "name": "BBBreaking",
+      "url": "https://t.me/bbbreaking",
+      "telegram_handle": "@bbbreaking",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 16
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_mayday_7700",
+      "name": "Mayday 7700",
+      "url": "https://t.me/mayday_7700",
+      "telegram_handle": "@mayday_7700",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 11
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_cyber_mipz",
+      "name": "Cyber MipZ",
+      "url": "https://t.me/cyber_MipZ",
+      "telegram_handle": "@cyber_MipZ",
+      "type": "telegram",
+      "class": "C4",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_russian_osint",
+      "name": "Russian OSINT",
+      "url": "https://t.me/Russian_OSINT",
+      "telegram_handle": "@Russian_OSINT",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 15
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_directorate4",
+      "name": "Directorate 4",
+      "url": "https://t.me/directorate4",
+      "telegram_handle": "@directorate4",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 6
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_poisk_mil",
+      "name": "Poisk Military",
+      "url": "https://t.me/poisk_mil",
+      "telegram_handle": "@poisk_mil",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 12
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_tass_agency",
+      "name": "TASS Agency",
+      "url": "https://t.me/tass_agency",
+      "telegram_handle": "@tass_agency",
+      "type": "telegram",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_bbc_russian",
+      "name": "BBC News | Русская служба",
+      "url": "https://t.me/BBCRussian",
+      "telegram_handle": "@BBCRussian",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_iranist1",
+      "name": "IRANist 1",
+      "url": "https://t.me/iranist1",
+      "telegram_handle": "@iranist1",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 18
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_radioazadi1",
+      "name": "Radio Azadi 1",
+      "url": "https://t.me/radioazadi1",
+      "telegram_handle": "@radioazadi1",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_voiceofisrael",
+      "name": "Voice of Israel",
+      "url": "https://t.me/voiceofisrael",
+      "telegram_handle": "@voiceofisrael",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_semenovkirill",
+      "name": "Semenov Kirill",
+      "url": "https://t.me/semenovkirill",
+      "telegram_handle": "@semenovkirill",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_oleg_blokhin",
+      "name": "Oleg Blokhin",
+      "url": "https://t.me/oleg_blokhin",
+      "telegram_handle": "@oleg_blokhin",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 13
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_rybar_africa",
+      "name": "Rybar Africa",
+      "url": "https://t.me/rybar_africa",
+      "telegram_handle": "@rybar_africa",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 17
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_tovarish_ii",
+      "name": "Tovarish II",
+      "url": "https://t.me/tovarish_ii",
+      "telegram_handle": "@tovarish_ii",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 15
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_inosmichannel",
+      "name": "ИноСМИ",
+      "url": "https://t.me/inosmichannel",
+      "telegram_handle": "@inosmichannel",
+      "type": "telegram",
+      "class": "C2",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_anna_news",
+      "name": "ANNA NEWS",
+      "url": "https://t.me/anna_news",
+      "telegram_handle": "@anna_news",
+      "type": "telegram",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 13
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_mib_india",
+      "name": "Ministry of Information & Broadcasting India",
+      "url": "https://t.me/MIB_India",
+      "telegram_handle": "@MIB_India",
+      "type": "telegram",
+      "class": "C1",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "tg_ot_portal_news",
+      "name": "Восточная Трибуна | Новости",
+      "url": "https://t.me/ot_portal_news",
+      "telegram_handle": "@ot_portal_news",
+      "type": "telegram",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "tme_static",
+        "items_count": 20
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "manual_52",
+      "name": "Manual intake #53",
+      "type": "manual",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "manual"
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "manual_53",
+      "name": "Manual intake #54",
+      "type": "manual",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "manual"
+      },
+      "recommendation": "ok"
+    },
+    {
+      "id": "manual_54",
+      "name": "Manual intake #55",
+      "type": "manual",
+      "class": "C3",
+      "result": {
+        "reachable": true,
+        "via": "manual"
+      },
+      "recommendation": "ok"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "event_id": "ev_cluster_1",
+  "fingerprint": "e9da55fb6590e979",
+  "semantic_key": "cluster_1",
+  "title": "Russia and Ukraine announce rival ceasefires as deadly strikes continue",
+  "source_url": "https://www.bbc.com/news/articles/c1e2zjz22p9o?at_medium=RSS&at_campaign=rss",
+  "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml",
+  "published_at": "Tue, 05 May 2026 15:08:10 GMT",
+  "source_role": "primary",
+  "aggregator_clickthrough_verified": false,
+  "cross_feed_matches": 1,
+  "cluster_size": 1,
+  "cluster_domains": [
+    "www.bbc.com"
+  ],
+  "confidence": 0.58,
+  "confidence_components": {
+    "independence": 0.333,
+    "freshness": 0.992,
+    "cross_feed_consistency": 0.25,
+    "source_type_weight": 1.0
+  },
+  "requires_verification": false,
+  "novelty": "significant_update",
+  "significance_1_10": 8,
+  "relevance_for_rf": "needs_analysis",
+  "vector": {
+    "enabled": true,
+    "ok": true,
+    "embedding_model": "text-embedding-mxbai-embed-large-v1",
+    "cluster_id": null,
+    "nearest_neighbors": [],
+    "similarity_duplicate_flag": false
+  }
+}

@@ -1,0 +1,16 @@
+[Unit]
+Description=Hermes embedding proxy (LMStudio primary + OpenRouter fallback)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+WorkingDirectory=/home/maksim/.hermes/services/embedding_proxy
+ExecStart=/home/maksim/.hermes/services/embedding_proxy/run.sh
+Restart=on-failure
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

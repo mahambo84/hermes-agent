@@ -1,0 +1,80 @@
+# Runtime and process state
+*.pid
+*.lock
+*.log
+.update_check
+.hermes_history
+.skills_prompt_snapshot.json
+gateway.lock
+gateway.pid
+gateway_state.json
+processes.json
+
+# Secrets and local auth
+.env
+auth.json
+auth.lock
+
+# Runtime databases
+state.db
+state.db-shm
+state.db-wal
+
+# Logs and caches
+logs/
+cache/
+models_dev_cache.json
+ollama_cloud_models_cache.json
+cron_output.log
+
+# Cron runtime outputs
+cron/.tick.lock
+cron/output/
+
+# Sessions and memory runtime
+sessions/
+memories/
+
+# VPN profiles (содержат приватные ключи и конфиги серверов)
+digest/vpn_profiles/
+!digest/vpn_profiles/.gitkeep
+!digest/vpn_profiles/README.md
+
+# Web UI runtime
+webui/.sessions.json
+webui/.signing_key
+webui/bootstrap-*.log
+webui/last_workspace.txt
+webui/sessions/
+webui/workspaces.json
+webui/settings.json
+
+# Checkpoints and transient files
+checkpoints/
+backups/
+.session/
+
+# Python artifacts
+**/__pycache__/
+*.pyc
+.venv/
+
+# Local toolchains and runtime state
+.local-node/
+state/
+
+# Large local skill packs and utilities not part of digest MVP
+skills/**
+!skills/workflows/
+!skills/workflows/military-digest/
+!skills/workflows/military-digest/SKILL.md
+!skills/news/
+!skills/news/newsnow_reader/
+!skills/news/newsnow_reader/scripts/
+!skills/news/newsnow_reader/scripts/read.py
+!skills/news/newsnow_reader/scripts/read_nlp.py
+!skills/news/newsnow_reader/scripts/README.md
+
+bin/
+channel_directory.json
+SOUL.md

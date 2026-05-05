@@ -1,0 +1,194 @@
+r"""Smoke-тесты этапа A: парсинг sources.yaml, build_source_inventory, regex Telegram.
+
+* Проверяем целостность плоского source_catalog (схема v5).
+* Проверяем, что build_source_inventory корректно агрегирует группы из catalog.
+* Проверяем, что regex tgme_widget_message и /s/{handle}/\d+ ловят сырьё.
+"""
+from __future__ import annotations
+
+import importlib.util
+import unittest
+from pathlib import Path
+
+import yaml
+
+
+SOURCES_YAML = Path("/home/maksim/.hermes/digest/sources.yaml")
+COLLECT_PATH = Path("/home/maksim/.hermes/digest/scripts/collect_sources.py")
+
+# * Загружаем модуль collect_sources для тестов.
+SPEC = importlib.util.spec_from_file_location("collect_sources", COLLECT_PATH)
+collect_sources = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(collect_sources)
+
+
+class SourcesYamlIntegrityTests(unittest.TestCase):
+    """sources.yaml — единый источник правды, легаси удалено."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.data = yaml.safe_load(SOURCES_YAML.read_text(encoding="utf-8"))
+
+    def test_no_legacy_sources_block(self) -> None:
+        self.assertNotIn("sources", self.data)
+
+    def test_no_source_catalog_merged(self) -> None:
+        self.assertNotIn("source_catalog_merged", self.data)
+
+    def test_source_catalog_present_and_flat(self) -> None:
+        catalog = self.data.get("source_catalog")
+        self.assertIsInstance(catalog, list)
+        # ! Minimum 40 sources — оставляем запас на естественную ротацию
+        # (мёртвые handle удаляются скриптами, новые добавляются вручную).
+        # Health-floor: 9 C1 + ~15 C2/C3 = ~25 — больше этого не должно
+        # просесть без явного решения архитектора.
+        self.assertGreaterEqual(len(catalog), 40)
+
+    def test_no_duplicate_ids(self) -> None:
+        ids = [e["id"] for e in self.data["source_catalog"]]
+        self.assertEqual(len(ids), len(set(ids)))
+
+    def test_metadata_matches_catalog(self) -> None:
+        catalog = self.data["source_catalog"]
+        meta = self.data["metadata"]
+        self.assertEqual(meta["total_sources"], len(catalog))
+        by_type = {}
+        for entry in catalog:
+            t = entry.get("type")
+            by_type[t] = by_type.get(t, 0) + 1
+        self.assertEqual(meta["by_type"]["rss"], by_type.get("rss", 0))
+        self.assertEqual(meta["by_type"]["website"], by_type.get("website", 0))
+        self.assertEqual(meta["by_type"]["telegram"], by_type.get("telegram", 0))
+        self.assertEqual(meta["by_type"]["manual"], by_type.get("manual", 0))
+
+    def test_source_roles_refs_exist(self) -> None:
+        ids = {e["id"] for e in self.data["source_catalog"]}
+        # ! aggregators ссылаются на отдельный блок.
+        ids.add("newsnow")
+        ids.add("dahab_pro")
+        for role, items in (self.data.get("source_roles") or {}).items():
+            for ref in items:
+                self.assertIn(ref, ids, msg=f"broken ref in {role}: {ref}")
+
+    def test_aggregators_block_present(self) -> None:
+        agg = self.data.get("aggregators") or {}
+        self.assertIn("newsnow", agg)
+        self.assertIn("dahab_pro", agg)
+
+
+class CollectSourcesShimTests(unittest.TestCase):
+    """load_sources восстанавливает legacy sources.* shim из плоского каталога."""
+
+    def test_load_sources_status_ok(self) -> None:
+        loaded = collect_sources.load_sources()
+        self.assertEqual(loaded["status"], "ok")
+        self.assertGreater(len(loaded["catalog"]), 0)
+
+    def test_load_sources_returns_shim(self) -> None:
+        loaded = collect_sources.load_sources()
+        sources = loaded["sources"]
+        self.assertIn("rss", sources)
+        self.assertIn("websites", sources)
+        self.assertIn("telegram_open_channels", sources)
+        self.assertIn("telegram_closed_channels", sources)
+        self.assertIn("manual_intake", sources)
+        self.assertGreater(len(sources["rss"]["feeds"]), 0)
+        self.assertGreater(len(sources["websites"]["urls"]), 0)
+        self.assertGreater(len(sources["telegram_open_channels"]["channels"]), 0)
+
+
+class BuildSourceInventoryTests(unittest.TestCase):
+    """build_source_inventory считает группы из каталога, включая closed-telegram."""
+
+    def test_inventory_groups_from_catalog(self) -> None:
+        loaded = collect_sources.load_sources()
+        inv = collect_sources.build_source_inventory(
+            loaded["sources"], loaded["catalog"]
+        )
+        groups = inv["groups"]
+        self.assertEqual(
+            groups["rss"] + groups["websites"]
+            + groups["telegram_open_channels"] + groups["telegram_closed_channels"]
+            + groups["manual_intake"],
+            inv["catalog_size"],
+        )
+        self.assertEqual(inv["catalog_size"], len(loaded["catalog"]))
+
+    def test_inventory_includes_closed_telegram(self) -> None:
+        loaded = collect_sources.load_sources()
+        inv = collect_sources.build_source_inventory(
+            loaded["sources"], loaded["catalog"]
+        )
+        self.assertGreaterEqual(inv["groups"]["telegram_closed_channels"], 1)
+
+
+class TelegramRegexTests(unittest.TestCase):
+    """Regex tgme_widget_message не должен искать литерал \\b."""
+
+    def test_widget_class_match(self) -> None:
+        html = b'<div class="tgme_widget_message foo">post1</div>'
+        self.assertEqual(
+            collect_sources.extract_telegram_items_count(html, "@rybar"), 1
+        )
+
+    def test_multiple_widget_matches(self) -> None:
+        html = (
+            b'<div class="tgme_widget_message a">x</div>'
+            b'<div class="tgme_widget_message b">y</div>'
+        )
+        self.assertEqual(
+            collect_sources.extract_telegram_items_count(html, "@rybar"), 2
+        )
+
+    def test_fallback_url_pattern(self) -> None:
+        html = b"link /s/rybar/123 and /s/rybar/456 and /s/rybar/789"
+        self.assertEqual(
+            collect_sources.extract_telegram_items_count(html, "@rybar"), 3
+        )
+
+    def test_empty_input(self) -> None:
+        self.assertEqual(
+            collect_sources.extract_telegram_items_count(b"", "@rybar"), 0
+        )
+
+
+class TelegramHtmlExtractTests(unittest.TestCase):
+    """Посты с витрины t.me попадают в формат RSS-item для evidence."""
+
+    def test_parse_widget_wrap_extracts_link_title_time(self) -> None:
+        html = (
+            b'<div class="tgme_widget_message_wrap">'
+            b'<a class="tgme_widget_message_date" href="https://t.me/s/rybar/999">'
+            b'<time datetime="2025-01-02T03:04:05+00:00"></time></a>'
+            b'<div class="tgme_widget_message_text js-message_text">Hello <b>world</b></div>'
+            b"</div>"
+        )
+        items = collect_sources.parse_telegram_channel_html_items(
+            html,
+            "@rybar",
+            "https://t.me/s/rybar",
+            source_id="tg_rybar",
+            limit=5,
+        )
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["link"], "https://t.me/rybar/999")
+        self.assertIn("Hello", items[0]["title"])
+        self.assertEqual(items[0]["feed"], "https://t.me/s/rybar")
+        self.assertEqual(items[0]["source_collector"], "telegram_tme_static")
+
+    def test_merge_dedupes_by_link(self) -> None:
+        rss = [{"title": "A", "link": "https://x/1", "published_at": "", "feed": "https://x/rss"}]
+        tg = [
+            {"title": "B", "link": "https://t.me/c/1", "published_at": "", "feed": "https://t.me/s/c"},
+            {"title": "Dup", "link": "https://x/1", "published_at": "", "feed": "tg"},
+        ]
+        m = collect_sources.merge_rss_and_telegram_news_items(rss, tg)
+        links = {x["link"].lower() for x in m}
+        self.assertIn("https://x/1", links)
+        self.assertIn("https://t.me/c/1", links)
+        self.assertEqual(len(m), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

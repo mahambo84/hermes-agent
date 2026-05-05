@@ -1,0 +1,20 @@
+{
+  "id": "fa567ac93198",
+  "recipient": "hramof@gmail.com",
+  "subject": "[Hermes] Военно-политическая сводка — 2026-05-01 07:12 UTC",
+  "job_id": "284f0ad9",
+  "enqueued_at": "2026-05-01T07:12:59.570009+00:00",
+  "attempts": 13,
+  "next_attempt_at": "2026-05-01T13:40:42.019898+00:00",
+  "channel_pref": [
+    "gmail"
+  ],
+  "last_attempt_at": "2026-05-01T13:50:41.773734+00:00",
+  "last_result": {
+    "ok": false,
+    "channel": "gmail",
+    "error_type": "SMTPServerDisconnected",
+    "error": "Connection unexpectedly closed: timed out",
+    "elapsed_ms": 20022
+  }
+}

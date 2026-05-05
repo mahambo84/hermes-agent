@@ -1,0 +1,90 @@
+[
+  {
+    "events_total": 10,
+    "duplicates_detected": 12,
+    "availability_status": null,
+    "has_silent": true,
+    "has_rf_block": true,
+    "has_editorial_notes": true,
+    "script_timeout": false,
+    "path": "/home/maksim/.hermes/cron/output/80e6e9a1e0ba/2026-04-26_06-33-32.md",
+    "cycle": 1
+  },
+  {
+    "events_total": 9,
+    "duplicates_detected": 4,
+    "availability_status": null,
+    "has_silent": true,
+    "has_rf_block": false,
+    "has_editorial_notes": true,
+    "script_timeout": false,
+    "path": "/home/maksim/.hermes/cron/output/80e6e9a1e0ba/2026-04-27_06-37-28.md",
+    "cycle": 2
+  },
+  {
+    "events_total": 7,
+    "duplicates_detected": 3,
+    "availability_status": "degraded",
+    "has_silent": true,
+    "has_rf_block": false,
+    "has_editorial_notes": true,
+    "script_timeout": false,
+    "path": "/home/maksim/.hermes/cron/output/80e6e9a1e0ba/2026-04-28_06-32-27.md",
+    "cycle": 3
+  },
+  {
+    "events_total": 22,
+    "duplicates_detected": 1,
+    "availability_status": null,
+    "has_silent": true,
+    "has_rf_block": true,
+    "has_editorial_notes": true,
+    "script_timeout": false,
+    "path": "/home/maksim/.hermes/cron/output/98f607388167/2026-04-26_18-44-41.md",
+    "cycle": 4
+  },
+  {
+    "events_total": 16,
+    "duplicates_detected": 0,
+    "availability_status": null,
+    "has_silent": true,
+    "has_rf_block": false,
+    "has_editorial_notes": true,
+    "script_timeout": false,
+    "path": "/home/maksim/.hermes/cron/output/98f607388167/2026-04-27_18-32-58.md",
+    "cycle": 5
+  },
+  {
+    "events_total": null,
+    "duplicates_detected": null,
+    "availability_status": null,
+    "has_silent": true,
+    "has_rf_block": false,
+    "has_editorial_notes": true,
+    "script_timeout": true,
+    "path": "/home/maksim/.hermes/cron/output/98f607388167/2026-04-28_18-34-55.md",
+    "cycle": 6
+  },
+  {
+    "events_total": 4,
+    "duplicates_detected": 13,
+    "availability_status": null,
+    "has_silent": true,
+    "has_rf_block": false,
+    "has_editorial_notes": true,
+    "script_timeout": false,
+    "path": "/home/maksim/.hermes/cron/output/7c4a1d9e2f30/2026-04-27_07-49-18.md",
+    "cycle": 7
+  },
+  {
+    "events_total": 8,
+    "duplicates_detected": 1,
+    "availability_status": null,
+    "has_silent": true,
+    "has_rf_block": false,
+    "has_editorial_notes": true,
+    "script_timeout": false,
+    "path": "/home/maksim/.hermes/cron/output/7c4a1d9e2f30/2026-04-27_22-17-46.md",
+    "cycle": 8
+  }
+]

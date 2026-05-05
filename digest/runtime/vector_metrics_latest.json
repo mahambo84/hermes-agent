@@ -1,0 +1,33 @@
+{
+  "generated_at_utc": "2026-05-05T15:31:51.883102+00:00",
+  "enabled": true,
+  "ok": true,
+  "embedding_model": "text-embedding-mxbai-embed-large-v1",
+  "latency_ms": 1192,
+  "embedding_dim": 1024,
+  "threshold_dup": 0.94,
+  "threshold_update": 0.86,
+  "thresholds_after_update": {
+    "canary_started_at": "2026-04-27T00:00:00+00:00",
+    "canary_days": 5,
+    "threshold_dup": 0.94,
+    "threshold_update": 0.86,
+    "runs": 3,
+    "last_observed_duplicate_rate": 0.0,
+    "last_observed_mean_top_similarity": 0.8608,
+    "updated_at": "2026-05-05T15:31:53.464138+00:00"
+  },
+  "events_input": 26,
+  "events_output": 25,
+  "fallback_to_semantic_key": false,
+  "embedding_stage_dispatch": {
+    "stage_env_passed": true,
+    "dispatcher_exit_code": 0,
+    "active_provider": "custom:lmstudio",
+    "stage_provider_order": [
+      "custom:lmstudio",
+      "GigaChat",
+      "OpenRouter"
+    ]
+  }
+}

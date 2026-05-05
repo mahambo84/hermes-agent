@@ -1,0 +1,27 @@
+# Пример переменных окружения для автоподключения VPN в режиме CLI.
+# Скопируйте нужные строки в ~/.hermes/.env и подставьте свои команды.
+
+HERMES_VPN_MODE=cli
+
+# Команда проверки статуса VPN (должна вернуть код 0, если VPN активен)
+HERMES_VPN_STATUS_CMD=echo "status not configured"
+
+# Команда подключения VPN
+HERMES_VPN_CONNECT_CMD=echo "connect not configured"
+
+# Команда отключения VPN (опционально)
+HERMES_VPN_DISCONNECT_CMD=echo "disconnect not configured"
+
+# Ретраи подключения и таймауты
+HERMES_VPN_CONNECT_RETRIES=2
+HERMES_VPN_RETRY_DELAY_SEC=6
+HERMES_VPN_CONNECT_TIMEOUT_SEC=30
+HERMES_VPN_PROBE_TIMEOUT_SEC=5
+
+# Список URL для проверки доступности через запятую
+HERMES_VPN_PROBE_URLS=https://t.me,https://www.newsnow.co.uk,https://www.reuters.com
+
+# Пример SSH-обертки для сервера Amnezia (замените PLACEHOLDER-значения):
+# HERMES_VPN_STATUS_CMD=ssh YOUR_USER@YOUR_AMNEZIA_HOST "amneziactl status"
+# HERMES_VPN_CONNECT_CMD=ssh YOUR_USER@YOUR_AMNEZIA_HOST "amneziactl connect YOUR_PROFILE"
+# HERMES_VPN_DISCONNECT_CMD=ssh YOUR_USER@YOUR_AMNEZIA_HOST "amneziactl disconnect YOUR_PROFILE"

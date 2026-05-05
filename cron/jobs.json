@@ -1,0 +1,229 @@
+{
+  "jobs": [
+    {
+      "id": "80e6e9a1e0ba",
+      "name": "Military Digest 06:30",
+      "prompt": "\u0421\u0444\u043e\u0440\u043c\u0438\u0440\u0443\u0439 \u0441\u0443\u0442\u043e\u0447\u043d\u0443\u044e \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u0443\u044e \u0441\u0432\u043e\u0434\u043a\u0443 \u043f\u043e \u0442\u0435\u043a\u0443\u0449\u0435\u043c\u0443 script context \u0438 \u043f\u0440\u043e\u043c\u043f\u0442\u0443 /home/maksim/.hermes/digest/prompts/military_digest_prompt.txt.",
+      "skills": [
+        "military-digest"
+      ],
+      "skill": "military-digest",
+      "model": "qwen/qwen3.5-9b",
+      "provider": "custom:lmstudio",
+      "base_url": "http://192.168.2.107:1234/v1",
+      "script": "/home/maksim/.hermes/scripts/digest_collect_sources.py",
+      "schedule": {
+        "kind": "cron",
+        "expr": "30 6 * * *",
+        "display": "30 6 * * *"
+      },
+      "schedule_display": "30 6 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 11
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-04-25T14:48:04.854707+03:00",
+      "next_run_at": "2026-05-06T06:30:00+03:00",
+      "last_run_at": "2026-05-04T06:33:12.876251+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": "platform 'email' not configured/enabled",
+      "deliver": "telegram,email:hramof@mail.ru",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/home/maksim/.hermes"
+    },
+    {
+      "id": "98f607388167",
+      "name": "Military Digest 18:30",
+      "prompt": "\u0421\u0444\u043e\u0440\u043c\u0438\u0440\u0443\u0439 \u0441\u0443\u0442\u043e\u0447\u043d\u0443\u044e \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u0443\u044e \u0441\u0432\u043e\u0434\u043a\u0443 \u043f\u043e \u0442\u0435\u043a\u0443\u0449\u0435\u043c\u0443 script context \u0438 \u043f\u0440\u043e\u043c\u043f\u0442\u0443 /home/maksim/.hermes/digest/prompts/military_digest_prompt.txt.",
+      "skills": [
+        "military-digest"
+      ],
+      "skill": "military-digest",
+      "model": "qwen/qwen3.5-9b",
+      "provider": "custom:lmstudio",
+      "base_url": "http://192.168.2.107:1234/v1",
+      "script": "/home/maksim/.hermes/scripts/digest_collect_sources.py",
+      "schedule": {
+        "kind": "cron",
+        "expr": "30 18 * * *",
+        "display": "30 18 * * *"
+      },
+      "schedule_display": "30 18 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 8
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-04-25T14:48:04.858914+03:00",
+      "next_run_at": "2026-05-06T18:30:00+03:00",
+      "last_run_at": "2026-05-05T18:35:31.810316+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": "platform 'email' not configured/enabled",
+      "deliver": "telegram,email:hramof@mail.ru",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/home/maksim/.hermes"
+    },
+    {
+      "id": "7c4a1d9e2f30",
+      "name": "Military Digest Weekly 06:30",
+      "prompt": "\u0421\u0444\u043e\u0440\u043c\u0438\u0440\u0443\u0439 \u043d\u0435\u0434\u0435\u043b\u044c\u043d\u0443\u044e \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u0443\u044e \u0441\u0432\u043e\u0434\u043a\u0443 \u043f\u043e \u0442\u0435\u043a\u0443\u0449\u0435\u043c\u0443 script context \u0438 \u043f\u0440\u043e\u043c\u043f\u0442\u0443 /home/maksim/.hermes/digest/prompts/military_digest_prompt.txt.",
+      "skills": [
+        "military-digest"
+      ],
+      "skill": "military-digest",
+      "model": "qwen/qwen3.5-9b",
+      "provider": "custom:lmstudio",
+      "base_url": "http://192.168.2.107:1234/v1",
+      "script": "/home/maksim/.hermes/scripts/digest_collect_sources_weekly.py",
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 7 * * 1",
+        "display": "0 7 * * 1"
+      },
+      "schedule_display": "0 7 * * 1",
+      "repeat": {
+        "times": null,
+        "completed": 2
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-04-26T22:48:00+03:00",
+      "next_run_at": "2026-05-11T07:00:00+03:00",
+      "last_run_at": "2026-04-27T22:18:01.479932+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": "delivery error: Telegram send failed: Timed out",
+      "deliver": "telegram,email:hramof@mail.ru",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/home/maksim/.hermes"
+    },
+    {
+      "id": "f9218185064a",
+      "name": "Military Digest OnDemand",
+      "prompt": "\u0421\u0444\u043e\u0440\u043c\u0438\u0440\u0443\u0439 \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u0443\u044e \u0430\u043d\u0430\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u0443\u044e \u0441\u0432\u043e\u0434\u043a\u0443 \u043d\u0430 \u0440\u0443\u0441\u0441\u043a\u043e\u043c \u044f\u0437\u044b\u043a\u0435 \u043f\u043e \u0443\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u043d\u043e\u043c\u0443 \u043a\u043e\u043d\u0432\u0435\u0439\u0435\u0440\u0443. \u0415\u0441\u043b\u0438 \u0434\u0430\u043d\u043d\u044b\u0445 \u043d\u0435\u0434\u043e\u0441\u0442\u0430\u0442\u043e\u0447\u043d\u043e, \u044f\u0432\u043d\u043e \u0443\u043a\u0430\u0436\u0438 \u043e\u0433\u0440\u0430\u043d\u0438\u0447\u0435\u043d\u0438\u044f \u0438 \u0440\u0435\u0436\u0438\u043c \u0434\u0435\u0433\u0440\u0430\u0434\u0430\u0446\u0438\u0438.",
+      "skills": [
+        "military-digest"
+      ],
+      "skill": "military-digest",
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": "/home/maksim/.hermes/scripts/digest_collect_sources.py",
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 0 1 1 *",
+        "display": "0 0 1 1 *"
+      },
+      "schedule_display": "0 0 1 1 *",
+      "repeat": {
+        "times": null,
+        "completed": 8
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-04-25T16:11:41.292165+03:00",
+      "next_run_at": "2027-01-01T00:00:00+03:00",
+      "last_run_at": "2026-04-25T23:07:29.994617+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "telegram,email:hramof@mail.ru",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/home/maksim/.hermes"
+    },
+    {
+      "id": "9fb438df0fd6",
+      "name": "Military Digest Cleanup",
+      "prompt": "\u041e\u0447\u0438\u0441\u0442\u0438 \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0438\u0435 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442\u044b \u0434\u0430\u0439\u0434\u0436\u0435\u0441\u0442\u0430 \u0438 \u043f\u043e\u0434\u0440\u0435\u0436\u044c \u043b\u043e\u0433\u0438 \u043f\u043e \u043f\u043e\u043b\u0438\u0442\u0438\u043a\u0435 \u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": "digest_cleanup_runtime.py",
+      "context_from": null,
+      "schedule": {
+        "kind": "cron",
+        "expr": "10 4 * * *",
+        "display": "10 4 * * *"
+      },
+      "schedule_display": "10 4 * * *",
+      "repeat": {
+        "times": null,
+        "completed": 8
+      },
+      "enabled": true,
+      "state": "scheduled",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-04-25T16:11:47.068782+03:00",
+      "next_run_at": "2026-05-06T04:10:00+03:00",
+      "last_run_at": "2026-05-04T04:13:08.058891+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/home/maksim/.hermes"
+    },
+    {
+      "id": "e6c9efeff615",
+      "name": "Model Preflight: Military Digest Weekly 06:30",
+      "prompt": "\u0412\u044b\u043f\u043e\u043b\u043d\u0438 preflight-\u0434\u0438\u0430\u0433\u043d\u043e\u0441\u0442\u0438\u043a\u0443 \u043f\u0440\u043e\u0432\u0430\u0439\u0434\u0435\u0440\u0430 \u043c\u043e\u0434\u0435\u043b\u0438 \u0437\u0430 10 \u043c\u0438\u043d\u0443\u0442 \u0434\u043e \u0441\u043b\u0435\u0434\u0443\u044e\u0449\u0435\u0433\u043e \u043c\u043e\u0434\u0435\u043b\u044c\u043d\u043e\u0433\u043e cron-\u0437\u0430\u043f\u0443\u0441\u043a\u0430.",
+      "skills": [],
+      "skill": null,
+      "model": null,
+      "provider": null,
+      "base_url": null,
+      "script": "model_dispatcher_preflight.py",
+      "context_from": null,
+      "schedule": {
+        "kind": "once",
+        "run_at": "2026-05-04T06:50:00+03:00",
+        "display": "once at 2026-05-04 06:50"
+      },
+      "schedule_display": "once at 2026-05-04 06:50",
+      "repeat": {
+        "times": null,
+        "completed": 1
+      },
+      "enabled": false,
+      "state": "completed",
+      "paused_at": null,
+      "paused_reason": null,
+      "created_at": "2026-04-29T22:27:44.657618+03:00",
+      "next_run_at": null,
+      "last_run_at": "2026-05-05T16:34:49.807303+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
+      "deliver": "local",
+      "origin": null,
+      "enabled_toolsets": null,
+      "workdir": "/home/maksim/.hermes",
+      "preflight_for_job_id": "7c4a1d9e2f30",
+      "preflight_target_next_run_at": "2026-05-04T07:00:00+03:00",
+      "preflight_kind": "model_dispatcher"
+    }
+  ],
+  "updated_at": "2026-05-05T18:35:31.811513+03:00"
+}

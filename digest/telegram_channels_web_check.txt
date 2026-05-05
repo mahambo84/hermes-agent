@@ -1,0 +1,139 @@
+======================================================================
+ОТЧЁТ О ДОСТУПНОСТИ TELEGRAM КАНАЛОВ (WEB)
+Дата проверки: 2026-04-30 07:39:09
+======================================================================
+
+📊 ИТОГИ:
+   Всего проверено: 40
+   Доступны (с контентом): 40
+   Доступны (пустые): 0
+   Ошибки: 0
+
+📋 ДЕТАЛЬНЫЙ СПИСОК:
+----------------------------------------------------------------------
+
+✅ ДОСТУПНЫЕ КАНАЛЫ (С КОНТЕНТОМ):
+   @rybar                              [0.9s]
+      URL: https://t.me/s/rybar
+
+   @annan_news                         [0.4s]
+      URL: https://t.me/s/annan_news
+
+   @vpoanalytics                       [0.5s]
+      URL: https://t.me/s/vpoanalytics
+
+   @trtnarusskom                       [0.5s]
+      URL: https://t.me/s/trtnarusskom
+
+   @austriatary                        [0.4s]
+      URL: https://t.me/s/austriatary
+
+   @instituteforgovernment             [0.4s]
+      URL: https://t.me/s/instituteforgovernment
+
+   @kief_point                         [0.6s]
+      URL: https://t.me/s/kief_point
+
+   @protest_syria                      [0.5s]
+      URL: https://t.me/s/protest_syria
+
+   @sof_news24                         [0.6s]
+      URL: https://t.me/s/sof_news24
+
+   @arabiasocialism                    [0.5s]
+      URL: https://t.me/s/arabiasocialism
+
+   @bbbreaking                         [0.4s]
+      URL: https://t.me/s/bbbreaking
+
+   @mayday_7700                        [0.5s]
+      URL: https://t.me/s/mayday_7700
+
+   @cyber_MipZ                         [0.6s]
+      URL: https://t.me/s/cyber_MipZ
+
+   @Russian_OSINT                      [0.5s]
+      URL: https://t.me/s/Russian_OSINT
+
+   @directorate4                       [0.6s]
+      URL: https://t.me/s/directorate4
+
+   @poisk_mil                          [0.5s]
+      URL: https://t.me/s/poisk_mil
+
+   @tovarisch_ai                       [0.4s]
+      URL: https://t.me/s/tovarisch_ai
+
+   @turanar                            [0.4s]
+      URL: https://t.me/s/turanar
+
+   @afrikar                            [0.4s]
+      URL: https://t.me/s/afrikar
+
+   @tass_agency                        [0.4s]
+      URL: https://t.me/s/tass_agency
+
+   @bbc_russian                        [0.4s]
+      URL: https://t.me/s/bbc_russian
+
+   @iranist1                           [0.5s]
+      URL: https://t.me/s/iranist1
+
+   @radioazadi1                        [0.5s]
+      URL: https://t.me/s/radioazadi1
+
+   @voiceofisrael                      [0.5s]
+      URL: https://t.me/s/voiceofisrael
+
+   @inasmchannel                       [0.4s]
+      URL: https://t.me/s/inasmchannel
+
+   @semenovkirill                      [0.5s]
+      URL: https://t.me/s/semenovkirill
+
+   @oleg_blokhin                       [0.5s]
+      URL: https://t.me/s/oleg_blokhin
+
+   @rybar_africa                       [0.5s]
+      URL: https://t.me/s/rybar_africa
+
+   @tovarish_ii                        [0.4s]
+      URL: https://t.me/s/tovarish_ii
+
+   @inosmichannel                      [0.5s]
+      URL: https://t.me/s/inosmichannel
+
+   @tass_agency                        [0.4s]
+      URL: https://t.me/s/tass_agency
+
+   @bbc_russian                        [0.4s]
+      URL: https://t.me/s/bbc_russian
+
+   @IRANist1                           [0.5s]
+      URL: https://t.me/s/IRANist1
+
+   @voiceofisrael                      [0.5s]
+      URL: https://t.me/s/voiceofisrael
+
+   @israeltoday                        [0.4s]
+      URL: https://t.me/s/israeltoday
+
+   @tass_agency                        [0.4s]
+      URL: https://t.me/s/tass_agency
+
+   @IRANist1                           [0.5s]
+      URL: https://t.me/s/IRANist1
+
+   @voiceofisrael                      [0.5s]
+      URL: https://t.me/s/voiceofisrael
+
+   @israeltoday                        [0.4s]
+      URL: https://t.me/s/israeltoday
+
+   @bbc_russian                        [0.4s]
+      URL: https://t.me/s/bbc_russian
+
+
+⚠️ ДОСТУПНЫЕ КАНАЛЫ (ПУСТЫЕ):
+
+❌ НЕДОСТУПНЫЕ КАНАЛЫ:

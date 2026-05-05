@@ -1,0 +1,18 @@
+{
+  "id": "dcd8d4cdafcb",
+  "recipient": "hramof@gmail.com",
+  "subject": "[Hermes] Военно-политическая сводка — 2026-05-01 15:32 UTC",
+  "job_id": "a9dbce30",
+  "enqueued_at": "2026-05-01T15:32:00.390574+00:00",
+  "attempts": 9,
+  "next_attempt_at": "2026-05-01T19:20:41.659743+00:00",
+  "channel_pref": [
+    "gmail"
+  ],
+  "last_attempt_at": "2026-05-03T14:50:05.238601+00:00",
+  "last_result": {
+    "ok": true,
+    "channel": "gmail",
+    "elapsed_ms": 1218
+  }
+}

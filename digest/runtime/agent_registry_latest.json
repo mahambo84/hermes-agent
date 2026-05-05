@@ -1,0 +1,365 @@
+{
+  "generated_at_utc": "2026-05-05T16:51:33.060736+00:00",
+  "pipeline_version": "strict-cascade-v1",
+  "agents": [
+    {
+      "agent_id": "collectorAgent",
+      "stage": "event",
+      "role": "Сбор кандидатов новостей из source catalog",
+      "responsibility": "Обход источников, первичная фиксация URL/времени/контекста",
+      "inputs": [
+        "source_inventory_latest.json",
+        "source_queue_latest.json"
+      ],
+      "outputs": [
+        "evidence_table_latest.json.events[*]"
+      ],
+      "tasks": [
+        "collect_sources",
+        "dedup_precheck"
+      ],
+      "instructions": [
+        "Использовать окно source_window_hours",
+        "Не заявлять полную верификацию при partial/error источников"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "web",
+        "browser",
+        "file"
+      ],
+      "constraints": [
+        "strict_mode",
+        "source_transparency"
+      ],
+      "requirements": [
+        "REQ-HARD-001",
+        "REQ-HARD-002",
+        "REQ-HARD-004"
+      ],
+      "acceptance_criteria": [
+        "event_has_url",
+        "event_has_timestamp"
+      ]
+    },
+    {
+      "agent_id": "urlExpandCleanVectorEnrich",
+      "stage": "event",
+      "role": "Раскрытие URL, очистка, embedding/кластеризация",
+      "responsibility": "Получение полного текста и сигналов схожести",
+      "inputs": [
+        "evidence_table_latest.json.events[*]"
+      ],
+      "outputs": [
+        "event.vector.nearest_neighbors",
+        "event.cluster_domains"
+      ],
+      "tasks": [
+        "content_cleaning",
+        "embedding",
+        "nearest_neighbor_lookup"
+      ],
+      "instructions": [
+        "Использовать browser-first для WAF/JS-heavy"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "browser",
+        "web",
+        "file"
+      ],
+      "constraints": [
+        "no_captcha_bruteforce"
+      ],
+      "requirements": [
+        "REQ-HARD-004"
+      ],
+      "acceptance_criteria": [
+        "vector_or_semantic_fallback_present"
+      ]
+    },
+    {
+      "agent_id": "eventAuthorAgent",
+      "stage": "event",
+      "role": "Формирование тезиса события",
+      "responsibility": "Собрать факт кто/что/когда и базовый тезис",
+      "inputs": [
+        "event_in.json"
+      ],
+      "outputs": [
+        "stage_event_author.json"
+      ],
+      "tasks": [
+        "compose_event_thesis",
+        "attach_citation_candidates"
+      ],
+      "instructions": [
+        "Каждый факт должен ссылаться на источник"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "file",
+        "web"
+      ],
+      "constraints": [
+        "strict_json_output"
+      ],
+      "requirements": [
+        "REQ-HARD-005"
+      ],
+      "acceptance_criteria": [
+        "citation_present",
+        "thesis_present"
+      ]
+    },
+    {
+      "agent_id": "eventEditorAgent",
+      "stage": "event",
+      "role": "Редактор события",
+      "responsibility": "Привести событие к стилевому контракту",
+      "inputs": [
+        "stage_event_author.json"
+      ],
+      "outputs": [
+        "stage_event_editor.json"
+      ],
+      "tasks": [
+        "style_cleanup",
+        "terminology_enforcement"
+      ],
+      "instructions": [
+        "Убрать служебные мета-фразы",
+        "Русский язык"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "file"
+      ],
+      "constraints": [
+        "no_meta_phrases"
+      ],
+      "requirements": [
+        "REQ-HARD-006"
+      ],
+      "acceptance_criteria": [
+        "no_forbidden_phrases"
+      ]
+    },
+    {
+      "agent_id": "eventCriticAgent",
+      "stage": "event",
+      "role": "Критик события",
+      "responsibility": "Вердикт approval и причины замечаний",
+      "inputs": [
+        "stage_event_editor.json"
+      ],
+      "outputs": [
+        "stage_event_critic.json"
+      ],
+      "tasks": [
+        "consistency_review",
+        "approve_or_reject"
+      ],
+      "instructions": [
+        "Вердикт в JSON approved=true|false"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "file",
+        "web"
+      ],
+      "constraints": [
+        "strict_json_output"
+      ],
+      "requirements": [
+        "REQ-HARD-007"
+      ],
+      "acceptance_criteria": [
+        "verdict_present"
+      ]
+    },
+    {
+      "agent_id": "eventAnalystAgent",
+      "stage": "event",
+      "role": "Аналитик события",
+      "responsibility": "Проверка фактов, значимости и confidence",
+      "inputs": [
+        "stage_event_critic.json"
+      ],
+      "outputs": [
+        "stage_event_analyst.json"
+      ],
+      "tasks": [
+        "score_significance",
+        "mark_requires_verification"
+      ],
+      "instructions": [
+        "Шкала значимости 1..10",
+        "confidence 0..1"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "file",
+        "web"
+      ],
+      "constraints": [
+        "strict_json_output"
+      ],
+      "requirements": [
+        "REQ-HARD-003"
+      ],
+      "acceptance_criteria": [
+        "confidence_in_range",
+        "significance_in_range"
+      ]
+    },
+    {
+      "agent_id": "digestAssemblerAgent",
+      "stage": "digest",
+      "role": "Сборщик дайджеста",
+      "responsibility": "Собрать финальный черновик из approved событий",
+      "inputs": [
+        "final_assessment.json per event"
+      ],
+      "outputs": [
+        "digest_draft_latest.json.body_bullets"
+      ],
+      "tasks": [
+        "merge_approved_events",
+        "order_events"
+      ],
+      "instructions": [
+        "Порядок: конфликты -> Европа/NATO/US -> др. регионы -> РФ"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "file"
+      ],
+      "constraints": [
+        "approved_only"
+      ],
+      "requirements": [
+        "REQ-HARD-008"
+      ],
+      "acceptance_criteria": [
+        "only_approved_events_used"
+      ]
+    },
+    {
+      "agent_id": "digestEditorAgent",
+      "stage": "digest",
+      "role": "Редактор финального дайджеста",
+      "responsibility": "Стилистика, формат, editorial notes",
+      "inputs": [
+        "digest_draft_latest.json"
+      ],
+      "outputs": [
+        "digest_draft_latest.json edited"
+      ],
+      "tasks": [
+        "format_header",
+        "apply_style_rules"
+      ],
+      "instructions": [
+        "Начало: ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "file"
+      ],
+      "constraints": [
+        "max_10000_chars"
+      ],
+      "requirements": [
+        "REQ-HARD-009"
+      ],
+      "acceptance_criteria": [
+        "degradation_block_present_when_needed"
+      ]
+    },
+    {
+      "agent_id": "digestCriticAgent",
+      "stage": "digest",
+      "role": "Критик финального дайджеста",
+      "responsibility": "Критика финального текста перед аналитическим чеком",
+      "inputs": [
+        "digest_draft_latest.json"
+      ],
+      "outputs": [
+        "stage_digest_critic.json"
+      ],
+      "tasks": [
+        "quality_gate_review",
+        "reject_or_pass"
+      ],
+      "instructions": [
+        "Зафиксировать список проблем"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "file"
+      ],
+      "constraints": [
+        "strict_json_output"
+      ],
+      "requirements": [],
+      "acceptance_criteria": [
+        "quality_gate_result_present"
+      ]
+    },
+    {
+      "agent_id": "digestAnalystAgent",
+      "stage": "digest",
+      "role": "Финальный аналитический контролёр",
+      "responsibility": "Проверка фактов/выводов перед доставкой",
+      "inputs": [
+        "digest_draft_latest.json",
+        "news_assessments_latest.json"
+      ],
+      "outputs": [
+        "stage_digest_analyst.json"
+      ],
+      "tasks": [
+        "fact_support_review",
+        "rf_interest_consistency"
+      ],
+      "instructions": [
+        "Запрещены неподкреплённые утверждения"
+      ],
+      "skills": [
+        "military-digest"
+      ],
+      "toolsets": [
+        "file",
+        "web"
+      ],
+      "constraints": [
+        "strict_json_output"
+      ],
+      "requirements": [
+        "REQ-HARD-010"
+      ],
+      "acceptance_criteria": [
+        "no_unsupported_claims"
+      ]
+    }
+  ]
+}

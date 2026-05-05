@@ -1,0 +1,7 @@
+{
+  "active_provider": "custom:lmstudio",
+  "status": "primary_healthy",
+  "last_local_healthy_at": "2026-04-29T16:25:00.000000+00:00",
+  "last_switch_at": "2026-04-28T19:44:30.653576+00:00",
+  "switch_reason": "auto_return_to_primary"
+}

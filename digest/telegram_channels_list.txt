@@ -1,0 +1,410 @@
+1. Rybar
+   ID: tg_rybar
+   Handle: @"@rybar"
+   URL: N/A
+
+2. Anna News
+   ID: tg_annan_news
+   Handle: @"@annan_news"
+   URL: N/A
+
+3. VPO Analytics
+   ID: tg_vpoanalytics
+   Handle: @"@vpoanalytics"
+   URL: N/A
+
+4. TRT Russian
+   ID: tg_trtnarusskom
+   Handle: @"@trtnarusskom"
+   URL: N/A
+
+5. Austria Tary
+   ID: tg_austriatary
+   Handle: @"@austriatary"
+   URL: N/A
+
+6. Institute for Government
+   ID: tg_instituteforgovernment
+   Handle: @"@instituteforgovernment"
+   URL: N/A
+
+7. Kief Point
+   ID: tg_kief_point
+   Handle: @"@kief_point"
+   URL: N/A
+
+8. Protest Syria
+   ID: tg_protest_syria
+   Handle: @"@protest_syria"
+   URL: N/A
+
+9. SOF News 24
+   ID: tg_sof_news24
+   Handle: @"@sof_news24"
+   URL: N/A
+
+10. Arab Socialism
+   ID: tg_arabiasocialism
+   Handle: @"@arabiasocialism"
+   URL: N/A
+
+11. BBBreaking
+   ID: tg_bbbreaking
+   Handle: @"@bbbreaking"
+   URL: N/A
+
+12. Mayday 7700
+   ID: tg_mayday_7700
+   Handle: @"@mayday_7700"
+   URL: N/A
+
+13. Cyber MipZ
+   ID: tg_cyber_mipz
+   Handle: @"@cyber_MipZ"
+   URL: N/A
+
+14. Russian OSINT
+   ID: tg_russian_osint
+   Handle: @"@Russian_OSINT"
+   URL: N/A
+
+15. Directorate 4
+   ID: tg_directorate4
+   Handle: @"@directorate4"
+   URL: N/A
+
+16. Poisk Military
+   ID: tg_poisk_mil
+   Handle: @"@poisk_mil"
+   URL: N/A
+
+17. Tovarisch AI
+   ID: tg_tovarisch_ai
+   Handle: @"@tovarisch_ai"
+   URL: N/A
+
+18. Turan AR
+   ID: tg_turanar
+   Handle: @"@turanar"
+   URL: N/A
+
+19. Afrika R
+   ID: tg_afrikar
+   Handle: @"@afrikar"
+   URL: N/A
+
+20. TASS Agency
+   ID: tg_tass_agency
+   Handle: @"@tass_agency"
+   URL: N/A
+
+21. BBC Russian
+   ID: tg_bbc_russian
+   Handle: @"@bbc_russian"
+   URL: N/A
+
+22. IRANist 1
+   ID: tg_iranist1
+   Handle: @"@iranist1"
+   URL: N/A
+
+23. Radio Azadi 1
+   ID: tg_radioazadi1
+   Handle: @"@radioazadi1"
+   URL: N/A
+
+24. Voice of Israel
+   ID: tg_voiceofisrael
+   Handle: @"@voiceofisrael"
+   URL: N/A
+
+25. INAS M Channel
+   ID: tg_inasmchannel
+   Handle: @"@inasmchannel"
+   URL: N/A
+
+26. Semenov Kirill
+   ID: tg_semenovkirill
+   Handle: @"@semenovkirill"
+   URL: N/A
+
+27. Oleg Blokhin
+   ID: tg_oleg_blokhin
+   Handle: @"@oleg_blokhin"
+   URL: N/A
+
+28. Rybar Africa
+   ID: tg_rybar_africa
+   Handle: @"@rybar_africa"
+   URL: N/A
+
+29. Tovarish II
+   ID: tg_tovarish_ii
+   Handle: @"@tovarish_ii"
+   URL: N/A
+
+30. InoSMI Channel
+   ID: tg_inosmichannel
+   Handle: @"@inosmichannel"
+   URL: N/A
+
+31. US Department of Defense
+   ID: us_dod
+   Handle: @N/A
+   URL: https://www.dod.mil/News/
+
+32. US CENTCOM
+   ID: us_centcom
+   Handle: @N/A
+   URL: https://www.centcom.mil/News/
+
+33. White House
+   ID: whitehouse
+   Handle: @N/A
+   URL: https://www.whitehouse.gov/briefings-statements/
+
+34. TASS Telegram
+   ID: tg_tass
+   Handle: @"@tass_agency"
+   URL: https://t.me/tass_agency
+
+35. RT на русском
+   ID: rt_russian
+   Handle: @N/A
+   URL: https://russian.rt.com/
+
+36. BBC Russian Telegram
+   ID: bbc_russian
+   Handle: @"@bbc_russian"
+   URL: https://t.me/bbc_russian
+
+37. UK Government News
+   ID: gov_uk
+   Handle: @N/A
+   URL: https://www.gov.uk/search/news-and-communications.atom
+
+38. German Federal Ministry of Defense
+   ID: bmas_germany
+   Handle: @N/A
+   URL: https://www.bmas.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed.xml
+
+39. Ukrinform
+   ID: ukrinform
+   Handle: @N/A
+   URL: https://www.ukrinform.net/rss/block-lastnews
+
+40. Reuters World
+   ID: reuters_world
+   Handle: @N/A
+   URL: https://www.reuters.com/world/
+
+41. BBC World
+   ID: bbc_world
+   Handle: @N/A
+   URL: https://www.bbc.com/news/world
+
+42. Al Jazeera News
+   ID: aljazeera_news
+   Handle: @N/A
+   URL: https://www.aljazeera.com/news/
+
+43. Iranist Telegram
+   ID: tg_iranist
+   Handle: @"@IRANist1"
+   URL: https://t.me/IRANist1
+
+44. Voice of Israel Telegram
+   ID: tg_voice_israel
+   Handle: @"@voiceofisrael"
+   URL: https://t.me/voiceofisrael
+
+45. Dezhurnyi po Izrailu
+   ID: tg_israeltoday
+   Handle: @"@israeltoday"
+   URL: https://t.me/israeltoday
+
+46. New York Times World
+   ID: nytimes_world
+   Handle: @N/A
+   URL: https://rss.nytimes.com/services/xml/rss/nyt/World.xml
+
+47. Le Monde International
+   ID: lemonde
+   Handle: @N/A
+   URL: https://www.lemonde.fr/en/rss/une.xml
+
+48. Syria Direct
+   ID: syria_direct
+   Handle: @N/A
+   URL: https://syriadirect.org/feed/
+
+49. Tirana Times
+   ID: tirana_times
+   Handle: @N/A
+   URL: https://www.tiranatimes.com/feed/
+
+50. Civil Georgia
+   ID: civil_georgia
+   Handle: @N/A
+   URL: https://civil.ge/feed
+
+51. RAND Corporation
+   ID: rand_org
+   Handle: @N/A
+   URL: https://www.rand.org/
+
+52. CSIS
+   ID: csis_org
+   Handle: @N/A
+   URL: https://www.csis.org/
+
+53. Aksalser News
+   ID: aksalser
+   Handle: @N/A
+   URL: http://www.aksalser.com/news/feed/
+
+54. Moldovan President RSS
+   ID: moldpres
+   Handle: @N/A
+   URL: https://www.moldpres.md/config/rss.php?lang=eng
+
+55. FlightRadar24
+   ID: flightradar24
+   Handle: @N/A
+   URL: https://www.flightradar24.com/
+
+56. ADS-B Exchange
+   ID: adsb_exchange
+   Handle: @N/A
+   URL: https://globe.adsbexchange.com/
+
+57. US Department of Defense
+   ID: us_dod
+   Handle: @N/A
+   URL: https://www.dod.mil/News/
+
+58. US CENTCOM
+   ID: us_centcom
+   Handle: @N/A
+   URL: https://www.centcom.mil/News/
+
+59. White House
+   ID: whitehouse
+   Handle: @N/A
+   URL: https://www.whitehouse.gov/briefings-statements/
+
+60. TASS Telegram
+   ID: tg_tass
+   Handle: @"@tass_agency"
+   URL: https://t.me/tass_agency
+
+61. RT на русском
+   ID: rt_russian
+   Handle: @N/A
+   URL: https://russian.rt.com/
+
+62. UK Government News
+   ID: gov_uk
+   Handle: @N/A
+   URL: https://www.gov.uk/search/news-and-communications.atom
+
+63. German Federal Ministry of Defense
+   ID: bmas_germany
+   Handle: @N/A
+   URL: https://www.bmas.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed.xml
+
+64. Ukrinform
+   ID: ukrinform
+   Handle: @N/A
+   URL: https://www.ukrinform.net/rss/block-lastnews
+
+65. Reuters World
+   ID: reuters_world
+   Handle: @N/A
+   URL: https://www.reuters.com/world/
+
+66. BBC World
+   ID: bbc_world
+   Handle: @N/A
+   URL: https://www.bbc.com/news/world
+
+67. Al Jazeera News
+   ID: aljazeera_news
+   Handle: @N/A
+   URL: https://www.aljazeera.com/news/
+
+68. Iranist Telegram
+   ID: tg_iranist
+   Handle: @"@IRANist1"
+   URL: https://t.me/IRANist1
+
+69. Voice of Israel Telegram
+   ID: tg_voice_israel
+   Handle: @"@voiceofisrael"
+   URL: https://t.me/voiceofisrael
+
+70. Dezhurnyi po Izrailu
+   ID: tg_israeltoday
+   Handle: @"@israeltoday"
+   URL: https://t.me/israeltoday
+
+71. New York Times World
+   ID: nytimes_world
+   Handle: @N/A
+   URL: https://rss.nytimes.com/services/xml/rss/nyt/World.xml
+
+72. Le Monde International
+   ID: lemonde
+   Handle: @N/A
+   URL: https://www.lemonde.fr/en/rss/une.xml
+
+73. BBC Russian Telegram
+   ID: bbc_russian
+   Handle: @"@bbc_russian"
+   URL: https://t.me/bbc_russian
+
+74. Syria Direct
+   ID: syria_direct
+   Handle: @N/A
+   URL: https://syriadirect.org/feed/
+
+75. Tirana Times
+   ID: tirana_times
+   Handle: @N/A
+   URL: https://www.tiranatimes.com/feed/
+
+76. Civil Georgia
+   ID: civil_georgia
+   Handle: @N/A
+   URL: https://civil.ge/feed
+
+77. RAND Corporation
+   ID: rand_org
+   Handle: @N/A
+   URL: https://www.rand.org/
+
+78. CSIS
+   ID: csis_org
+   Handle: @N/A
+   URL: https://www.csis.org/
+
+79. Aksalser News
+   ID: aksalser
+   Handle: @N/A
+   URL: http://www.aksalser.com/news/feed/
+
+80. Moldovan President RSS
+   ID: moldpres
+   Handle: @N/A
+   URL: https://www.moldpres.md/config/rss.php?lang=eng
+
+81. FlightRadar24
+   ID: flightradar24
+   Handle: @N/A
+   URL: https://www.flightradar24.com/
+
+82. ADS-B Exchange
+   ID: adsb_exchange
+   Handle: @N/A
+   URL: https://globe.adsbexchange.com/
+

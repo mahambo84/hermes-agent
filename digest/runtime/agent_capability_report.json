@@ -1,0 +1,87 @@
+{
+  "ts": "2026-04-30T21:16:08.085952+00:00",
+  "ok_count": 10,
+  "total": 10,
+  "overall_ok": true,
+  "capabilities": [
+    {
+      "name": "web_render",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "flaresolverr",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "honcho",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "lmstudio",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "embedding_proxy",
+      "ok": true,
+      "status": 200
+    },
+    {
+      "name": "mtproto_session",
+      "ok": true,
+      "path": "/home/maksim/.hermes/digest/runtime/tg_sessions/digest_user.session",
+      "size_bytes": 28672
+    },
+    {
+      "name": "telegram_creds",
+      "ok": true,
+      "api_id": true,
+      "api_hash": true,
+      "phone": true
+    },
+    {
+      "name": "vpn_profiles",
+      "ok": true,
+      "count": 1,
+      "with_xray": [
+        "germaniya_156_118"
+      ],
+      "with_awg": [
+        "germaniya_156_118"
+      ],
+      "profiles": [
+        "germaniya_156_118"
+      ]
+    },
+    {
+      "name": "vpn_runtime",
+      "ok": true,
+      "active": true,
+      "backend": "external_amnezia_gui",
+      "slug": "germaniya_156_118",
+      "socks5": "socks5://127.0.0.1:10808",
+      "exit_ip": "93.185.156.118",
+      "exit_country": "DE",
+      "since": "2026-04-30T21:07:45+00:00"
+    },
+    {
+      "name": "skills_registry",
+      "ok": true,
+      "skills": [
+        "military-digest",
+        "web-ingest",
+        "source-audit",
+        "mtproto-fetch",
+        "topic-brief"
+      ]
+    }
+  ],
+  "summary": {
+    "ok_count": 10,
+    "total": 10,
+    "overall_ok": true
+  }
+}

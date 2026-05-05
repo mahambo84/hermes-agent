@@ -1,0 +1,338 @@
+[
+  {
+    "entry": "      - id: tg_rybar\n        telegram_handle: \"@rybar\"\n        name: Rybar\n        region: Europe/Ukraine\n        class: C1\n        direction: telegram_channel",
+    "id": "tg_rybar",
+    "line": 263,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_annan_news\n        telegram_handle: \"@annan_news\"\n        name: Anna News\n        region: Global/International\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_annan_news",
+    "line": 270,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_vpoanalytics\n        telegram_handle: \"@vpoanalytics\"\n        name: VPO Analytics\n        region: MiddleEast\n        class: C3\n        direction: telegram_channel",
+    "id": "tg_vpoanalytics",
+    "line": 277,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_trtnarusskom\n        telegram_handle: \"@trtnarusskom\"\n        name: TRT Russian\n        region: Global/International\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_trtnarusskom",
+    "line": 284,
+    "class": "C1"
+  },
+  {
+    "entry": "      - id: tg_austriatary\n        telegram_handle: \"@austriatary\"\n        name: Austria Tary\n        region: Europe/Austria\n        class: C3\n        direction: telegram_channel",
+    "id": "tg_austriatary",
+    "line": 291,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_instituteforgovernment\n        telegram_handle: \"@instituteforgovernment\"\n        name: Institute for Government\n        region: Europe/UK\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_instituteforgovernment",
+    "line": 298,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_kief_point\n        telegram_handle: \"@kief_point\"\n        name: Kief Point\n        region: Europe/Ukraine\n        class: C3\n        direction: telegram_channel",
+    "id": "tg_kief_point",
+    "line": 305,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_protest_syria\n        telegram_handle: \"@protest_syria\"\n        name: Protest Syria\n        region: MiddleEast/Syria\n        class: C3\n        direction: telegram_channel",
+    "id": "tg_protest_syria",
+    "line": 312,
+    "class": "C5"
+  },
+  {
+    "entry": "      - id: tg_sof_news24\n        telegram_handle: \"@sof_news24\"\n        name: SOF News 24\n        region: Global/International\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_sof_news24",
+    "line": 319,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_arabiasocialism\n        telegram_handle: \"@arabiasocialism\"\n        name: Arab Socialism\n        region: MiddleEast\n        class: C3\n        direction: telegram_channel",
+    "id": "tg_arabiasocialism",
+    "line": 326,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_bbbreaking\n        telegram_handle: \"@bbbreaking\"\n        name: BBBreaking\n        region: Global/International\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_bbbreaking",
+    "line": 333,
+    "class": "C5"
+  },
+  {
+    "entry": "      - id: tg_mayday_7700\n        telegram_handle: \"@mayday_7700\"\n        name: Mayday 7700\n        region: Europe/Ukraine\n        class: C3\n        direction: telegram_channel",
+    "id": "tg_mayday_7700",
+    "line": 340,
+    "class": "C5"
+  },
+  {
+    "entry": "      - id: tg_cyber_mipz\n        telegram_handle: \"@cyber_MipZ\"\n        name: Cyber MipZ\n        region: Global/Technology\n        class: C4\n        direction: telegram_channel",
+    "id": "tg_cyber_mipz",
+    "line": 347,
+    "class": "C5"
+  },
+  {
+    "entry": "      - id: tg_russian_osint\n        telegram_handle: \"@Russian_OSINT\"\n        name: Russian OSINT\n        region: Russia/RU\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_russian_osint",
+    "line": 354,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_directorate4\n        telegram_handle: \"@directorate4\"\n        name: Directorate 4\n        region: Global/International\n        class: C3\n        direction: telegram_channel",
+    "id": "tg_directorate4",
+    "line": 361,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_poisk_mil\n        telegram_handle: \"@poisk_mil\"\n        name: Poisk Military\n        region: Russia/RU\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_poisk_mil",
+    "line": 368,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_tovarisch_ai\n        telegram_handle: \"@tovarisch_ai\"\n        name: Tovarisch AI\n        region: Global/Technology\n        class: C4\n        direction: telegram_channel",
+    "id": "tg_tovarisch_ai",
+    "line": 375,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_turanar\n        telegram_handle: \"@turanar\"\n        name: Turan AR\n        region: Asia/CentralAsia\n        class: C3\n        direction: telegram_channel",
+    "id": "tg_turanar",
+    "line": 382,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_afrikar\n        telegram_handle: \"@afrikar\"\n        name: Afrika R\n        region: Africa\n        class: C3\n        direction: telegram_channel\n      # Официальные каналы",
+    "id": "tg_afrikar",
+    "line": 390,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_tass_agency\n        telegram_handle: \"@tass_agency\"\n        name: TASS Agency\n        region: Russia/RU\n        class: C1\n        direction: telegram_channel\n        access_profile: official",
+    "id": "tg_tass_agency",
+    "line": 398,
+    "class": "C1"
+  },
+  {
+    "entry": "      - id: tg_bbc_russian\n        telegram_handle: \"@bbc_russian\"\n        name: BBC Russian\n        region: Europe/UK\n        class: C2\n        direction: telegram_channel\n      # Ближний Восток",
+    "id": "tg_bbc_russian",
+    "line": 406,
+    "class": "C2"
+  },
+  {
+    "entry": "      - id: tg_iranist1\n        telegram_handle: \"@iranist1\"\n        name: IRANist 1\n        region: MiddleEast/Iran\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_iranist1",
+    "line": 413,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_radioazadi1\n        telegram_handle: \"@radioazadi1\"\n        name: Radio Azadi 1\n        region: MiddleEast/Iran\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_radioazadi1",
+    "line": 420,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_voiceofisrael\n        telegram_handle: \"@voiceofisrael\"\n        name: Voice of Israel\n        region: MiddleEast/Israel\n        class: C2\n        direction: telegram_channel",
+    "id": "tg_voiceofisrael",
+    "line": 427,
+    "class": "C2"
+  },
+  {
+    "entry": "      - id: tg_inasmchannel\n        telegram_handle: \"@inasmchannel\"\n        name: INAS M Channel\n        region: MiddleEast/Israel\n        class: C2\n        direction: telegram_channel\n      # Украина и регион",
+    "id": "tg_inasmchannel",
+    "line": 435,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_semenovkirill\n        telegram_handle: \"@semenovkirill\"\n        name: Semenov Kirill\n        region: Europe/Ukraine\n        class: C3\n        direction: telegram_channel",
+    "id": "tg_semenovkirill",
+    "line": 442,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_oleg_blokhin\n        telegram_handle: \"@oleg_blokhin\"\n        name: Oleg Blokhin\n        region: Europe/Ukraine\n        class: C3\n        direction: telegram_channel\n  # === ЗАКРЫТЫЕ Telegram-каналы (требуют Pyrogram + авторизацию) ===\n  telegram_closed_channels:\n    enabled: true\n    type: telegram\n    requires_auth: true\n    auth_method: pyrogram_phone_sms\n    channels:",
+    "id": "tg_oleg_blokhin",
+    "line": 456,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_rybar_africa\n        telegram_handle: \"@rybar_africa\"\n        name: Rybar Africa\n        region: Africa\n        class: C3\n        direction: telegram_channel\n        description: \"Рыбарь — африканские конфликты и события в Африке\"",
+    "id": "tg_rybar_africa",
+    "line": 464,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_tovarish_ii\n        telegram_handle: \"@tovarish_ii\"\n        name: Tovarish II\n        region: Russia/RU\n        class: C3\n        direction: telegram_channel\n        description: \"Военный блогер, оперативная информация\"",
+    "id": "tg_tovarish_ii",
+    "line": 472,
+    "class": "C3"
+  },
+  {
+    "entry": "      - id: tg_inosmichannel\n        telegram_handle: \"@inosmichannel\"\n        name: InoSMI Channel\n        region: Global/International\n        class: C2\n        direction: telegram_channel\n        description: \"Агрегатор иностранных СМИ (ИноСМИ)\"\n  # === Ручной ввод (manual intake) ===\n  manual_intake:\n    enabled: true\n    type: manual\n    inputs:\n      - telegram_message\n      - email_message\n      - api_webhook\nquality:\n  minimum_sources_per_event: 2\n  novelty_window_hours: 48\n  scenario_probability_min: 50\n  significance_scale: [1, 10]\n  significance_baseline_threshold: 6\n  maximum_sources_to_display: 50\nsource_roles:\n  aggregators:\n    - dahab.pro\n    - www.dahab.pro\n    - newsnow.co.uk\n    - www.newsnow.co.uk\n  official_government:\n    - us_dod\n    - us_centcom\n    - whitehouse\n    - un_main\n    - nato_main\n    - osce_main\n    - gov_uk\n    - bmas_germany\n    - ukrinform\n    - europarl\n    - rt_russian\n  media_verified:\n    - reuters_world\n    - bbc_world\n    - aljazeera_news\n    - nytimes_world\n    - lemonde\n    - japantimes\nmonitoring_policy:\n  quality_first: true\n  queue_mode: prioritized\n  target_focus:\n    - Ukraine\n    - MiddleEast\n    - US-Israel-Iran\n    - Russia\n    - NATO\n    - Europe/EU\n  class_intervals_min:\n    C1: 30\n    C2: 60\n    C3: 180\n    C4: 720\n    C5: 60\n  conservative_priority_bootstrap: true\n  gpu_degradation_thresholds:\n    queue_wait_warning_ms: 120000\n    queue_wait_degraded_ms: 300000\n    vram_warning_pct: 85\n    vram_degraded_pct: 95\nsource_catalog:\n  # === C1 — Официальные источники (высокая надёжность) ===",
+    "id": "tg_inosmichannel",
+    "line": 548,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: us_dod\n    name: US Department of Defense\n    url: https://www.dod.mil/News/\n    type: website\n    region: NorthAmerica/USA\n    direction: official\n    class: C1\n    access_profile: open\n    collection_mode: http\n    fallback_mode: browser_first\n    early_signal: true\n    historical_usage: 0.95\n    verification_success: 0.95",
+    "id": "us_dod",
+    "line": 562,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: us_centcom\n    name: US CENTCOM\n    url: https://www.centcom.mil/News/\n    type: website\n    region: NorthAmerica/USA\n    direction: official\n    class: C1\n    access_profile: open\n    collection_mode: http\n    fallback_mode: vpn_first\n    early_signal: true\n    historical_usage: 0.92\n    verification_success: 0.92",
+    "id": "us_centcom",
+    "line": 576,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: whitehouse\n    name: White House\n    url: https://www.whitehouse.gov/briefings-statements/\n    type: website\n    region: NorthAmerica/USA\n    direction: official\n    class: C1\n    access_profile: open\n    collection_mode: http\n    fallback_mode: browser_first\n    early_signal: true\n    historical_usage: 0.93\n    verification_success: 0.93",
+    "id": "whitehouse",
+    "line": 590,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: tg_tass\n    name: TASS Telegram\n    url: https://t.me/tass_agency\n    telegram_handle: \"@tass_agency\"\n    type: telegram\n    region: Russia/RU\n    direction: telegram_channel\n    class: C1\n    access_profile: open\n    collection_mode: telegram\n    fallback_mode: vpn_first\n    early_signal: true\n    historical_usage: 0.90\n    verification_success: 0.90",
+    "id": "tg_tass",
+    "line": 605,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: rt_russian\n    name: RT на русском\n    url: https://russian.rt.com/\n    type: website\n    region: Russia/RU\n    direction: media\n    class: C1\n    access_profile: open\n    collection_mode: http\n    early_signal: true\n    historical_usage: 0.94\n    verification_success: 0.94",
+    "id": "rt_russian",
+    "line": 618,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: bbc_russian\n    name: BBC Russian Telegram\n    url: https://t.me/bbc_russian\n    telegram_handle: \"@bbc_russian\"\n    type: telegram\n    region: Europe/UK\n    direction: telegram_channel\n    class: C2\n    access_profile: open\n    collection_mode: telegram",
+    "id": "bbc_russian",
+    "line": 629,
+    "class": "C2"
+  },
+  {
+    "entry": "  - id: gov_uk\n    name: UK Government News\n    url: https://www.gov.uk/search/news-and-communications.atom\n    type: website\n    region: Europe/UK\n    direction: official\n    class: C1\n    access_profile: open\n    collection_mode: rss\n    early_signal: true\n    historical_usage: 0.91\n    verification_success: 0.91",
+    "id": "gov_uk",
+    "line": 642,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: bmas_germany\n    name: German Federal Ministry of Defense\n    url: https://www.bmas.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed.xml\n    type: website\n    region: Europe/Germany\n    direction: official\n    class: C1\n    access_profile: open\n    collection_mode: rss\n    early_signal: true\n    historical_usage: 0.89\n    verification_success: 0.89",
+    "id": "bmas_germany",
+    "line": 655,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: ukrinform\n    name: Ukrinform\n    url: https://www.ukrinform.net/rss/block-lastnews\n    type: website\n    region: Europe/Ukraine\n    direction: official\n    class: C2\n    access_profile: open\n    collection_mode: rss\n    early_signal: true\n    historical_usage: 0.87\n    verification_success: 0.87\n  # === C2 — Высоконадёжные источники (проверенные медиа и каналы) ===",
+    "id": "ukrinform",
+    "line": 669,
+    "class": "C2"
+  },
+  {
+    "entry": "  - id: reuters_world\n    name: Reuters World\n    url: https://www.reuters.com/world/\n    type: website\n    region: Global/International\n    direction: media\n    class: C2\n    access_profile: open\n    collection_mode: rss\n    fallback_mode: browser_first\n    early_signal: false\n    historical_usage: 0.94\n    verification_success: 0.94",
+    "id": "reuters_world",
+    "line": 683,
+    "class": "C2"
+  },
+  {
+    "entry": "  - id: bbc_world\n    name: BBC World\n    url: https://www.bbc.com/news/world\n    type: website\n    region: Europe/UK\n    direction: media\n    class: C2\n    access_profile: open\n    collection_mode: rss\n    fallback_mode: browser_first\n    early_signal: false\n    historical_usage: 0.91\n    verification_success: 0.91",
+    "id": "bbc_world",
+    "line": 697,
+    "class": "C2"
+  },
+  {
+    "entry": "  - id: aljazeera_news\n    name: Al Jazeera News\n    url: https://www.aljazeera.com/news/\n    type: website\n    region: MiddleEast/Qatar\n    direction: media\n    class: C2\n    access_profile: geo_restricted\n    collection_mode: rss\n    fallback_mode: vpn_first\n    early_signal: true\n    historical_usage: 0.86\n    verification_success: 0.86",
+    "id": "aljazeera_news",
+    "line": 711,
+    "class": "C2"
+  },
+  {
+    "entry": "  - id: tg_iranist\n    name: Iranist Telegram\n    url: https://t.me/IRANist1\n    telegram_handle: \"@IRANist1\"\n    type: telegram\n    region: MiddleEast/Iran\n    direction: telegram_channel\n    class: C2\n    access_profile: open\n    collection_mode: telegram\n    fallback_mode: vpn_first\n    early_signal: true\n    historical_usage: 0.84\n    verification_success: 0.84",
+    "id": "tg_iranist",
+    "line": 726,
+    "class": "C3"
+  },
+  {
+    "entry": "  - id: tg_voice_israel\n    name: Voice of Israel Telegram\n    url: https://t.me/voiceofisrael\n    telegram_handle: \"@voiceofisrael\"\n    type: telegram\n    region: MiddleEast/Israel\n    direction: telegram_channel\n    class: C2\n    access_profile: open\n    collection_mode: telegram\n    fallback_mode: vpn_first\n    early_signal: true\n    historical_usage: 0.82\n    verification_success: 0.82",
+    "id": "tg_voice_israel",
+    "line": 741,
+    "class": "C2"
+  },
+  {
+    "entry": "  - id: tg_israeltoday\n    name: Dezhurnyi po Izrailu\n    url: https://t.me/israeltoday\n    telegram_handle: \"@israeltoday\"\n    type: telegram\n    region: MiddleEast/Israel\n    direction: telegram_channel\n    class: C2\n    access_profile: open\n    collection_mode: telegram\n    fallback_mode: vpn_first\n    early_signal: true\n    historical_usage: 0.85\n    verification_success: 0.85",
+    "id": "tg_israeltoday",
+    "line": 756,
+    "class": "C3"
+  },
+  {
+    "entry": "  - id: nytimes_world\n    name: New York Times World\n    url: https://rss.nytimes.com/services/xml/rss/nyt/World.xml\n    type: website\n    region: Global/International\n    direction: media\n    class: C2\n    access_profile: open\n    collection_mode: rss\n    early_signal: false\n    historical_usage: 0.89\n    verification_success: 0.89",
+    "id": "nytimes_world",
+    "line": 769,
+    "class": "C2"
+  },
+  {
+    "entry": "  - id: lemonde\n    name: Le Monde International\n    url: https://www.lemonde.fr/en/rss/une.xml\n    type: website\n    region: Europe/France\n    direction: media\n    class: C2\n    access_profile: open\n    collection_mode: rss\n    early_signal: false\n    historical_usage: 0.87\n    verification_success: 0.87\n  # === C3 — Аналитические центры и специализированные источники ===",
+    "id": "lemonde",
+    "line": 783,
+    "class": "C3"
+  },
+  {
+    "entry": "  - id: syria_direct\n    name: Syria Direct\n    url: https://syriadirect.org/feed/\n    type: website\n    region: MiddleEast/Syria\n    direction: media\n    class: C3\n    access_profile: open\n    collection_mode: rss\n    early_signal: true\n    historical_usage: 0.78\n    verification_success: 0.82",
+    "id": "syria_direct",
+    "line": 796,
+    "class": "C3"
+  },
+  {
+    "entry": "  - id: tirana_times\n    name: Tirana Times\n    url: https://www.tiranatimes.com/feed/\n    type: website\n    region: Europe/Albania\n    direction: media\n    class: C3\n    access_profile: open\n    collection_mode: rss\n    early_signal: false\n    historical_usage: 0.72\n    verification_success: 0.75",
+    "id": "tirana_times",
+    "line": 809,
+    "class": "C3"
+  },
+  {
+    "entry": "  - id: civil_georgia\n    name: Civil Georgia\n    url: https://civil.ge/feed\n    type: website\n    region: Europe/Georgia\n    direction: media\n    class: C3\n    access_profile: open\n    collection_mode: rss\n    early_signal: true\n    historical_usage: 0.74\n    verification_success: 0.76",
+    "id": "civil_georgia",
+    "line": 822,
+    "class": "C3"
+  },
+  {
+    "entry": "  - id: rand_org\n    name: RAND Corporation\n    url: https://www.rand.org/\n    type: website\n    region: NorthAmerica/USA\n    direction: think_tank\n    class: C3\n    access_profile: open\n    collection_mode: http\n    fallback_mode: mirror_source\n    early_signal: false\n    historical_usage: 0.90\n    verification_success: 0.90",
+    "id": "rand_org",
+    "line": 836,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: csis_org\n    name: CSIS\n    url: https://www.csis.org/\n    type: website\n    region: NorthAmerica/USA\n    direction: think_tank\n    class: C3\n    access_profile: open\n    collection_mode: http\n    fallback_mode: mirror_source\n    early_signal: false\n    historical_usage: 0.88\n    verification_success: 0.88\n  # === C4 — Специализированные источники ===",
+    "id": "csis_org",
+    "line": 851,
+    "class": "C1"
+  },
+  {
+    "entry": "  - id: aksalser\n    name: Aksalser News\n    url: http://www.aksalser.com/news/feed/\n    type: website\n    region: MiddleEast/Syria\n    direction: media\n    class: C3\n    access_profile: open\n    collection_mode: rss\n    early_signal: true\n    historical_usage: 0.68\n    verification_success: 0.71",
+    "id": "aksalser",
+    "line": 864,
+    "class": "C3"
+  },
+  {
+    "entry": "  - id: moldpres\n    name: Moldovan President RSS\n    url: https://www.moldpres.md/config/rss.php?lang=eng\n    type: website\n    region: Europe/Moldova\n    direction: official\n    class: C3\n    access_profile: open\n    collection_mode: rss\n    early_signal: false\n    historical_usage: 0.65\n    verification_success: 0.70\n  # === C5 — Трекинг-сервисы (спутниковые данные, авиатрафик) ===",
+    "id": "moldpres",
+    "line": 878,
+    "class": "C3"
+  },
+  {
+    "entry": "  - id: flightradar24\n    name: FlightRadar24\n    url: https://www.flightradar24.com/\n    type: website\n    region: Global/International\n    direction: tracking_service\n    class: C5\n    access_profile: js_heavy,anti_bot\n    collection_mode: browser_chromium\n    fallback_mode: manual_verification\n    early_signal: true\n    historical_usage: 0.83\n    verification_success: 0.83",
+    "id": "flightradar24",
+    "line": 892,
+    "class": "C3"
+  },
+  {
+    "entry": "  - id: adsb_exchange\n    name: ADS-B Exchange\n    url: https://globe.adsbexchange.com/\n    type: website\n    region: Global/International\n    direction: tracking_service\n    class: C5\n    access_profile: js_heavy\n    collection_mode: browser_chromium\n    fallback_mode: manual_verification\n    early_signal: true\n    historical_usage: 0.82\n    verification_success: 0.82\nmonitoring_policy_extended:\n  # Приоритетные регионы для мониторинга\n  priority_regions:\n    - MiddleEast\n    - Europe/Ukraine\n    - NorthAmerica/USA\n    - Russia/RU\n    - Africa/Sahel\n    - Asia/CentralAsia\n  # Минимальное количество источников по классам для публикации\n  minimum_sources_by_class:\n    C1: 2\n    C2: 3\n    C3: 5\n  # Режим работы с недоступными источниками\n  fallback_strategy:\n    enabled: true\n    max_failures_before_degradation: 3\n    auto_switch_to_alternatives: true\n    report_missing_sources: true\n  # Статус источников (для отладки)\n  source_status_check_interval: 3600\n  deprecated_sources: []\n  experimental_sources: []\ncollection_settings:\n  max_concurrent_requests: 10\n  request_delay_ms: 500\n  max_retries_per_source: 3\n  timeout_seconds: 30\n  use_steady_state: true\n  rate_limit_headers: true\nverification_settings:\n  cross_reference_threshold: 0.7\n  confidence_minimum: 0.6\n  duplicate_detection_window_hours: 48\n  source_reputation_weight: 0.3\n  recency_weight: 0.2\nsource_catalog_merged:\n  # === ОБЪЕДИНЁННЫЙ КАТАЛОГ ВСЕХ ИСТОЧНИКОВ (81 источник) ===\n  # C1 — Официальные источники",
+    "id": "adsb_exchange",
+    "line": 951,
+    "class": "C1"
+  }
+]

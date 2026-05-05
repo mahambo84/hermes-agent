@@ -1,0 +1,35 @@
+{
+  "event_id": "ev_cluster_20",
+  "fingerprint": "8b2087735ff38a6d",
+  "semantic_key": "cluster_20",
+  "title": "Crack Down? Close Ranks? U.S. Cartel Case Puts Mexican Leaders on the Spot.",
+  "source_url": "https://www.nytimes.com/2026/05/03/world/americas/mexico-sinaloa-corruption.html",
+  "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+  "published_at": "Sun, 03 May 2026 23:52:02 +0000",
+  "source_role": "primary",
+  "aggregator_clickthrough_verified": false,
+  "cross_feed_matches": 1,
+  "cluster_size": 1,
+  "cluster_domains": [
+    "www.nytimes.com"
+  ],
+  "confidence": 0.56,
+  "confidence_components": {
+    "independence": 0.333,
+    "freshness": 0.924,
+    "cross_feed_consistency": 0.25,
+    "source_type_weight": 1.0
+  },
+  "requires_verification": false,
+  "novelty": "significant_update",
+  "significance_1_10": 6,
+  "relevance_for_rf": "needs_analysis",
+  "vector": {
+    "enabled": true,
+    "ok": true,
+    "embedding_model": "text-embedding-mxbai-embed-large-v1",
+    "cluster_id": null,
+    "nearest_neighbors": [],
+    "similarity_duplicate_flag": false
+  }
+}

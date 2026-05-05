@@ -1,0 +1,18 @@
+# Hermes digest pipeline — non-interactive AmneziaWG 2.0 control
+#
+# * Allows the Hermes user to bring AmneziaWG interfaces up/down without
+#   prompting for a sudo password (vpn_controller.py uses `sudo -n awg-quick`
+#   as the fallback backend when XRay is unavailable or blocked).
+# * No other privileged commands are granted; XRay runs as a normal user
+#   process (no root needed for SOCKS5/HTTP inbound on 127.0.0.1).
+# * Install with:
+#       sudo install -m 0440 -o root -g root \
+#           /home/maksim/.hermes/digest/sudoers/hermes-amnezia \
+#           /etc/sudoers.d/hermes-amnezia
+#       sudo visudo -c -f /etc/sudoers.d/hermes-amnezia
+#
+# ! Do NOT widen this rule. Any extension that allows arbitrary commands
+#   (ALL or shells) breaks the security model documented in
+#   docs/RUNBOOK_VPN_AMNEZIA.md §6.
+
+maksim ALL=(root) NOPASSWD: /usr/bin/awg-quick, /usr/bin/awg-quick *, /usr/bin/awg, /usr/bin/awg *, /usr/local/bin/awg-quick, /usr/local/bin/awg-quick *, /usr/local/bin/awg, /usr/local/bin/awg *

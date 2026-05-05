@@ -1,0 +1,74 @@
+{
+  "generated_at_utc": "2026-05-05T15:31:53.768246+00:00",
+  "windows_minutes": {
+    "operational": 5,
+    "control": 60,
+    "reporting": 1440
+  },
+  "thresholds": {
+    "queue_wait_warning_ms": 120000,
+    "queue_wait_degraded_ms": 300000,
+    "vram_warning_pct": 85.0,
+    "vram_degraded_pct": 95.0
+  },
+  "runtime_observed": {
+    "gpu_queue_wait_time_p95_ms": 0,
+    "gpu_vram_pressure_pct": 0.0,
+    "gpu_degradation_state": "normal"
+  },
+  "profiles_consistency": {
+    "consistent": true,
+    "profiles_checked": [
+      {
+        "path": "/home/maksim/.hermes/profiles/orchestrator/config.yaml",
+        "exists": true,
+        "single_heavy_model_slot": true,
+        "serialize_heavy_inference": true,
+        "switch_cooldown_seconds": 20
+      },
+      {
+        "path": "/home/maksim/.hermes/profiles/research/config.yaml",
+        "exists": true,
+        "single_heavy_model_slot": true,
+        "serialize_heavy_inference": true,
+        "switch_cooldown_seconds": 20
+      },
+      {
+        "path": "/home/maksim/.hermes/profiles/builder/config.yaml",
+        "exists": true,
+        "single_heavy_model_slot": true,
+        "serialize_heavy_inference": true,
+        "switch_cooldown_seconds": 20
+      },
+      {
+        "path": "/home/maksim/.hermes/profiles/infocollector/config.yaml",
+        "exists": true,
+        "single_heavy_model_slot": true,
+        "serialize_heavy_inference": true,
+        "switch_cooldown_seconds": 20
+      },
+      {
+        "path": "/home/maksim/.hermes/profiles/infoanalyst/config.yaml",
+        "exists": true,
+        "single_heavy_model_slot": true,
+        "serialize_heavy_inference": true,
+        "switch_cooldown_seconds": 20
+      },
+      {
+        "path": "/home/maksim/.hermes/profiles/infobrief/config.yaml",
+        "exists": true,
+        "single_heavy_model_slot": true,
+        "serialize_heavy_inference": true,
+        "switch_cooldown_seconds": 20
+      },
+      {
+        "path": "/home/maksim/.hermes/profiles/infovalidator/config.yaml",
+        "exists": true,
+        "single_heavy_model_slot": true,
+        "serialize_heavy_inference": true,
+        "switch_cooldown_seconds": 20
+      }
+    ],
+    "note": "Метрики деградации и политика single-GPU единообразны по профилям."
+  }
+}

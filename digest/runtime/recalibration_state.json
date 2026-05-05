@@ -1,0 +1,29 @@
+{
+  "generated_at": "2026-05-01T00:30:27.405523+00:00",
+  "feedback_summary": {
+    "total": 0,
+    "ratings": {},
+    "share_exact": 0.0,
+    "share_partial": 0.0,
+    "share_rework": 0.0
+  },
+  "updated_controls": {
+    "significance_weights": {
+      "escalation_risk": 0.3,
+      "military_movements": 0.25,
+      "impact_on_rf": 0.2,
+      "energy_logistics_impact": 0.15,
+      "diplomatic_decisions": 0.1
+    },
+    "phrase_frequency_limits": {
+      "max_same_connective_per_paragraph": 1,
+      "max_repeated_template_in_report": 1
+    },
+    "source_trust_policy": {
+      "mode": "adaptive",
+      "seed_equal_trust": true,
+      "promote_on_verified_hits": true,
+      "penalize_on_false_or_conflicting_claims": true
+    }
+  }
+}

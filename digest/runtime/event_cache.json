@@ -1,0 +1,746 @@
+{
+  "seen_fingerprints": {
+    "7231ec71718c72e8": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Moldovan foreign affairs minister says accusations by Russian ambassador attempts to destabilize situation, part of hybrid warfare mechanism",
+      "source_feed": "https://www.moldpres.md/config/rss.php?lang=eng"
+    },
+    "2182859d9aa9d2f3": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Oil prices soar on fears of long supply disruption, US siege of Iran ports",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "a2e35ee7c2057bb4": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Trump and Putin discuss Ukraine and Iran over the phone",
+      "source_feed": "https://www.lemonde.fr/en/rss/une.xml"
+    },
+    "c149805f56e236fa": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Oil jumps to highest price since 2022 after report Trump to be briefed on new Iran options",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "b09cf714544832f1": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Gallows Humor Provides Respite From Mideast Wars",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "846d894a71b9cafa": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "London police release bodycam of arrest after two Jewish men stabbed",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "17a572ab2c63d71a": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Video emerges of heavy firefight in Mali",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "a6b58511d2f19289": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Trump holds talks on prolonged Iran blockade and urges Tehran to reach a deal",
+      "source_feed": "https://www.japantimes.co.jp/feed/"
+    },
+    "b390f804a499d2d8": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Пушилин: Киев с 2014 года шёл на любые преступления в Донбассе при поддержке Запада",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "a70cd778da42705e": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Дмитриев обвинил Стармера в нехватке продовольствия в Британии",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "b82673f3d75bc6c3": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Академик Чумаков: нейросети способны помочь в создании мРНК-вакцины от рака",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "c9b18906f5eaa20e": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Former U.S. ambassador: Ukraine’s combat-ready army will be pillar of regional security",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "7f5219caef9c45fb": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Graves of two unknown World War 1 officers 'named' 111 years after their deaths",
+      "source_feed": "https://www.gov.uk/search/news-and-communications.atom"
+    },
+    "76a32b1dfe02f43a": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Comey surrenders over charge of threatening Trump's life in Instagram post",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "25b5e44f6676ff29": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Bondi shooting inquiry calls for gun reform and more security at Jewish festivals",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "a45dc05f0aa15cda": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "Epstein Obtained Objects From Islam’s Holiest Site for His Island ‘Mosque’",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "c6a4ea5bc0d275ad": {
+      "last_seen_at": "2026-04-30T04:50:15.009413+00:00",
+      "title": "U.S. Indictment Accuses Mexican Governor of Conspiring With Sinaloa Cartel",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "830c072f2fd26598": {
+      "last_seen_at": "2026-04-30T15:30:48.486388+00:00",
+      "title": "Mother Runs for Office in India After Daughter Was Raped and Killed",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "dd7d23977dd5bf5f": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Hegseth testifies on Iran war before Senate committee: Key takeaways",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "f685e56df4d4b95f": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Palestinian journalist released from Israeli prison unrecognisable",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "cae456a9de7d4b64": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Citizens of Various Countries, Including Georgia, Identified by Ukraine in Probe Into Russian-Linked Network",
+      "source_feed": "https://civil.ge/feed"
+    },
+    "12183abd0321c4bc": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Israel says detained Gaza flotilla activists to be taken to Greece",
+      "source_feed": "https://www.lemonde.fr/en/rss/une.xml"
+    },
+    "43ae16dcdf12408c": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Myanmar ex-leader Aung San Suu Kyi moved to house arrest, military says",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "83594b110d0a3916": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Oil price hits highest since 2022 after report Trump to be briefed on new Iran options",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "8bb94ff616f05681": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Iranians Live With Pain and Powerlessness, Beneath a Smooth Veneer",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "c020f6ecaa7aa4bd": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Attacks on Jewish Targets in Europe Suggest Hybrid Warfare",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "e3ed9efe957ec81a": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Kenya’s Sawe hailed at State House after historic marathon",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "2fa2df48e3ec24d4": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Supreme leader vows Iran won’t give up nuclear technologies",
+      "source_feed": "https://www.japantimes.co.jp/feed/"
+    },
+    "3ad5cfc43d47e9a8": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "МИД: Россия решительно ответит на любые попытки ввести блокаду Калининграда",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "bc6c13562e3480cf": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Первое из двух полнолуний мая начнётся в пятницу",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "8133d91802acf886": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Georgia Records Slight Drop in International Visits in Q1 2026, with Russia Leading by Visitor Share",
+      "source_feed": "https://civil.ge/feed"
+    },
+    "ea6502eead4f0bb5": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "Press release - Parliament demands justice and accountability for civilian victims in Ukraine",
+      "source_feed": "https://www.europarl.europa.eu/rss/doc/press-releases/en.xml"
+    },
+    "9d3e4687911de66f": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "BTA: 45 Years since First Bulgarian Ascent of Eight-Thousander: Himalaya's Lhotse",
+      "source_feed": "https://www.moldpres.md/config/rss.php?lang=eng"
+    },
+    "5f461f005516fdee": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "Russia conducts psychological operation in Kharkiv border region – CCD",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "2ee5098bb31abfe4": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "War update: 109 combat clashes on frontline",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "956905bcf9b1d534": {
+      "last_seen_at": "2026-04-30T21:28:46.899874+00:00",
+      "title": "US House votes to end government shutdown over immigration operations",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "e582bf2fb9058b23": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "❗️ Исследователь и научный сотрудник Google DeepMind уверен, что 🤖 AGI никогда не станет разумным В новом исследовании 📄 « Ошибка абстракции: почему ИИ может симулировать, но не воплощать сознание », опубликованном 19 марта 2026 года, научный сотрудник Google DeepMind Александр Лерчнер опровергает теорию вычислительного функционализма, согласно которой сознание не зависит от физического носителя. ",
+      "source_feed": "https://t.me/s/Russian_OSINT"
+    },
+    "af57038099728979": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "Takaichi urges Iran president to ensure safe passage through Strait of Hormuz",
+      "source_feed": "https://www.japantimes.co.jp/feed/"
+    },
+    "f10f771d00a94738": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "Lebanon's internal splits over talks with Israel trip up Saudi mediation efforts",
+      "source_feed": "https://www.japantimes.co.jp/feed/"
+    },
+    "952e31dabf896e2a": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "Аэропорт Шереметьево обслуживает рейсы по согласованию",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "55066db903201966": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "Слюсарь сообщил об уничтожении БПЛА в Ростовской области",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "056f90c545df26cf": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "One year from presidential election, a 'quiet anger' in France' streets",
+      "source_feed": "https://www.lemonde.fr/en/rss/une.xml"
+    },
+    "2a130319f397c5a5": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "Violence in Australian town after arrest of man over girl's murder",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "d7b8c2ac19d0064c": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "Venice Biennale jury resigns days before start of exhibition",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "b682f13d81e156ce": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Снова бизнес виноват 📝 о прилетах БЛА по нефтебазам Заметили интересную тенденцию: каждые пару месяцев при интенсивных атаках украинских формирований на тыловые объекты на территории России в СМИ вбрасывают тезис, что сами владельцы и капиталисты во всем виноваты и должны защищать свое имущество. На этот раз с такой идеей выступил депутат Миронов , который сказал, что предприятия должны самостоя",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "76f3d1aed5227639": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Перекладывание ответственности 📝 новая инициатива Трампа Говорить о деблокаде Ормузского пролива и сделать это – совершенно разные вещи. С самого начала операции ВС США у Трампа всё пошло не по плану: судоходство восстановить в полной мере не удалось, а транзит держат под контролем иранские военнослужащие. И сейчас на фоне затишья и попыток мирного урегулирования в Белом доме снова решили зайти ",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "ea0375838b6e3a33": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Пробный шар? 📝 о конфискации балкера шведами Прошло почти два месяца с момента захвата шведской береговой охраной сухогруза CAFFA к югу от берегов Швеции. Оно шло под флагом Гвинеи из Марокко в Санкт-Петербург с мандаринами на борту. И его обвинили в вывозе зерна из Крыма. 📌 И вот судьба прояснилась: шведские власти официально конфисковали балкер после запроса о правовой помощи от «иностранного ",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "9bc22d63ef75f785": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Атаки у Гуляйполя 📝 На Восточно-Запорожском направлении продолжаются ожесточенные бои. Противник не прекращает новых попыток просачивания, появляются и свидетельства более ранних атак, которые выходят с немалой выдержкой на ресурсах Минобороны. На северном фланге направления в зоне активности противника вновь появились кадры с ударом по разрозненным группам в окрестностях Березового . ➡️ Наиболе",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "614583702bd2fa21": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Продвижение к Сумам 📝 Российские войска смогли продвинуться на Сумском направлении , развивая успех под недавно освобожденной Малой Корчаковкой . Соседняя Корчаковка перешла под контроль ВС РФ по итогам нескольких недель боев, о чем заявили в Минобороны. ➡️ Это означает выход к краю внушительного лесного массива между Хотенью и Могрицей , и по мере укрепления позиций в обоих Корчаковках российск",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "63e2af97edefa1d4": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Идеальная схема грабежа 📝 Коррупция, BlackRock и налоги британцев Пока граждан Великобритании отвлекают политическими скандалами, американские финансовые гиганты без лишнего шума скупают фундамент местной государственной медицины. Корпорация BlackRock массово выкупает здания поликлиник, чтобы затем сдавать их в долгосрочную аренду всё той же Национальной службе здравоохранения. Активный лоббист ",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "9f954eb38318b374": {
+      "last_seen_at": "2026-05-01T07:12:54.946152+00:00",
+      "title": "Violence in Australian town after arrest of man over girl's murder",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "2501a5da6c640bcc": {
+      "last_seen_at": "2026-05-01T07:12:54.946152+00:00",
+      "title": "Venice Biennale jury resigns days before start of top art exhibition",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "5fd77e0d4ba934b7": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "Billions of meals at risk due to Iran war, says fertiliser boss",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "b79c65b24d45aa4e": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "Hegseth says clock paused on deadline to seek approval for Iran war",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "453c0d7bf6a9a73e": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "As Israel Entrenches, Frustration With Hezbollah Turns to Support",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "e738e2e7d1353b5c": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "📖 Cloudflare Radar присвоил метку российскому мессенджеру 👻 МАКС — &quot;Шпионское ПО&quot; (категория Spyware) Аналитическая система Cloudflare Radar отнесла домен max[.]ru, который обслуживает инфраструктуру российского государственного мессенджера МАКС, к категории шпионского программного обеспечения. Часть пользователей могут столкнутся с автоматическими блокировками на уровне сети. Клиенты пу",
+      "source_feed": "https://t.me/s/Russian_OSINT"
+    },
+    "c123e1105ef553d8": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "Reuters: потерянную статуэтку «Оскара» режиссёра-иноагента Таланкина нашли",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "f9a9ddb13d4c52ca": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "Lithuania Says It Broke Up Russian Sabotage and Murder Plots",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "0cdfb450c1d7caae": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "В Дамаске прошли акции протеста против правительства. Жители столицы требуют улучшения условий жизни и ещё большего расширения личных свобод. Одной из причин недовольства стало подорожание электроэнергии. Среди лозунгов протестующих: «Сирийский народ не будет унижен» «Аллах, Сирия, свобода» В то же время в городе прошли и ответные акции сторонников правительства. Они напомнили &quot;оппозиции&quot",
+      "source_feed": "https://t.me/s/protest_syria"
+    },
+    "606720406faf8416": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "👀 Любопытный кейс описывает исследователь... В рамках международной операции PowerOFF полиция Нидерландов создала сайт 👮 Cyberzap.fun . Правоохранительные органы создали сайт-ловушку в виде 🐝 🍯 ханипота для потенциальных заказчиков 💣 DDoS-атак. Несмотря на качественную SEO-оптимизацию и рабочую панель управления, ресурс выдал себя использованием серверов провайдера bit.nl , так как его часто выбир",
+      "source_feed": "https://t.me/s/Russian_OSINT"
+    },
+    "e72e45ff72596aaf": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "🌐 Google расширяет доступ к своему ИИ 🎖 Пентагону после отказа 🈁 Anthropic Компания Google предоставила Министерству обороны США доступ к своему ИИ для работы в секретных сетях, по сути разрешив все законные способы его использования. Ранее генеральный директор Anthropic Дарио Амодеи отказался предоставить правительству беспрепятственный доступ к своим ИИ-моделям и настоял на внедрении защитных ме",
+      "source_feed": "https://t.me/s/Russian_OSINT"
+    },
+    "754c14bfe09628a2": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "PM Svyrydenko: Russian drones targeted power facilities, critical infrastructure, and homes for 12 hours",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "3c04f55d77c90c3a": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "War update: 55 combat engagements since morning, Pokrovsk direction remains most active",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "3d0ccf3e09941a95": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "How Indigenous Acknowledgments Became a Target in Australia",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "b6a79c34be29737f": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "Пост 79897",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "1b681a1cd4d31cbb": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "📝 «Союз-5» полетел 📝 Но будущее за другим Лучше поздно, чем никогда: после четырехмесячной задержки с Байконура состоялся испытательный пуск ракеты-носителя (РН) «Союз-5». Обе ступени отработали штатно, на орбиту был выведен массово-габаритный макет. Об изделии мы рассказывали ранее: можно сказать, что оно является доработанной импортазамещенной советской РН «Зенит» днепропетровского КБ «Южное», в",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "10fa2e739c977ccc": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "📝 Русский глава Дагестана 📝 И почему это закономерно Выборы-выборы — кадровые перестановки прибыли. В том числе и на уровне регионов: на пост главы Дагестана выдвинут Федор Щукин, бывший с февраля 2024 года председателем Верховного суда республики. Назначение русского на должность не должно сильно удивлять — он не первый в своем роде, пусть у его предшественников Васильева и Меликова были также ме",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "4cdd6b1266ddb6ab": {
+      "last_seen_at": "2026-05-01T15:31:41.349802+00:00",
+      "title": "🇷🇺 🇦🇿 Россия – Азербайджан: прагматичное партнёрство призвано затушевать «кризис эмоций» На фоне региональной нестабильности, спровоцированной агрессией США и Израиля против Ирана, а также откровенно конфронтационного курса, избранного Евросоюзом в отношении России, Москва и Баку стремятся преодолеть затяжной «кризис эмоций», спровоцированный «крушением самолёта Embraer 190, принадлежащего авиаком",
+      "source_feed": "https://t.me/s/vpoanalytics"
+    },
+    "3b9039a43fdfddc4": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Who are the two Gaza flotilla activists abducted by Israel?",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "3a687a412ef604aa": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Russian strikes kill 10 as Zelensky says Ukraine hits oil tankers and terminal",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "54f981359d19f20c": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Zelenskyy has no cards to play against Russia or the West",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "b7b4db24351fd22f": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "On World Press Freedom Day, Pope honours journalists killed in war zones",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "ab89695243f94472": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Russia stands by Mali's military junta at all costs",
+      "source_feed": "https://www.lemonde.fr/en/rss/une.xml"
+    },
+    "41d0e820870b46dd": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Iran says US military operation 'impossible' as Trump mulls peace proposal",
+      "source_feed": "https://www.lemonde.fr/en/rss/une.xml"
+    },
+    "08f80f68ccbfba38": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Germany troop cuts send wrong signal to Russia, say two top US Republicans",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "f3993fd8c765266a": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "What to Know About Elections in West Bengal and Other Indian States",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "7f88f6a4ffb67b32": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "📝 Хроника специальной военной операции 📝 за 2 мая 2026 года 🧨 Российские войска нанесли удары дронами по судоремонтному заводу в Измаиле . Вторые сутки подряд ВС РФ проводят удары по энергетической инфраструктуре в Николаеве и автомобильным заправкам в Харькове , а в окрестностях Кривого Рога уничтожен локомотив. Противник осуществил налет на тыловые и приграничные регионы России. В освобожденных ",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "dcebc29d7e0d03ae": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Bild: Мерц в резкой форме ответил больной раком женщине",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "692c6674263a5f61": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Ekho Kavkaza, RFE/RL’s Russian-Language Unit Covering Georgia and Its Occupied Territories, Closes",
+      "source_feed": "https://civil.ge/feed"
+    },
+    "a963bb26500a5752": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "EU Integration as Compass: Albania’s Foreign Policy Vision in a Shifting World",
+      "source_feed": "https://www.tiranatimes.com/feed/"
+    },
+    "c80ed8185bd2a727": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Russian forces attack Zaporizhzhia, injuries reported",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "e5e1dc7361f933a3": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Meteorologist shares weather forecast for Ukraine next week",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "ed6c5c14118199d1": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Nigeria summons South African envoy over attacks on its nationals",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "39425ffdb02e2b16": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Global Demand for Rare Earth Minerals Is Intensifying Criminal Threats in the Amazon Rainforest",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "6f934ca40bcacb67": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "The U.S. Set Off a Corruption Scandal That Is Gripping Mexico",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "8c182079a554da56": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "Пост 79966",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "730e853ecc9d2e6d": {
+      "last_seen_at": "2026-05-03T15:31:44.412324+00:00",
+      "title": "📝 Отмыв по-ирански 📝 как зарабатывать в условиях санкций Как только иранский вопрос возвращается на передовые страницы всех СМИ и таблоидов, всегда поднимают три основные темы: здоровье верховного лидера, наличие ядерного оружия и то, как иранцы финансируют свою власть в условиях санкционного давления. 📌 Первые две темы обсудили достаточно, и вот время снова пришло к иранским миллиардам: ➡️ В The ",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "8b2087735ff38a6d": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "Crack Down? Close Ranks? U.S. Cartel Case Puts Mexican Leaders on the Spot.",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "917b16ef818ed7b5": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "📝 Новый налет 📝 Минувшей ночью украинские формирования в очередной раз устроили массированный пуск беспилотников по различным регионам России. Наиболее дальними атакованными городами стали Ярославль, Нижний Новгород, а также Приморск в Ленинградской области.…",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "654f806562b668fc": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "📝 Король говорит 📝 Колония рукоплещет В контексте визита британского короля Карла III в Вашингтон в отечественном инфополе по-прежнему не утихают дискуссии касательно выступления последнего перед Конгрессом США, где слова короля о необходимости объединения с США против России сорвали стоячую овацию. 🖍 Однако самая главная причина такого ажиотажа среди американских политиков не в его заявлениях, а ",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "9017e6484daf3d09": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "📝 Атаки ВСУ на юге 📝 На Западно-Запорожском направлении появились новые свидетельства ухудшения обстановки в прибрежной зоне бывшего Каховского водохранилища . ➡️ Согласно кадрам объективного контроля, противник оборудует позиции уже на юге Приморского . Ранее большая часть села представляла собой «серую зону» с высокой активностью малых групп. ➡️ После серии контратак украинские формирования смог",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "e759f0195803f1e2": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "📝 Серия продвижений 📝 На Славянском направлении российские войска из группировки войск «Юг» продолжают планомерное наступление в окрестностях Калеников и Кривой Луки . ➡️ Под контроль российских подразделений перешло около половины Кривой Луки , пока на остальной части продолжаются бои. Противник пользуется сложным рельефом местности и обилием зелени в прибрежной зоне. ➡️ Нарастают бои на подступа",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "bb2d64b1482a8a8a": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "📝 Ну а что вы им сделаете? 📝 Не прошло и недели с конфискации захваченного шведами судна CAFFA как шведами на Балтике был задержан очередной якобы связанный с РФ нефтяной танкер Jim Hui . Судно остановили 3 мая к юго-западу от Треллеборга . ➡️ В дневной операции поучаствовала береговая охрана, и полицейская авиация. Глава гражданской обороны Карл-Оскар Болин заявил, что флаг Сирии , под которым хо",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "6d41ce086e867cc9": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "📝 Бои под Константиновкой 📝 На Константиновском направлении части группировки войск «Юг» продолжают успешно продвигаться на южном участке фронта. Там ВС РФ смогли зачистить территорию сельскохозяйственного училища, а также продвинуться в застройке Константиновки . ➡️ Штурмовики расширили зону присутствия в юго-западной части города. Противник пока сохраняет возможность проводить встречные рейды, п",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "c2a9eb239ad092d0": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "▶ Итоги 3 мая видеосводка от руководителя проекта @rybar Михаила Звинчука специально для @SolovievLive Пока в Вашингтоне продолжают делать вид, что переговоры с Ираном ещё способны к чему-то привести, в реальности всё выглядит куда прозаичнее. Трамп снова угрожает ударами, военные готовят новые варианты операции, а пауза всё больше напоминает банальную передышку перед следующим витком эскалации. П",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "e9da55fb6590e979": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Russia and Ukraine announce rival ceasefires as deadly strikes continue",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "2354d8827a962be7": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Iran War Live Updates: U.S. and Iran Both Claim Control Over Strait of Hormuz",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "e7ad269e624f9267": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "US-Iran ceasefire holds despite Hormuz standoff: Pentagon chief Hegseth",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "eb8889ad15b17db2": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Why Europe’s car industry is at the centre of a new US trade war",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "ee26a87ee55a2eea": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Map of dominance: Why Iran can’t afford to give up Hormuz control",
+      "source_feed": "https://www.aljazeera.com/xml/rss/all.xml"
+    },
+    "b0d8916ec901d925": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Europeans rethink collective defense amid Trump's threats against NATO",
+      "source_feed": "https://www.lemonde.fr/en/rss/une.xml"
+    },
+    "d6cb16d037e1470a": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "In Venezuela, Trump Vowed to Show Accountability. But Secret Oil Deals Linger.",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "76c506bc15fd13f3": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Japan eyes 'early' transfer of used warships and aircraft to Philippines",
+      "source_feed": "https://www.japantimes.co.jp/feed/"
+    },
+    "f1ee8b3cccd86705": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "China's carmakers chase 'Yaris moment' to ignite overseas growth",
+      "source_feed": "https://www.japantimes.co.jp/feed/"
+    },
+    "e9422bc695925a96": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Ямалец выплатит 1,5 млн рублей после нападения на подростка",
+      "source_feed": "https://russian.rt.com/rss"
+    },
+    "374ed0eccd882288": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Albania – Greece: No Progress, Just Promises",
+      "source_feed": "https://www.tiranatimes.com/feed/"
+    },
+    "58608c2e2f79d8c3": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "US and Iran escalate 'double blockade' of Strait of Hormuz",
+      "source_feed": "https://www.lemonde.fr/en/rss/une.xml"
+    },
+    "38247d91b90719e0": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Iranian Nobel Peace Prize winner Mohammadi 'between life and death,' her lawyer says",
+      "source_feed": "https://www.lemonde.fr/en/rss/une.xml"
+    },
+    "3a855f613f2aab88": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Russian forces strike Zaporizhzhia with guided bombs, six injured",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "3aa0a4de0982bbca": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "UAV operators from 1st Mechanized Brigade repel Russian assault in Sumy region",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "ff83fc99bc418da1": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Russian forces strike Kharkiv suburb, fires break out",
+      "source_feed": "https://www.ukrinform.net/rss/block-lastnews"
+    },
+    "f8dd37c80f7d99b7": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Hantavirus may have spread between passengers on cruise ship, WHO says",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "00e4bd2f193a45e8": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Nine coal miners die in gas explosion in Colombia",
+      "source_feed": "https://feeds.bbci.co.uk/news/world/rss.xml"
+    },
+    "f0d7d89167ebea5e": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "The Growing Rift Between the UAE and Saudi Arabia, Explained",
+      "source_feed": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml"
+    },
+    "8000b071d9b22b85": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "🖌 День шифровальщика Хотя военные шифровальщики появились в России еще в эпоху первых Романовых, дата их профессионального праздника привязана к 5 мая 1921 года, когда государственным поставлением была образована криптографическая служба. Защита информации в коммуникационных системах — это то, что помогает сохранить скрытность замыслов. И чем качественнее уровень шифрования, тем меньше вероятность",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "6201f66cb24fed99": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "📝 Бомб полетит больше 📝 Но каким будет результат? В авиации произошло то, что так давно ждали — бомбардировщики Су-34 начали работать шестью планирующими авиабомбами за вылет. До сего момента на них подвешивали максимум четыре таких боеприпаса. Эксперименты…",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "3fa67bd796780af7": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "📝 Дроны летят 📝 в Прибалтике тренируются Под ежедневные налеты беспилотников, в том числе на Финский залив, в Прибалтике активизировалась военная активность. Сразу пять учений в формате НАТО проходят у границ России и Белоруссии. 🔻 Какие мероприятия проходят сейчас? ▪️ В Эстонии стартовало крупнейшее учение под эстонским руководством «Весенний шторм». Оно примечательно тем, что в нем должны участв",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "e62dc8b5e205e10a": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "📝 Переобувка в прыжке 📝 Кризисы и изменения обстановки — лакмусовая бумажка для многих вещей, когда по реакции на них можно понять, кто и что из себя представляет. В полной мере это относится и к медиасфере, в особенности некоторых категории лиц. Речь о некоторых журналистах из числа выходцев с т.н. Украины. До февраля 2022 года они считались пророссийскими, но после неудач ВС РФ резко «переобувал",
+      "source_feed": "https://t.me/s/rybar"
+    },
+    "bfd2c685a8889023": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Пост 79562",
+      "source_feed": "https://t.me/s/rybar"
+    }
+  },
+  "seen_semantic": {
+    "cluster_1": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Russia and Ukraine announce rival ceasefires as deadly strikes continue"
+    },
+    "cluster_2": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Iran War Live Updates: U.S. and Iran Both Claim Control Over Strait of Hormuz"
+    },
+    "cluster_3": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "US-Iran ceasefire holds despite Hormuz standoff: Pentagon chief Hegseth"
+    },
+    "cluster_4": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Why Europe’s car industry is at the centre of a new US trade war"
+    },
+    "cluster_5": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Map of dominance: Why Iran can’t afford to give up Hormuz control"
+    },
+    "cluster_6": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Europeans rethink collective defense amid Trump's threats against NATO"
+    },
+    "cluster_7": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "In Venezuela, Trump Vowed to Show Accountability. But Secret Oil Deals Linger."
+    },
+    "cluster_8": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "В Дамаске прошли акции протеста против правительства. Жители столицы требуют улучшения условий жизни и ещё большего расширения личных свобод. Одной из причин недовольства стало подорожание электроэнергии. Среди лозунгов протестующих: «Сирийский народ не будет унижен» «Аллах, Сирия, свобода» В то же время в городе прошли и ответные акции сторонников правительства. Они напомнили &quot;оппозиции&quot"
+    },
+    "cluster_9": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Japan eyes 'early' transfer of used warships and aircraft to Philippines"
+    },
+    "cluster_10": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "China's carmakers chase 'Yaris moment' to ignite overseas growth"
+    },
+    "cluster_11": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Ямалец выплатит 1,5 млн рублей после нападения на подростка"
+    },
+    "cluster_12": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Albania – Greece: No Progress, Just Promises"
+    },
+    "cluster_13": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "US and Iran escalate 'double blockade' of Strait of Hormuz"
+    },
+    "cluster_14": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Iranian Nobel Peace Prize winner Mohammadi 'between life and death,' her lawyer says"
+    },
+    "cluster_15": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Russian forces strike Zaporizhzhia with guided bombs, six injured"
+    },
+    "cluster_16": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "UAV operators from 1st Mechanized Brigade repel Russian assault in Sumy region"
+    },
+    "cluster_17": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Russian forces strike Kharkiv suburb, fires break out"
+    },
+    "cluster_18": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Hantavirus may have spread between passengers on cruise ship, WHO says"
+    },
+    "cluster_19": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Nine coal miners die in gas explosion in Colombia"
+    },
+    "cluster_20": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "The Growing Rift Between the UAE and Saudi Arabia, Explained"
+    },
+    "cluster_21": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "🖌 День шифровальщика Хотя военные шифровальщики появились в России еще в эпоху первых Романовых, дата их профессионального праздника привязана к 5 мая 1921 года, когда государственным поставлением была образована криптографическая служба. Защита информации в коммуникационных системах — это то, что помогает сохранить скрытность замыслов. И чем качественнее уровень шифрования, тем меньше вероятность"
+    },
+    "cluster_22": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "📝 Бомб полетит больше 📝 Но каким будет результат? В авиации произошло то, что так давно ждали — бомбардировщики Су-34 начали работать шестью планирующими авиабомбами за вылет. До сего момента на них подвешивали максимум четыре таких боеприпаса. Эксперименты…"
+    },
+    "cluster_23": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "📝 Дроны летят 📝 в Прибалтике тренируются Под ежедневные налеты беспилотников, в том числе на Финский залив, в Прибалтике активизировалась военная активность. Сразу пять учений в формате НАТО проходят у границ России и Белоруссии. 🔻 Какие мероприятия проходят сейчас? ▪️ В Эстонии стартовало крупнейшее учение под эстонским руководством «Весенний шторм». Оно примечательно тем, что в нем должны участв"
+    },
+    "cluster_24": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "📝 Переобувка в прыжке 📝 Кризисы и изменения обстановки — лакмусовая бумажка для многих вещей, когда по реакции на них можно понять, кто и что из себя представляет. В полной мере это относится и к медиасфере, в особенности некоторых категории лиц. Речь о некоторых журналистах из числа выходцев с т.н. Украины. До февраля 2022 года они считались пророссийскими, но после неудач ВС РФ резко «переобувал"
+    },
+    "cluster_28": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "One year from presidential election, a 'quiet anger' in France' streets"
+    },
+    "cluster_29": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "Violence in Australian town after arrest of man over girl's murder"
+    },
+    "cluster_30": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "Venice Biennale jury resigns days before start of exhibition"
+    },
+    "cluster_32": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Снова бизнес виноват 📝 о прилетах БЛА по нефтебазам Заметили интересную тенденцию: каждые пару месяцев при интенсивных атаках украинских формирований на тыловые объекты на территории России в СМИ вбрасывают тезис, что сами владельцы и капиталисты во всем виноваты и должны защищать свое имущество. На этот раз с такой идеей выступил депутат Миронов , который сказал, что предприятия должны самостоя"
+    },
+    "cluster_33": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Перекладывание ответственности 📝 новая инициатива Трампа Говорить о деблокаде Ормузского пролива и сделать это – совершенно разные вещи. С самого начала операции ВС США у Трампа всё пошло не по плану: судоходство восстановить в полной мере не удалось, а транзит держат под контролем иранские военнослужащие. И сейчас на фоне затишья и попыток мирного урегулирования в Белом доме снова решили зайти "
+    },
+    "cluster_34": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Пробный шар? 📝 о конфискации балкера шведами Прошло почти два месяца с момента захвата шведской береговой охраной сухогруза CAFFA к югу от берегов Швеции. Оно шло под флагом Гвинеи из Марокко в Санкт-Петербург с мандаринами на борту. И его обвинили в вывозе зерна из Крыма. 📌 И вот судьба прояснилась: шведские власти официально конфисковали балкер после запроса о правовой помощи от «иностранного "
+    },
+    "cluster_35": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Атаки у Гуляйполя 📝 На Восточно-Запорожском направлении продолжаются ожесточенные бои. Противник не прекращает новых попыток просачивания, появляются и свидетельства более ранних атак, которые выходят с немалой выдержкой на ресурсах Минобороны. На северном фланге направления в зоне активности противника вновь появились кадры с ударом по разрозненным группам в окрестностях Березового . ➡️ Наиболе"
+    },
+    "cluster_36": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Продвижение к Сумам 📝 Российские войска смогли продвинуться на Сумском направлении , развивая успех под недавно освобожденной Малой Корчаковкой . Соседняя Корчаковка перешла под контроль ВС РФ по итогам нескольких недель боев, о чем заявили в Минобороны. ➡️ Это означает выход к краю внушительного лесного массива между Хотенью и Могрицей , и по мере укрепления позиций в обоих Корчаковках российск"
+    },
+    "cluster_37": {
+      "last_seen_at": "2026-05-01T03:31:41.998264+00:00",
+      "title": "📝 Идеальная схема грабежа 📝 Коррупция, BlackRock и налоги британцев Пока граждан Великобритании отвлекают политическими скандалами, американские финансовые гиганты без лишнего шума скупают фундамент местной государственной медицины. Корпорация BlackRock массово выкупает здания поликлиник, чтобы затем сдавать их в долгосрочную аренду всё той же Национальной службе здравоохранения. Активный лоббист "
+    },
+    "cluster_26": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "📝 Бои под Константиновкой 📝 На Константиновском направлении части группировки войск «Юг» продолжают успешно продвигаться на южном участке фронта. Там ВС РФ смогли зачистить территорию сельскохозяйственного училища, а также продвинуться в застройке Константиновки . ➡️ Штурмовики расширили зону присутствия в юго-западной части города. Противник пока сохраняет возможность проводить встречные рейды, п"
+    },
+    "cluster_27": {
+      "last_seen_at": "2026-05-04T03:31:48.379494+00:00",
+      "title": "▶ Итоги 3 мая видеосводка от руководителя проекта @rybar Михаила Звинчука специально для @SolovievLive Пока в Вашингтоне продолжают делать вид, что переговоры с Ираном ещё способны к чему-то привести, в реальности всё выглядит куда прозаичнее. Трамп снова угрожает ударами, военные готовят новые варианты операции, а пауза всё больше напоминает банальную передышку перед следующим витком эскалации. П"
+    },
+    "cluster_25": {
+      "last_seen_at": "2026-05-05T15:31:51.883102+00:00",
+      "title": "Пост 79562"
+    }
+  },
+  "updated_at": "2026-05-05T15:31:51.883102+00:00"
+}

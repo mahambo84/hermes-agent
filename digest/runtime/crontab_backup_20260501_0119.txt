@@ -1,0 +1,3 @@
+30 6,18 * * * /usr/bin/python3 /home/maksim/scripts/news_digest_final_v5_ru.py >> /home/maksim/.hermes/cron_output.log 2>&1
+5 23 * * * /home/maksim/.hermes/scripts/hci_7d_metrics_snapshot.sh >> /home/maksim/.hermes/logs/hci-7d-metrics.log 2>&1 # hci_7d_metrics_snapshot
+@reboot /home/maksim/.hermes/scripts/start_hci.sh

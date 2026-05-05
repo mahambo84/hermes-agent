@@ -1,0 +1,3 @@
+{"ts_utc": "2026-05-01T15:31:57.062742+00:00", "action": "run_start", "run_id": "20260501T153157Z_5a8b8eda"}
+{"ts_utc": "2026-05-01T15:31:57.063490+00:00", "event_id": "ev_cluster_1", "action": "enqueue"}
+{"ts_utc": "2026-05-01T15:32:00.008518+00:00", "event_id": "ev_cluster_1", "action": "error", "reason": "Delegation base_url is configured but no API key was found. Set delegation.api_key or OPENAI_API_KEY."}

@@ -1,0 +1,36 @@
+version: 1
+name: military_digest_ontology
+description: Базовая онтология для нормализации имен, должностей, организаций и устойчивых обозначений.
+
+person_aliases:
+  foreign:
+    "Donald Trump": "Д.Трамп"
+    "Benjamin Netanyahu": "Б.Нетаньяху"
+    "Abbas Araghchi": "А.Арагчи"
+    "Jared Kushner": "Д.Кушнер"
+    "Steve Witkoff": "С.Виткофф"
+  russian:
+    "Vladimir Putin": "Президент Российской Федерации В.В.Путин"
+    "Sergey Lavrov": "Министр иностранных дел Российской Федерации С.В.Лавров"
+
+organization_aliases:
+  "United States": "США"
+  "European Union": "Европейский союз"
+  "North Atlantic Treaty Organization": "НАТО"
+  "Ministry of Foreign Affairs of Russia": "Министерство иностранных дел Российской Федерации"
+  "Kremlin": "Администрация Президента Российской Федерации"
+
+title_policy:
+  foreign_titles_lowercase: true
+  foreign_person_short_format: "И.Фамилия"
+  russian_official_full_format: true
+
+source_trust_policy:
+  trusted_reference_sites:
+    - "https://tass.ru/"
+    - "https://mid.ru/"
+    - "http://kremlin.ru/"
+  aggregators:
+    - "https://www.dahab.pro/"
+    - "https://www.newsnow.co.uk/"
+  require_primary_source_for_aggregator: true

@@ -1,0 +1,362 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Оркестратор мультиагентного конвейера дайджеста по событиям evidence.
+
+* Читает digest/runtime/evidence_table_latest.json.
+* Пишет артефакты в digest/runtime/pipeline/<run_id>/ (см. pipeline/README.md).
+* В режиме backend=stub — детерминированные стадии без LLM; hermes_delegate — delegate_task (Hermes).
+* По завершении обновляет news_assessments_latest.json (сохраняет обёртку availability при наличии).
+
+Примеры:
+  python3 digest/scripts/digest_pipeline_orchestrator.py --mode daily
+  python3 digest/scripts/digest_pipeline_orchestrator.py --resume 20260115T120000Z_ab12cd34
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+SCRIPTS_DIR = Path(__file__).resolve().parent
+DIGEST_ROOT = SCRIPTS_DIR.parent
+RUNTIME_DIR = DIGEST_ROOT / "runtime"
+PIPELINE_ROOT = RUNTIME_DIR / "pipeline"
+EVIDENCE_FILE = RUNTIME_DIR / "evidence_table_latest.json"
+ASSESSMENTS_FILE = RUNTIME_DIR / "news_assessments_latest.json"
+
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from digest_stage_runner import (  # noqa: E402
+    build_final_assessment,
+    run_pipeline_stages_delegate,
+)
+from digest_governance import (  # noqa: E402
+    ROLE_CONTRACTS,
+    build_requirements_compliance,
+    write_registry_artifacts,
+    write_requirements_compliance,
+)
+
+HERMES_ROOT = Path(os.environ.get("HERMES_REPO_ROOT", str(DIGEST_ROOT.parent))).resolve()
+
+logger = logging.getLogger(__name__)
+
+
+def _utc_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _append_queue(run_dir: Path, record: dict[str, Any]) -> None:
+    path = run_dir / "queue.jsonl"
+    line = json.dumps({"ts_utc": _utc_now_iso(), **record}, ensure_ascii=False)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
+def _load_manifest(run_dir: Path) -> dict[str, Any]:
+    p = run_dir / "manifest.json"
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _save_manifest(run_dir: Path, manifest: dict[str, Any]) -> None:
+    (run_dir / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def _write_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _append_critique(path: Path, row: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _new_run_id() -> str:
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    suffix = os.urandom(4).hex()
+    return f"{ts}_{suffix}"
+
+
+def load_evidence() -> dict[str, Any]:
+    if not EVIDENCE_FILE.is_file():
+        raise FileNotFoundError(f"Нет файла evidence: {EVIDENCE_FILE}")
+    return json.loads(EVIDENCE_FILE.read_text(encoding="utf-8"))
+
+
+def _resolve_effective_backend(manifest: dict[str, Any], cli_backend: str) -> str:
+    env_b = (os.environ.get("DIGEST_PIPELINE_BACKEND") or "").strip().lower()
+    if env_b in ("stub", "hermes_delegate"):
+        return env_b
+    raw = (manifest.get("backend") or cli_backend or "stub").strip().lower()
+    if raw in ("stub", "hermes_delegate"):
+        return raw
+    return "stub"
+
+
+def process_one_event(
+    run_dir: Path,
+    event: dict[str, Any],
+    manifest: dict[str, Any],
+    max_critique: int,
+    backend: str,
+) -> dict[str, Any]:
+    """Strict-каскад события без fallback."""
+    eid = str(event.get("event_id") or "")
+    item_dir = run_dir / "items" / eid
+    item_dir.mkdir(parents=True, exist_ok=True)
+    _write_json(item_dir / "event_in.json", event)
+
+    _append_queue(run_dir, {"event_id": eid, "action": "enqueue"})
+
+    if backend != "hermes_delegate":
+        raise RuntimeError("strict mode requires backend=hermes_delegate")
+
+    stages_out = run_pipeline_stages_delegate(event, item_dir)
+    role_order = ("event_author", "event_editor", "event_critic", "event_analyst")
+    for role in role_order:
+        out = stages_out.get(role) or {}
+        if out.get("status") != "ok":
+            raise RuntimeError(f"strict role failed: {role}")
+        payload = out.get("payload")
+        if not isinstance(payload, dict) or not payload:
+            raise RuntimeError(f"strict role empty payload: {role}")
+        _write_json(item_dir / f"stage_{role}.json", out)
+        _append_queue(run_dir, {"event_id": eid, "action": "role_done", "role": role, "status": out.get("status")})
+
+    author_payload = (stages_out.get("event_author") or {}).get("payload") or {}
+    analyst_payload = (stages_out.get("event_analyst") or {}).get("payload") or {}
+    critic_payload = (stages_out.get("event_critic") or {}).get("payload") or {}
+
+    for role_key, role_stage in ROLE_CONTRACTS.items():
+        if role_key.startswith("digest_"):
+            continue
+        if role_key not in ("event_author", "event_editor", "event_critic", "event_analyst"):
+            continue
+        if role_key not in stages_out:
+            raise RuntimeError(f"missing role output: {role_key}")
+        if not isinstance(stages_out[role_key].get("payload"), dict):
+            raise RuntimeError(f"invalid payload for role: {role_key}")
+
+    enrich_like = {
+        "payload": {
+            "title": author_payload.get("title") or event.get("title"),
+            "source_url": author_payload.get("source_url") or event.get("source_url"),
+            "source_feed": event.get("source_feed"),
+            "cluster_domains": event.get("cluster_domains", []),
+            "requires_verification": bool(analyst_payload.get("requires_verification") or event.get("requires_verification")),
+        }
+    }
+    analyze_like = {
+        "payload": {
+            "thesis": author_payload.get("thesis") or event.get("title"),
+            "significance_1_10": int(analyst_payload.get("significance_1_10", event.get("significance_1_10", 5)) or 5),
+            "novelty": analyst_payload.get("novelty") or event.get("novelty", "new_event"),
+            "confidence": float(analyst_payload.get("confidence", event.get("confidence", 0.5)) or 0.5),
+        }
+    }
+    validate_like = {
+        "payload": {
+            "ok": bool(critic_payload.get("approved", True)),
+            "issues": critic_payload.get("notes", []) if isinstance(critic_payload.get("notes"), list) else [],
+        }
+    }
+    if not bool(critic_payload.get("approved", False)):
+        event = {**event, "requires_verification": True}
+    final = build_final_assessment(event, {"enrich": enrich_like, "analyze": analyze_like, "validate": validate_like}, pipeline_backend=backend)
+    if not bool(critic_payload.get("approved", False)):
+        final["requires_verification"] = True
+        meta = final.get("pipeline_meta") or {}
+        meta["strict_rejected"] = True
+        final["pipeline_meta"] = meta
+
+    compliance = build_requirements_compliance(
+        run_id=run_dir.name,
+        mode=manifest.get("digest_mode", "daily"),
+        event=event,
+        final_assessment=final,
+        critic_payload=critic_payload,
+    )
+    write_requirements_compliance(compliance)
+    _write_json(item_dir / "requirements_compliance.json", compliance)
+
+    _write_json(item_dir / "final_assessment.json", final)
+    manifest["item_status"][eid] = "done"
+    _save_manifest(run_dir, manifest)
+    _append_queue(run_dir, {"event_id": eid, "action": "done"})
+    return final
+
+
+def merge_news_assessments(final_items: list[dict[str, Any]], evidence: dict[str, Any]) -> dict[str, Any]:
+    """Собирает payload news_assessments_latest.json."""
+    prior: dict[str, Any] = {}
+    if ASSESSMENTS_FILE.is_file():
+        try:
+            prior = json.loads(ASSESSMENTS_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            prior = {}
+
+    out = {
+        "generated_at_utc": _utc_now_iso(),
+        "report_type": evidence.get("report_type", "daily"),
+        "source_availability_report": prior.get("source_availability_report")
+        or {
+            "generated_at": _utc_now_iso(),
+            "overall_status": "ok",
+            "note": "",
+            "sources": [],
+        },
+        "style_profiles": prior.get("style_profiles")
+        or {
+            "official_statement": {"sentence_words_min": 15, "sentence_words_max": 25},
+            "media_analytic": {"sentence_words_min": 20, "sentence_words_max": 35},
+        },
+        "attribution_markers": prior.get("attribution_markers")
+        or ["по данным", "согласно", "как заявил", "according to", "as stated"],
+        "news_assessments": final_items,
+        "pipeline_run": {
+            "orchestrator": "digest_pipeline_orchestrator",
+            "merged_at_utc": _utc_now_iso(),
+        },
+    }
+    return out
+
+
+def run_pipeline(
+    *,
+    mode: str,
+    resume_run_id: str | None,
+    max_critique: int,
+    limit_events: int | None,
+    cli_backend: str,
+) -> dict[str, Any]:
+    write_registry_artifacts()
+    evidence = load_evidence()
+    window_hours = int(evidence.get("window_hours", 48))
+
+    if resume_run_id:
+        run_dir = PIPELINE_ROOT / resume_run_id
+        if not run_dir.is_dir():
+            raise FileNotFoundError(f"Нет каталога прогона: {run_dir}")
+        manifest = _load_manifest(run_dir)
+    else:
+        run_id = _new_run_id()
+        run_dir = PIPELINE_ROOT / run_id
+        run_dir.mkdir(parents=True, exist_ok=True)
+        event_ids = [str(e.get("event_id")) for e in evidence.get("events", []) if e.get("event_id")]
+        if limit_events is not None and limit_events > 0:
+            event_ids = event_ids[:limit_events]
+        manifest = {
+            "schema_version": 1,
+            "run_id": run_dir.name,
+            "created_at_utc": _utc_now_iso(),
+            "digest_mode": mode,
+            "window_hours": window_hours,
+            "event_ids": event_ids,
+            "item_status": {eid: "pending" for eid in event_ids},
+            "critique_max_rounds": max_critique,
+            "backend": _resolve_effective_backend({}, cli_backend),
+        }
+        _save_manifest(run_dir, manifest)
+        (run_dir / "queue.jsonl").write_text("", encoding="utf-8")
+        _append_queue(run_dir, {"action": "run_start", "run_id": manifest["run_id"]})
+
+    events_by_id = {str(e.get("event_id")): e for e in evidence.get("events", []) if e.get("event_id")}
+    finals: list[dict[str, Any]] = []
+
+    effective_backend = _resolve_effective_backend(manifest, cli_backend)
+    manifest["backend"] = effective_backend
+    _save_manifest(run_dir, manifest)
+
+    for eid in manifest["event_ids"]:
+        if manifest["item_status"].get(eid) == "done":
+            final_path = run_dir / "items" / eid / "final_assessment.json"
+            if final_path.is_file():
+                finals.append(json.loads(final_path.read_text(encoding="utf-8")))
+            continue
+        if eid not in events_by_id:
+            manifest["item_status"][eid] = "error"
+            manifest["last_error"] = f"missing_event:{eid}"
+            _save_manifest(run_dir, manifest)
+            _append_queue(run_dir, {"event_id": eid, "action": "error", "reason": "missing_event"})
+            continue
+        try:
+            fa = process_one_event(
+                run_dir,
+                events_by_id[eid],
+                manifest,
+                max_critique,
+                effective_backend,
+            )
+            finals.append(fa)
+        except Exception as exc:
+            manifest["item_status"][eid] = "error"
+            manifest["last_error"] = str(exc)
+            _save_manifest(run_dir, manifest)
+            _append_queue(run_dir, {"event_id": eid, "action": "error", "reason": str(exc)})
+            raise
+
+    if not finals:
+        _append_queue(run_dir, {"action": "merge_skipped", "reason": "no_completed_items"})
+        manifest["finished_at_utc"] = _utc_now_iso()
+        _save_manifest(run_dir, manifest)
+        return {
+            "run_dir": str(run_dir),
+            "count": 0,
+            "manifest": manifest,
+            "merge": "skipped",
+        }
+
+    merged = merge_news_assessments(finals, evidence)
+    ASSESSMENTS_FILE.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
+    _append_queue(run_dir, {"action": "merge_done", "assessments_path": str(ASSESSMENTS_FILE)})
+    manifest["finished_at_utc"] = _utc_now_iso()
+    _save_manifest(run_dir, manifest)
+    return {"run_dir": str(run_dir), "count": len(finals), "manifest": manifest}
+
+
+def main() -> int:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=["daily", "weekly"], default="daily")
+    parser.add_argument("--resume", default=None, help="Продолжить существующий run_id каталога pipeline/")
+    parser.add_argument("--max-critique-rounds", type=int, default=2, help="Максимум раундов критики на событие")
+    parser.add_argument(
+        "--backend",
+        choices=["stub", "hermes_delegate"],
+        default="stub",
+        help="stub — без LLM; hermes_delegate — delegate_task + LMStudio (см. DIGEST_PIPELINE_BACKEND)",
+    )
+    parser.add_argument("--limit-events", type=int, default=None, help="Ограничить число событий (отладка)")
+    args = parser.parse_args()
+
+    try:
+        summary = run_pipeline(
+            mode=args.mode,
+            resume_run_id=args.resume,
+            max_critique=max(0, args.max_critique_rounds),
+            limit_events=args.limit_events,
+            cli_backend=args.backend,
+        )
+    except Exception as exc:
+        print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
+        return 1
+
+    print(json.dumps({"status": "ok", **summary}, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

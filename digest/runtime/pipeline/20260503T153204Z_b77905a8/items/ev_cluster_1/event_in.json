@@ -1,0 +1,35 @@
+{
+  "event_id": "ev_cluster_1",
+  "fingerprint": "3b9039a43fdfddc4",
+  "semantic_key": "cluster_1",
+  "title": "Who are the two Gaza flotilla activists abducted by Israel?",
+  "source_url": "https://www.aljazeera.com/news/2026/5/3/who-are-the-two-gaza-flotilla-activists-abducted-by-israel?traffic_source=rss",
+  "source_feed": "https://www.aljazeera.com/xml/rss/all.xml",
+  "published_at": "Sun, 03 May 2026 14:00:03 +0000",
+  "source_role": "primary",
+  "aggregator_clickthrough_verified": false,
+  "cross_feed_matches": 1,
+  "cluster_size": 1,
+  "cluster_domains": [
+    "www.aljazeera.com"
+  ],
+  "confidence": 0.57,
+  "confidence_components": {
+    "independence": 0.333,
+    "freshness": 0.968,
+    "cross_feed_consistency": 0.25,
+    "source_type_weight": 1.0
+  },
+  "requires_verification": false,
+  "novelty": "significant_update",
+  "significance_1_10": 8,
+  "relevance_for_rf": "needs_analysis",
+  "vector": {
+    "enabled": true,
+    "ok": true,
+    "embedding_model": "text-embedding-mxbai-embed-large-v1",
+    "cluster_id": null,
+    "nearest_neighbors": [],
+    "similarity_duplicate_flag": false
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "generated_at": "2026-05-01T05:07:06.086546+00:00",
+  "window_days": 7,
+  "kpi": {
+    "expected_digest_runs": 14,
+    "actual_digest_runs": 15,
+    "schedule_success_rate": 1.071,
+    "feedback_records": 0,
+    "target_schedule_success_rate": 0.95
+  },
+  "details": [
+    {
+      "job": "Military Digest 06:30",
+      "runs": 10,
+      "job_id": "80e6e9a1e0ba"
+    },
+    {
+      "job": "Military Digest 18:30",
+      "runs": 5,
+      "job_id": "98f607388167"
+    }
+  ],
+  "degradation": {
+    "recent_total": 47,
+    "recent_degraded": 47,
+    "consecutive_degraded": 47
+  },
+  "acceptance_snapshot": {
+    "schedule_ok": true,
+    "feedback_loop_active": false,
+    "weekly_window_checked": true,
+    "no_consecutive_degradation": false
+  }
+}

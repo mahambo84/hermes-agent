@@ -1,0 +1,818 @@
+{
+  "generated_at_utc": "2026-05-05T15:32:10.585455+00:00",
+  "report_type": "daily",
+  "source_availability_report": {
+    "generated_at": "2026-05-05T15:31:52.284219+00:00",
+    "overall_status": "partial",
+    "note": "Данные могут быть неполными или требовать дополнительной верификации из-за частичной недоступности источников. RSS-каналы 3 источников недоступны (ошибка 503, тайм-аут).",
+    "summary_block": {
+      "sources": "RSS (13/16 каналов работают), NewsNow (ok), веб-источники (ok), Telegram (11/11)",
+      "limitations": "частичная недоступность источников, требуется верификация некоторых событий",
+      "excluded": "события без подтверждения по первоисточникам, дубликаты без новизны",
+      "monitoring_focus": "Украина, Ближний Восток, США-Израиль-Иран"
+    },
+    "sources": [
+      {
+        "source_name": "rss",
+        "status": "partial",
+        "reason": "feeds_failed=3",
+        "code": null,
+        "fallback_used": "none",
+        "confidence_penalty": 0.15
+      },
+      {
+        "source_name": "newsnow",
+        "status": "ok",
+        "reason": "collector_status",
+        "code": null,
+        "fallback_used": "none",
+        "confidence_penalty": 0.0
+      },
+      {
+        "source_name": "websites",
+        "status": "ok",
+        "reason": "failed=0",
+        "code": "websites_stage_budget_exhausted",
+        "fallback_used": "none",
+        "confidence_penalty": 0.0
+      },
+      {
+        "source_name": "telegram",
+        "status": "ok",
+        "reason": "failed=0",
+        "code": "telegram_stage_budget_exhausted",
+        "fallback_used": "none",
+        "confidence_penalty": 0.0
+      }
+    ]
+  },
+  "style_profiles": {
+    "official_statement": {
+      "sentence_words_min": 15,
+      "sentence_words_max": 25
+    },
+    "media_analytic": {
+      "sentence_words_min": 20,
+      "sentence_words_max": 35
+    }
+  },
+  "attribution_markers": [
+    "по данным",
+    "согласно",
+    "как заявил",
+    "according to",
+    "as stated"
+  ],
+  "news_assessments": [
+    {
+      "news_id": "ev_cluster_1",
+      "thesis": "Russia and Ukraine announce rival ceasefires as deadly strikes continue",
+      "significance_1_10": 8,
+      "novelty": "significant_update",
+      "confidence": 0.58,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.58
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.bbc.com/news/articles/c1e2zjz22p9o?at_medium=RSS&at_campaign=rss",
+          "statement_actor": "British Broadcasting",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 15:08:10 GMT",
+          "confidence": 0.58
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_2",
+      "thesis": "Iran War Live Updates: U.S. and Iran Both Claim Control Over Strait of Hormuz",
+      "significance_1_10": 8,
+      "novelty": "significant_update",
+      "confidence": 0.58,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.58
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.nytimes.com/live/2026/05/05/world/iran-war-trump-hormuz",
+          "statement_actor": "requires_actor_resolution",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 15:14:28 +0000",
+          "confidence": 0.58
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_3",
+      "thesis": "US-Iran ceasefire holds despite Hormuz standoff: Pentagon chief Hegseth",
+      "significance_1_10": 7,
+      "novelty": "significant_update",
+      "confidence": 0.58,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.58
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.aljazeera.com/news/2026/5/5/us-iran-ceasefire-holds-despite-hormuz-standoff-pentagon-chief-hegseth?traffic_source=rss",
+          "statement_actor": "Iran News",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 14:46:45 +0000",
+          "confidence": 0.58
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_4",
+      "thesis": "Why Europe’s car industry is at the centre of a new US trade war",
+      "significance_1_10": 7,
+      "novelty": "significant_update",
+      "confidence": 0.57,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.57
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.aljazeera.com/news/2026/5/5/why-europes-car-industry-is-at-the-centre-of-a-new-us-trade-war?traffic_source=rss",
+          "statement_actor": "Why Europe",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 14:22:55 +0000",
+          "confidence": 0.57
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_5",
+      "thesis": "Map of dominance: Why Iran can’t afford to give up Hormuz control",
+      "significance_1_10": 7,
+      "novelty": "significant_update",
+      "confidence": 0.57,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.57
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.aljazeera.com/news/2026/5/5/map-of-dominance-why-iran-cant-afford-to-give-up-hormuz-control?traffic_source=rss",
+          "statement_actor": "Why Iran",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 14:19:39 +0000",
+          "confidence": 0.57
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_6",
+      "thesis": "Europeans rethink collective defense amid Trump's threats against NATO",
+      "significance_1_10": 7,
+      "novelty": "significant_update",
+      "confidence": 0.55,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "nato",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.55
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.lemonde.fr/en/international/article/2026/05/05/europeans-rethink-collective-defense-amid-trump-s-threats-against-nato_6753141_4.html",
+          "statement_actor": "Client Challenge",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 12:15:20 +0200",
+          "confidence": 0.55
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_7",
+      "thesis": "In Venezuela, Trump Vowed to Show Accountability. But Secret Oil Deals Linger.",
+      "significance_1_10": 7,
+      "novelty": "significant_update",
+      "confidence": 0.56,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.56
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.nytimes.com/2026/05/05/world/trump-venezuela-oil-deals.html",
+          "statement_actor": "requires_actor_resolution",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 12:39:22 +0000",
+          "confidence": 0.56
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_8",
+      "thesis": "В Дамаске прошли акции протеста против правительства. Жители столицы требуют улучшения условий жизни и ещё большего расширения личных свобод. Одной из причин недовольства стало подорожание электроэнергии. Среди лозунгов протестующих: «Сирийский народ не будет унижен» «Аллах, Сирия, свобода» В то же время в городе прошли и ответные акции сторонников правительства. Они напомнили &quot;оппозиции&quot",
+      "significance_1_10": 5,
+      "novelty": "significant_update",
+      "confidence": 0.3,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.3
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://t.me/protest_syria/12276",
+          "statement_actor": "Download Context",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "",
+          "confidence": 0.3
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_9",
+      "thesis": "Japan eyes 'early' transfer of used warships and aircraft to Philippines",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.57,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.57
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.japantimes.co.jp/news/2026/05/05/japan/politics/japan-philippines-defense-ministers/",
+          "statement_actor": "The Japan",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 22:02:00 +0900",
+          "confidence": 0.57
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_10",
+      "thesis": "China's carmakers chase 'Yaris moment' to ignite overseas growth",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.56,
+      "subject_mappings": [
+        {
+          "subject_group": "partner",
+          "subject_entity": "china",
+          "subject_role": "initiator",
+          "stance_type": "support",
+          "confidence": 0.56
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.japantimes.co.jp/business/2026/05/05/companies/china-carmakers-overseas-growth/",
+          "statement_actor": "The Japan",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 20:38:00 +0900",
+          "confidence": 0.56
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_11",
+      "thesis": "Ямалец выплатит 1,5 млн рублей после нападения на подростка",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.62,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.62
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://russian.rt.com/russia/news/1628377-region-napadenie-kompensaciya?utm_source=rss&utm_medium=rss&utm_campaign=RSS",
+          "statement_actor": "С. Адрес",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "Подлые преступления против мирных граждан",
+          "published_at": "Tue, 05 May 2026 18:28:50 +0300",
+          "confidence": 0.62
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_12",
+      "thesis": "Albania – Greece: No Progress, Just Promises",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.34,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.34
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.tiranatimes.com/albania-greece-no-progress-just-promises/",
+          "statement_actor": "Just Promises",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Sun, 03 May 2026 18:08:12 +0000",
+          "confidence": 0.34
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_13",
+      "thesis": "Russian forces strike Zaporizhzhia with guided bombs, six injured",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.58,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.58
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.ukrinform.net/rubric-ato/4120001-russian-forces-strike-zaporizhzhia-with-guided-bombs-six-injured.html",
+          "statement_actor": "War Recovery",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 18:00:00 +0300",
+          "confidence": 0.58
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_14",
+      "thesis": "UAV operators from 1st Mechanized Brigade repel Russian assault in Sumy region",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.57,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.57
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.ukrinform.net/rubric-ato/4119999-uav-operators-from-1st-mechanized-brigade-repel-russian-assault-in-sumy-region.html",
+          "statement_actor": "Mechanized Brigade",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 17:38:00 +0300",
+          "confidence": 0.57
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_15",
+      "thesis": "Russian forces strike Kharkiv suburb, fires break out",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.57,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.57
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.ukrinform.net/rubric-ato/4119985-russian-forces-strike-kharkiv-suburb-fires-break-out.html",
+          "statement_actor": "War Recovery",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 17:17:00 +0300",
+          "confidence": 0.57
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_16",
+      "thesis": "US and Iran escalate 'double blockade' of Strait of Hormuz",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.54,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.54
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.lemonde.fr/en/international/article/2026/05/05/us-and-iran-escalate-double-blockade-of-the-strait-of-hormuz_6753138_4.html",
+          "statement_actor": "Client Challenge",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 10:51:23 +0200",
+          "confidence": 0.54
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_17",
+      "thesis": "Iranian Nobel Peace Prize winner Mohammadi 'between life and death,' her lawyer says",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.58,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.58
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.lemonde.fr/en/international/article/2026/05/05/iranian-nobel-peace-prize-winner-mohammadi-between-life-and-death-supporters_6753153_4.html",
+          "statement_actor": "Client Challenge",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 16:55:45 +0200",
+          "confidence": 0.58
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_18",
+      "thesis": "Hantavirus may have spread between passengers on cruise ship, WHO says",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.57,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "us",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.57
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.bbc.com/news/articles/cm2p186gyp2o?at_medium=RSS&at_campaign=rss",
+          "statement_actor": "British Broadcasting",
+          "statement_actor_title": "пресс-секретарь",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 14:13:22 GMT",
+          "confidence": 0.57
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_19",
+      "thesis": "Nine coal miners die in gas explosion in Colombia",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.55,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.55
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.bbc.com/news/articles/cdxpe02y05go?at_medium=RSS&at_campaign=rss",
+          "statement_actor": "Colombia Skip",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 10:09:23 GMT",
+          "confidence": 0.55
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_20",
+      "thesis": "The Growing Rift Between the UAE and Saudi Arabia, Explained",
+      "significance_1_10": 6,
+      "novelty": "significant_update",
+      "confidence": 0.57,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.57
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://www.nytimes.com/2026/05/05/world/middleeast/uae-saudi-arabia-oil-opec-what-to-know.html",
+          "statement_actor": "requires_actor_resolution",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "Tue, 05 May 2026 13:04:11 +0000",
+          "confidence": 0.57
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_21",
+      "thesis": "🖌 День шифровальщика Хотя военные шифровальщики появились в России еще в эпоху первых Романовых, дата их профессионального праздника привязана к 5 мая 1921 года, когда государственным поставлением была образована криптографическая служба. Защита информации в коммуникационных системах — это то, что помогает сохранить скрытность замыслов. И чем качественнее уровень шифрования, тем меньше вероятность",
+      "significance_1_10": 4,
+      "novelty": "significant_update",
+      "confidence": 0.3,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "condemnation",
+          "confidence": 0.3
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://t.me/rybar/80015",
+          "statement_actor": "Download Context",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "",
+          "confidence": 0.3
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_22",
+      "thesis": "📝 Бомб полетит больше 📝 Но каким будет результат? В авиации произошло то, что так давно ждали — бомбардировщики Су-34 начали работать шестью планирующими авиабомбами за вылет. До сего момента на них подвешивали максимум четыре таких боеприпаса. Эксперименты…",
+      "significance_1_10": 4,
+      "novelty": "significant_update",
+      "confidence": 0.41,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.41
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://t.me/rybar/79947",
+          "statement_actor": "Download Context",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "2026-05-05T09:54:10+00:00",
+          "confidence": 0.41
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_23",
+      "thesis": "📝 Дроны летят 📝 в Прибалтике тренируются Под ежедневные налеты беспилотников, в том числе на Финский залив, в Прибалтике активизировалась военная активность. Сразу пять учений в формате НАТО проходят у границ России и Белоруссии. 🔻 Какие мероприятия проходят сейчас? ▪️ В Эстонии стартовало крупнейшее учение под эстонским руководством «Весенний шторм». Оно примечательно тем, что в нем должны участв",
+      "significance_1_10": 4,
+      "novelty": "significant_update",
+      "confidence": 0.43,
+      "subject_mappings": [
+        {
+          "subject_group": "opponent",
+          "subject_entity": "нато",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.43
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://t.me/rybar/80023",
+          "statement_actor": "Download Context",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "2026-05-05T12:34:49+00:00",
+          "confidence": 0.43
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_24",
+      "thesis": "📝 Переобувка в прыжке 📝 Кризисы и изменения обстановки — лакмусовая бумажка для многих вещей, когда по реакции на них можно понять, кто и что из себя представляет. В полной мере это относится и к медиасфере, в особенности некоторых категории лиц. Речь о некоторых журналистах из числа выходцев с т.н. Украины. До февраля 2022 года они считались пророссийскими, но после неудач ВС РФ резко «переобувал",
+      "significance_1_10": 4,
+      "novelty": "significant_update",
+      "confidence": 0.43,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.43
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://t.me/rybar/80029",
+          "statement_actor": "Download Context",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "2026-05-05T13:37:51+00:00",
+          "confidence": 0.43
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    },
+    {
+      "news_id": "ev_cluster_25",
+      "thesis": "Пост 79562",
+      "significance_1_10": 4,
+      "novelty": "significant_update",
+      "confidence": 0.3,
+      "subject_mappings": [
+        {
+          "subject_group": "neutral",
+          "subject_entity": "unspecified",
+          "subject_role": "initiator",
+          "stance_type": "concern",
+          "confidence": 0.3
+        }
+      ],
+      "citations": [
+        {
+          "source_url": "https://t.me/rybar/79562",
+          "statement_actor": "Download Context",
+          "statement_actor_title": "requires_title_resolution",
+          "statement_context": "collected_from_open_sources",
+          "quote": "",
+          "published_at": "",
+          "confidence": 0.3
+        }
+      ],
+      "rf_interest_link": "needs_editorial_assessment",
+      "style_profile": "media_analytic",
+      "requires_verification": true
+    }
+  ]
+}

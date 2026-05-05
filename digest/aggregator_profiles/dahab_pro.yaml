@@ -1,0 +1,26 @@
+aggregator: dahab_pro
+url_root: https://dahab.pro
+fetch_profile: playwright_stealth
+persistent: true
+simulate_human: true
+accept_cookies: true
+
+categories:
+  - id: home
+    url: https://dahab.pro/
+    selector: article.story-card a, .news-list a
+  - id: middle_east
+    url: https://dahab.pro/middle-east
+    selector: article.story-card a, .news-list a
+  - id: africa
+    url: https://dahab.pro/africa
+    selector: article.story-card a, .news-list a
+
+# * Контент на арабском — нужен перевод заголовков. Перевод выполняется
+# * на стадии нормализации в основном конвейере (вызов LMStudio с
+# * промптом «translate Arabic→Russian»).
+expand_links: true
+expand_max_per_section: 20
+translate_titles: true
+translate_target_lang: ru
+rate_limit_seconds: 90

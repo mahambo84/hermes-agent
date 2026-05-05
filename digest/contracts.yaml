@@ -1,0 +1,322 @@
+version: 1
+name: military_political_digest_contracts
+description: Контракты данных для конвейера военно-политической сводки
+
+entities:
+  RawItem:
+    required:
+      - raw_item_id
+      - source_id
+      - source_type
+      - lang
+      - published_at
+      - ingested_at
+      - title
+      - body
+      - url
+    fields:
+      raw_item_id: string
+      source_id: string
+      source_type: enum[site, rss, newsnow, telegram, manual]
+      lang: string
+      published_at: datetime
+      ingested_at: datetime
+      title: string
+      body: string
+      url: string
+      source_confidence_base: number_0_1
+      source_is_official: boolean
+      geo_tags: list[string]
+      topic_tags: list[string]
+
+  EventCandidate:
+    required:
+      - candidate_id
+      - raw_item_id
+      - embedding_model
+      - embedding_vector_ref
+    fields:
+      candidate_id: string
+      raw_item_id: string
+      embedding_model: string
+      embedding_vector_ref: string
+      entities: list[string]
+      geo: list[string]
+      topic_tags: list[string]
+      relevance_score: number_0_1
+
+  EventCluster:
+    required:
+      - event_id
+      - cluster_members
+      - first_seen_at
+      - last_seen_at
+      - status
+    fields:
+      event_id: string
+      cluster_members: list[string]
+      first_seen_at: datetime
+      last_seen_at: datetime
+      status: enum[new, development, stale]
+      novelty_reason: enum[new_event, significant_update, no_novelty]
+      duplicate_of_event_id: string|null
+
+  EventAssessment:
+    required:
+      - event_id
+      - significance_1_10
+      - confidence
+      - factors
+      - rf_interest_link
+    fields:
+      event_id: string
+      significance_1_10: integer_1_10
+      confidence: number_0_1
+      factors:
+        escalation_risk: integer_1_10
+        military_movements: integer_1_10
+        impact_on_rf: integer_1_10
+        energy_logistics_impact: integer_1_10
+        diplomatic_decisions: integer_1_10
+      rf_interest_link: string
+      source_count: integer
+      source_conflict_flag: boolean
+
+  NewsUnit:
+    required:
+      - news_id
+      - title
+      - source_url
+      - source_type
+      - published_at
+    fields:
+      news_id: string
+      title: string
+      source_url: string
+      source_type: enum[rss, site, telegram, aggregator, manual]
+      published_at: datetime
+      region_tags: list[string]
+      topic_tags: list[string]
+      source_confidence_base: number_0_1
+      requires_verification: boolean
+
+  SubjectMapping:
+    required:
+      - news_id
+      - subject_group
+      - subject_entity
+      - stance_type
+    fields:
+      news_id: string
+      subject_group: enum[opponent, partner, neutral]
+      subject_entity: string
+      subject_role: enum[initiator, target_of_reaction, mediator, observer, regulator]
+      stance_type: enum[accusation, condemnation, criticism, concern, support, approval, hope]
+      confidence: number_0_1
+
+  EvidenceCitation:
+    required:
+      - news_id
+      - citation_index
+      - source_url
+      - statement_actor
+      - statement_context
+    fields:
+      news_id: string
+      citation_index: integer_1_plus
+      source_url: string
+      statement_actor: string
+      statement_actor_title: string
+      statement_context: string
+      quote: string
+      published_at: datetime
+      confidence: number_0_1
+
+  NewsAssessment:
+    required:
+      - news_id
+      - thesis
+      - significance_1_10
+      - confidence
+      - subject_mappings
+      - rf_interest_link
+    fields:
+      news_id: string
+      thesis: string
+      significance_1_10: integer_1_10
+      novelty: enum[new_event, significant_update, no_novelty]
+      confidence: number_0_1
+      subject_mappings: list[SubjectMapping]
+      citations: list[EvidenceCitation]
+      rf_interest_link: string
+      style_profile: enum[official_statement, media_analytic]
+      requires_verification: boolean
+
+  SourceAvailabilityReport:
+    required:
+      - generated_at
+      - sources
+      - overall_status
+    fields:
+      generated_at: datetime
+      overall_status: enum[ok, partial, degraded, error]
+      note: string
+      sources: list[SourceAvailabilityItem]
+    nested:
+      SourceAvailabilityItem:
+        required:
+          - source_name
+          - status
+        fields:
+          source_name: string
+          status: enum[ok, partial, error, unavailable]
+          reason: string
+          code: string
+          fallback_used: string
+          confidence_penalty: number_0_1
+
+  VectorArtifact:
+    required:
+      - event_id
+      - embedding_model
+      - embedding_dim
+      - vector_ref
+    fields:
+      event_id: string
+      embedding_model: string
+      embedding_dim: integer
+      embedding_version: string
+      vector_ref: string
+      cluster_id: string
+      nearest_neighbors: list[string]
+      similarity_score: number_0_1
+
+  ScenarioSet:
+    required:
+      - event_id
+      - scenarios
+    fields:
+      event_id: string
+      scenarios: list[Scenario]
+    nested:
+      Scenario:
+        required:
+          - scenario_id
+          - title
+          - probability
+          - conditions
+        fields:
+          scenario_id: string
+          title: string
+          probability: integer_0_100
+          conditions: list[string]
+          horizon: string
+          publishable: boolean
+
+  DigestDraft:
+    required:
+      - run_id
+      - report_time
+      - report_type
+      - text
+      - char_count
+      - events_included
+    fields:
+      run_id: string
+      report_time: datetime
+      report_type: enum[daily_0630, daily_1830, weekly_monday_0630]
+      text: string
+      char_count: integer
+      events_included: list[string]
+      events_skipped: list[SkippedEvent]
+      global_trends: list[string]
+      style_rules_version: string
+    nested:
+      SkippedEvent:
+        event_id: string
+        reason: enum[no_novelty, low_significance, low_confidence, duplicate]
+
+  EditorialReport:
+    required:
+      - run_id
+      - terminology_flags
+      - style_flags
+      - critical_blockers
+      - approved
+    fields:
+      run_id: string
+      terminology_flags: list[string]
+      style_flags: list[string]
+      critical_blockers: list[string]
+      approved: boolean
+      required_fixes: list[string]
+
+  DeliveryRecord:
+    required:
+      - run_id
+      - telegram_status
+      - email_status
+      - delivered_at
+    fields:
+      run_id: string
+      telegram_status: enum[ok, partial, failed]
+      telegram_message_ids: list[string]
+      email_status: enum[ok, failed]
+      email_message_id: string|null
+      delivered_at: datetime
+      delivery_errors: list[string]
+
+  FeedbackRecord:
+    required:
+      - feedback_id
+      - run_id
+      - rating_button
+      - submitted_at
+    fields:
+      feedback_id: string
+      run_id: string
+      rating_button: enum[точно, частично, доработать]
+      comment: string
+      submitted_at: datetime
+      source: enum[telegram, email]
+
+policies:
+  publication:
+    max_chars: 10000
+    min_sources_per_event: 1
+    scenario_probability_min: 50
+    significance_base_threshold: 6
+    include_below_threshold_if_space_available: true
+  novelty:
+    window_hours: 48
+    publish_duplicates_without_novelty: false
+  quality:
+    require_rf_interest_link: true
+    enforce_terminology_editor: true
+    enforce_style_editor: true
+    require_subject_mapping: true
+    require_attribution_for_evaluative_claims: true
+    require_fact_source_index_citations: true
+    citation_index_format: bracket_number
+    citation_index_scope: global_order_from_external_source_list
+    require_availability_report: true
+  source_availability:
+    publish_when_partial_available: true
+    mark_unverified_as_requires_verification: true
+    forbid_absolute_claims_on_partial: true
+  # * Опциональный конвейер по событиям evidence (см. digest/runtime/pipeline/README.md).
+  multi_agent_pipeline:
+    schema_version: 1
+    artifacts_relative_dir: digest/runtime/pipeline
+    default_critique_rounds: 2
+    stage_sequence: [enrich, analyze, validate, critique]
+    merge_targets_news_assessments: true
+  style_profiles:
+    official_statement:
+      sentence_words_min: 15
+      sentence_words_max: 25
+      requires_formal_lexicon: true
+    media_analytic:
+      sentence_words_min: 20
+      sentence_words_max: 35
+      requires_attribution_markers: true

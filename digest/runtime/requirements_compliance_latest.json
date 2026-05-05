@@ -1,0 +1,237 @@
+{
+  "generated_at_utc": "2026-05-01T08:02:42.490794+00:00",
+  "run_id": "bootstrap",
+  "mode": "daily",
+  "summary": {
+    "total_requirements": 10,
+    "hard_total": 10,
+    "hard_passed": 9,
+    "hard_failed": 1,
+    "soft_total": 0,
+    "soft_passed": 0,
+    "soft_failed": 0,
+    "operational_total": 0,
+    "operational_passed": 0,
+    "operational_failed": 0
+  },
+  "requirements": [
+    {
+      "id": "REQ-HARD-001",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-001",
+      "priority": "hard",
+      "scope": "event",
+      "assigned_roles": [
+        "collectorAgent"
+      ],
+      "check_type": "json_schema",
+      "status": "passed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "",
+      "not_applicable_reason": ""
+    },
+    {
+      "id": "REQ-HARD-002",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-002",
+      "priority": "hard",
+      "scope": "event",
+      "assigned_roles": [
+        "collectorAgent"
+      ],
+      "check_type": "json_schema",
+      "status": "passed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "",
+      "not_applicable_reason": ""
+    },
+    {
+      "id": "REQ-HARD-003",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-003",
+      "priority": "hard",
+      "scope": "event",
+      "assigned_roles": [
+        "eventAnalystAgent"
+      ],
+      "check_type": "json_schema",
+      "status": "failed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "confidence_out_of_range",
+      "not_applicable_reason": ""
+    },
+    {
+      "id": "REQ-HARD-004",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-004",
+      "priority": "hard",
+      "scope": "event",
+      "assigned_roles": [
+        "urlExpandCleanVectorEnrich"
+      ],
+      "check_type": "custom",
+      "status": "passed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "",
+      "not_applicable_reason": ""
+    },
+    {
+      "id": "REQ-HARD-005",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-005",
+      "priority": "hard",
+      "scope": "event",
+      "assigned_roles": [
+        "eventAuthorAgent"
+      ],
+      "check_type": "json_schema",
+      "status": "passed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "",
+      "not_applicable_reason": ""
+    },
+    {
+      "id": "REQ-HARD-006",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-006",
+      "priority": "hard",
+      "scope": "event",
+      "assigned_roles": [
+        "eventEditorAgent"
+      ],
+      "check_type": "regex",
+      "status": "passed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "",
+      "not_applicable_reason": ""
+    },
+    {
+      "id": "REQ-HARD-007",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-007",
+      "priority": "hard",
+      "scope": "event",
+      "assigned_roles": [
+        "eventCriticAgent"
+      ],
+      "check_type": "json_schema",
+      "status": "passed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "",
+      "not_applicable_reason": ""
+    },
+    {
+      "id": "REQ-HARD-008",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-008",
+      "priority": "hard",
+      "scope": "digest",
+      "assigned_roles": [
+        "digestAssemblerAgent"
+      ],
+      "check_type": "custom",
+      "status": "passed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "",
+      "not_applicable_reason": ""
+    },
+    {
+      "id": "REQ-HARD-009",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-009",
+      "priority": "hard",
+      "scope": "digest",
+      "assigned_roles": [
+        "digestEditorAgent"
+      ],
+      "check_type": "regex",
+      "status": "passed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "",
+      "not_applicable_reason": ""
+    },
+    {
+      "id": "REQ-HARD-010",
+      "source_file": "/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt",
+      "source_anchor": "REQ-HARD-010",
+      "priority": "hard",
+      "scope": "digest",
+      "assigned_roles": [
+        "digestAnalystAgent"
+      ],
+      "check_type": "semantic",
+      "status": "passed",
+      "evidence": {
+        "artifact_path": "digest/runtime/pipeline/bootstrap/items/bootstrap/final_assessment.json",
+        "snippet": "Тестовый тезис"
+      },
+      "failure_reason": "",
+      "not_applicable_reason": ""
+    }
+  ],
+  "by_role": {
+    "collectorAgent": {
+      "passed": 2,
+      "failed": 0
+    },
+    "eventAnalystAgent": {
+      "passed": 0,
+      "failed": 1
+    },
+    "urlExpandCleanVectorEnrich": {
+      "passed": 1,
+      "failed": 0
+    },
+    "eventAuthorAgent": {
+      "passed": 1,
+      "failed": 0
+    },
+    "eventEditorAgent": {
+      "passed": 1,
+      "failed": 0
+    },
+    "eventCriticAgent": {
+      "passed": 1,
+      "failed": 0
+    },
+    "digestAssemblerAgent": {
+      "passed": 1,
+      "failed": 0
+    },
+    "digestEditorAgent": {
+      "passed": 1,
+      "failed": 0
+    },
+    "digestAnalystAgent": {
+      "passed": 1,
+      "failed": 0
+    }
+  }
+}

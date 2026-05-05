@@ -1,0 +1,47 @@
+{
+  "checked_at": "2026-05-05T16:51:39.394179+00:00",
+  "status": "manual_action_required",
+  "ready_for_blocked_resources": false,
+  "manual_action_required": true,
+  "mode": "manual",
+  "status_snapshot": {
+    "checked_at": "2026-05-05T16:51:39+00:00",
+    "active_proxy": {
+      "backend": "external_amnezia_gui",
+      "slug": "germaniya_156_118",
+      "socks5": "socks5://127.0.0.1:10808",
+      "http": null,
+      "exit_ip": "93.185.156.118",
+      "exit_country": "DE",
+      "since": "2026-04-30T21:07:45+00:00"
+    },
+    "resource_probe": {
+      "probes": [
+        {
+          "url": "https://t.me",
+          "reachable": false,
+          "error": "<urlopen error [Errno 101] Network is unreachable>"
+        },
+        {
+          "url": "https://www.newsnow.co.uk",
+          "reachable": true,
+          "status": 200,
+          "via_proxy": false
+        },
+        {
+          "url": "https://www.reuters.com",
+          "reachable": false,
+          "error": "HTTP Error 401: HTTP Forbidden"
+        }
+      ],
+      "blocked_count": 2,
+      "all_reachable": false,
+      "degraded_mode": true
+    },
+    "available_profiles": [
+      "germaniya_156_118"
+    ]
+  },
+  "operator_instruction": "Включите VPN в приложении Amnezia и повторите запуск сборщика.",
+  "note": "CLI-автоматизация VPN недоступна. Это ожидаемо при использовании только GUI-конфига."
+}

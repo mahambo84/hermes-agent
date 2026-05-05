@@ -1,0 +1,6 @@
+# Digest Provider State
+
+**Active Provider:** `custom:lmstudio`  
+**Status:** `primary_healthy`  
+**Last Local Healthy At:** `2026-04-29T13:29:52.638942+00:00`  
+**Last Switch At:** `2026-04-29T11:22:49.892115+00:00` (reason: auto_return_to_primary)

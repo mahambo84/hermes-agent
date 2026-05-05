@@ -1,0 +1,56 @@
+======================================================================
+ОТЧЁТ О ДОСТУПНОСТИ TELEGRAM КАНАЛОВ
+Дата проверки: 2026-04-30 07:25:32
+======================================================================
+
+📊 ИТОГИ:
+   Всего проверено: 40
+   Доступны: 0
+   Ошибки: 40
+
+📋 ДЕТАЛЬНЫЙ СПИСОК:
+----------------------------------------------------------------------
+
+✅ ДОСТУПНЫЕ КАНАЛЫ:
+
+❌ НЕДОСТУПНЫЕ КАНАЛЫ:
+   @@rybar"                            - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@annan_news"                       - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@vpoanalytics"                     - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@trtnarusskom"                     - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@austriatary"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@instituteforgovernment"           - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@kief_point"                       - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@protest_syria"                    - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@sof_news24"                       - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@arabiasocialism"                  - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@bbbreaking"                       - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@mayday_7700"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@cyber_MipZ"                       - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@Russian_OSINT"                    - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@directorate4"                     - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@poisk_mil"                        - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@tovarisch_ai"                     - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@turanar"                          - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@afrikar"                          - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@tass_agency"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@bbc_russian"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@iranist1"                         - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@radioazadi1"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@voiceofisrael"                    - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@inasmchannel"                     - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@semenovkirill"                    - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@oleg_blokhin"                     - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@rybar_africa"                     - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@tovarish_ii"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@inosmichannel"                    - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@tass_agency"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@bbc_russian"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@IRANist1"                         - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@voiceofisrael"                    - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@israeltoday"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@tass_agency"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@IRANist1"                         - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@voiceofisrael"                    - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@israeltoday"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth
+   @@bbc_russian"                      - HTTP 401: {"ok":false,"error_code":401,"description":"Unauth

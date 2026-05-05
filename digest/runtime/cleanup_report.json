@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-05-04T01:10:26.343237+00:00",
+  "policy": {
+    "cron_output_retention_days": 14,
+    "digest_runtime_retention_days": 14,
+    "logs_trim_last_lines": 4000
+  },
+  "actions": {
+    "removed_cron_output_md": 0,
+    "removed_digest_runtime_json": 0,
+    "trimmed_files": [
+      "/home/maksim/.hermes/logs/errors.log",
+      "/home/maksim/.hermes/logs/agent.log"
+    ]
+  }
+}

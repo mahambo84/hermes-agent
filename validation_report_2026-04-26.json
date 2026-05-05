@@ -1,0 +1,148 @@
+{
+  "validation_timestamp": "2026-04-26T18:30:57+00:00",
+  "data_source": "/home/maksim/.hermes/digest/runtime/evidence_table_latest.json",
+  "event_cache": "/home/maksim/.hermes/digest/runtime/event_cache.json",
+  "degradation_log": "/home/maksim/.hermes/digest/runtime/degradation_postmortem.log",
+  
+  "summary": {
+    "total_events_analyzed": 22,
+    "duplicates_detected": 1,
+    "conflicting_facts": 0,
+    "coverage_gaps_identified": 3,
+    "confidence_level": "LOW - SUSPICIOUS UNIFORMITY"
+  },
+  
+  "validation_results": {
+    "1_duplicates": {
+      "status": "DETECTED",
+      "details": [
+        {
+          "type": "title_overlap_in_cache",
+          "description": "Event title 'Iran War Live Updates: Trump Calls Off Witkoff and Kushner's Travel to Pakistan for Peace Talks' appears 3 times in event_cache.json with different timestamps (2026-04-25T19:44:14, 2026-04-25T20:29:17, 2026-04-26T03:30:52)",
+          "fingerprints": [
+            "fdd676836f36a7be",
+            "0aed803586c80642", 
+            "755dac82967f7e71"
+          ],
+          "risk": "MEDIUM - Possible duplicate ingestion from same source feed (NYT RSS)"
+        }
+      ],
+      "metadata_reported_duplicates": 1,
+      "actual_duplicates_in_cache": 3
+    },
+    
+    "2_conflicting_facts": {
+      "status": "NO_CONFLICTS_DETECTED",
+      "details": [
+        {
+          "note": "No direct factual contradictions found between events",
+          "observation": "US-Iran conflict coverage from Al Jazeera (ev_d06fc86e520eaae3) and NYT (ev_f5c76017d80c0504) covers same event but with different framing - not contradictory facts"
+        }
+      ],
+      "risk": "LOW"
+    },
+    
+    "3_coverage_gaps": {
+      "status": "IDENTIFIED",
+      "details": [
+        {
+          "gap_type": "source_diversity",
+          "description": "Over-reliance on limited source feeds",
+          "sources_detected": {
+            "aljazeera.com": 5,
+            "nytimes.com": 4,
+            "bbc.com": 2,
+            "russian.rt.com": 3,
+            "ukrinform.net": 3,
+            "tiranatimes.com": 3,
+            "moldpres.md": 2,
+            "lemonde.fr": 1,
+            "civil.ge": 1,
+            "gov.uk": 1,
+            "bmas.de": 1
+          },
+          "risk": "MEDIUM - Top 3 sources (Al Jazeera, NYT, BBC) cover ~45% of events"
+        },
+        {
+          "gap_type": "topic_coverage",
+          "description": "Limited geographic diversity in coverage",
+          "regions_covered": [
+            "Middle East (US-Iran, Israel-Hezbollah, Gaza)",
+            "Eastern Europe (Ukraine, Moldova, Russia-Crimea)",
+            "Africa (Mali, Albania)",
+            "Asia (Iran, Syria)",
+            "Americas (Trump shooting, Colombia)"
+          ],
+          "risk": "LOW - Reasonable geographic spread"
+        },
+        {
+          "gap_type": "temporal_coverage",
+          "description": "Events span from 11 Apr to 26 Apr 2026 (15-day window)",
+          "oldest_event": "2026-04-11T19:05:08+00:00",
+          "newest_event": "2026-04-26T18:24:54+03:00",
+          "risk": "LOW - Acceptable recency"
+        }
+      ],
+      "recommendation": "Monitor for source feed failures and consider expanding RSS sources"
+    },
+    
+    "4_confidence_level": {
+      "status": "CRITICAL_ISSUE_DETECTED",
+      "confidence_distribution": {
+        "0.55": 22,
+        "other_values": 0
+      },
+      "statistics": {
+        "min": 0.55,
+        "max": 0.55,
+        "mean": 0.55,
+        "std_deviation": 0.0,
+        "uniformity_score": 1.0
+      },
+      "analysis": {
+        "finding": "ALL 22 EVENTS HAVE IDENTICAL CONFIDENCE SCORE OF 0.55",
+        "severity": "HIGH",
+        "implications": [
+          "Systematic confidence calculation issue - not reflecting actual event quality variance",
+          "Different topics (nuclear anniversary, war updates, elections, corruption) should have different confidence levels",
+          "Same confidence across all sources (Al Jazeera, NYT, BBC, RT, etc.) is suspicious",
+          "Confidence does not correlate with source reputation or event significance"
+        ],
+        "possible_causes": [
+          "Default/fallback confidence value being applied incorrectly",
+          "Bug in confidence scoring algorithm",
+          "Model output normalization issue",
+          "Data pipeline processing error"
+        ]
+      },
+      "recommendation": "URGENT: Investigate confidence scoring mechanism. This uniformity is not natural and indicates a systemic problem."
+    }
+  },
+  
+  "system_health": {
+    "degraded_state": true,
+    "rss_status": "partial",
+    "newsnow_status": "error",
+    "fallback_activated": true,
+    "availability_reasons": [
+      "newsnow_status=error",
+      "newsnow_fallback=partial"
+    ],
+    "impact": "Partial RSS feed failure may contribute to coverage gaps and confidence scoring issues"
+  },
+  
+  "overall_assessment": {
+    "quality_score": "MEDIUM-LOW (5/10)",
+    "key_issues": [
+      "CRITICAL: Uniform confidence scores across all events (0.55) - indicates systematic error",
+      "MEDIUM: Duplicate event title detected in cache (3 occurrences)",
+      "MEDIUM: Source diversity could be improved"
+    ],
+    "action_items": [
+      "1. URGENT: Debug confidence scoring algorithm - investigate why all events receive 0.55",
+      "2. MEDIUM: Review duplicate detection logic for event title 'Iran War Live Updates...'",
+      "3. LOW: Consider expanding RSS source feeds to improve coverage diversity"
+    ],
+    "data_reliability": "PARTIAL - Data usable but confidence scores cannot be trusted due to systematic uniformity issue"
+  }
+}

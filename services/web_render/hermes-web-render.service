@@ -1,0 +1,24 @@
+[Unit]
+Description=Hermes web_render — local Playwright-based renderer
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=maksim
+Group=maksim
+WorkingDirectory=/home/maksim/.hermes/services/web_render
+EnvironmentFile=-/home/maksim/.hermes/.env
+Environment=WEB_RENDER_PROFILES_DIR=/home/maksim/.hermes/services/web_render/profiles
+ExecStart=/home/maksim/.hermes/services/web_render/venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 8090
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:/home/maksim/.hermes/services/web_render/logs/web_render.log
+StandardError=append:/home/maksim/.hermes/services/web_render/logs/web_render.log
+
+# * Минимальный hardening: только локальный bind, файловая изоляция домашняя.
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

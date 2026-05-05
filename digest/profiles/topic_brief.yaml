@@ -1,0 +1,45 @@
+# profile: topic_brief
+# * Тематическая сводка по запросу пользователя.
+# * Параметры (topic_filter / time_window / recipients) переопределяются на старте.
+
+name: topic_brief
+time_window: "24h"
+geographic_focus: global
+
+# ! topic_filter формируется на лету из запроса (CLI / Telegram-команда).
+topic_filter:
+  keywords: []
+  semantic: true
+  min_relevance: 0.55
+
+source_classes: [C1, C2, C3, C4]
+
+# ? Минимум четырёх перспектив: official / opposition / international / analytical.
+min_perspectives: 4
+
+template_path: /home/maksim/.hermes/digest/prompts/topic_brief_prompt.txt
+
+delivery_channels:
+  - telegram
+  - email
+
+recipients: []
+
+extras:
+  assess_batch_size: 8
+  enable_translation: true
+  perspective_subagents:
+    - id: official
+      label: "Официальные источники / государственные позиции"
+      source_class_filter: [C1]
+    - id: opposition
+      label: "Альтернативные / оппозиционные источники"
+      source_class_filter: [C2, C3]
+    - id: international
+      label: "Международная реакция (англоязычные СМИ, агентства)"
+      source_class_filter: [C2, C3]
+      language_hint: en
+    - id: analytical
+      label: "Аналитика / экспертные комментарии"
+      source_class_filter: [C2, C4]
+  honcho_session_prefix: topic-brief

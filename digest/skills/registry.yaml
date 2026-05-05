@@ -1,0 +1,30 @@
+version: 1
+description: Hermes digest skills registry — индексирует skills из digest/skills/.
+
+skills:
+  - id: military-digest
+    path: /home/maksim/.hermes/skills/workflows/military-digest/SKILL.md
+    triggers:
+      cron:
+        - 80e6e9a1e0ba   # Military Digest 06:30
+        - 98f607388167   # Military Digest 18:30
+      chat_command: ['/digest_run']
+  - id: web-ingest
+    path: /home/maksim/.hermes/digest/skills/web-ingest/SKILL.md
+    triggers:
+      tool_call: ['web_render']
+      chat_command: ['/web_get']
+  - id: source-audit
+    path: /home/maksim/.hermes/digest/skills/source-audit/SKILL.md
+    triggers:
+      cron: []
+      chat_command: ['/source_audit']
+  - id: mtproto-fetch
+    path: /home/maksim/.hermes/digest/skills/mtproto-fetch/SKILL.md
+    triggers:
+      tool_call: ['mtproto_fetch']
+      chat_command: ['/tg_recent']
+  - id: topic-brief
+    path: /home/maksim/.hermes/digest/skills/topic-brief/SKILL.md
+    triggers:
+      chat_command: ['/topic_brief']
