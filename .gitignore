@@ -58,6 +58,20 @@ backups/
 **/__pycache__/
 *.pyc
 .venv/
+venv/
+
+# Digest runtime artifacts
+digest/output/
+digest/runtime/
+digest/events.db
+
+# Local databases and binary analytics artifacts
+*.db
+*.db-shm
+*.db-wal
+*.duckdb
+*.parquet
+*.session
 
 # Local toolchains and runtime state
 .local-node/

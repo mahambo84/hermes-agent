@@ -1,9 +1,0 @@
-{
-  "backend": "external_amnezia_gui",
-  "slug": "germaniya_156_118",
-  "socks5": "socks5://127.0.0.1:10808",
-  "http": null,
-  "exit_ip": "93.185.156.118",
-  "exit_country": "DE",
-  "since": "2026-04-30T21:07:45+00:00"
-}
