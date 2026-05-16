@@ -3,12 +3,34 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
 
 from embedding_client import embed_texts
 from vector_clustering import cluster_vectors
 from vector_store import VectorStore
+
+
+VECTOR_FULLTEXT_MAX_CHARS = int(os.getenv("HERMES_VECTOR_FULLTEXT_MAX_CHARS", "1400").strip() or "1400")
+VECTOR_FULLTEXT_MIN_CHARS = int(os.getenv("HERMES_VECTOR_FULLTEXT_MIN_CHARS", "120").strip() or "120")
+
+
+def _normalize_text(value: Any) -> str:
+    return " ".join(str(value or "").split())
+
+
+def _build_embedding_text(event: dict[str, Any]) -> tuple[str, str]:
+    title = _normalize_text(event.get("title"))
+    source_feed = _normalize_text(event.get("source_feed"))
+    full_text = _normalize_text(event.get("full_text"))
+    body = _normalize_text(event.get("body"))
+    candidate_text = full_text or body
+    if candidate_text and len(candidate_text) >= max(40, VECTOR_FULLTEXT_MIN_CHARS):
+        clipped = candidate_text[: max(200, VECTOR_FULLTEXT_MAX_CHARS)]
+        return f"{title}. {clipped}".strip(), "full_text"
+    # * Fallback на прежний режим, если полный текст недоступен.
+    return f"{title}. {source_feed}".strip(), "title_feed"
 
 
 def run_vector_stage(
@@ -23,7 +45,16 @@ def run_vector_stage(
 ) -> dict[str, Any]:
     if not enable or not events:
         return {"enabled": enable, "ok": False, "reason": "disabled_or_empty"}
-    texts = [f"{e.get('title', '')}. {e.get('source_feed', '')}" for e in events]
+    texts: list[str] = []
+    fulltext_count = 0
+    fallback_count = 0
+    for event in events:
+        text, mode = _build_embedding_text(event)
+        texts.append(text)
+        if mode == "full_text":
+            fulltext_count += 1
+        else:
+            fallback_count += 1
     emb = embed_texts(
         texts=texts,
         base_url=lmstudio_base_url,
@@ -67,6 +98,10 @@ def run_vector_stage(
         "embedding_retries": retries,
         "threshold_dup": threshold_dup,
         "threshold_update": threshold_update,
+        "embedding_input_mode": "title_plus_fulltext",
+        "embedding_input_fulltext_count": fulltext_count,
+        "embedding_input_fallback_count": fallback_count,
+        "embedding_input_fulltext_max_chars": VECTOR_FULLTEXT_MAX_CHARS,
         "clustering": clustering,
         "store": store_result,
     }

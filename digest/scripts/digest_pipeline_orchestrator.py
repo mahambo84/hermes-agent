@@ -30,6 +30,7 @@ RUNTIME_DIR = DIGEST_ROOT / "runtime"
 PIPELINE_ROOT = RUNTIME_DIR / "pipeline"
 EVIDENCE_FILE = RUNTIME_DIR / "evidence_table_latest.json"
 ASSESSMENTS_FILE = RUNTIME_DIR / "news_assessments_latest.json"
+ORCHESTRATOR_DIAGNOSTICS_FILE = RUNTIME_DIR / "pipeline_diagnostics_latest.json"
 
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
@@ -245,6 +246,13 @@ def run_pipeline(
     write_registry_artifacts()
     evidence = load_evidence()
     window_hours = int(evidence.get("window_hours", 48))
+    diagnostics: dict[str, Any] = {
+        "started_at_utc": _utc_now_iso(),
+        "mode": mode,
+        "status_label": "SUCCESS",
+        "alerts": [],
+        "contracts": [],
+    }
 
     if resume_run_id:
         run_dir = PIPELINE_ROOT / resume_run_id
@@ -272,6 +280,10 @@ def run_pipeline(
         _save_manifest(run_dir, manifest)
         (run_dir / "queue.jsonl").write_text("", encoding="utf-8")
         _append_queue(run_dir, {"action": "run_start", "run_id": manifest["run_id"]})
+        if not event_ids:
+            diagnostics["status_label"] = "DEGRADED"
+            diagnostics["alerts"].append("no_event_ids_from_evidence")
+            diagnostics["contracts"].append({"name": "event_ids_non_empty", "ok": False, "details": "event_ids=[]"})
 
     events_by_id = {str(e.get("event_id")): e for e in evidence.get("events", []) if e.get("event_id")}
     finals: list[dict[str, Any]] = []
@@ -312,11 +324,17 @@ def run_pipeline(
         _append_queue(run_dir, {"action": "merge_skipped", "reason": "no_completed_items"})
         manifest["finished_at_utc"] = _utc_now_iso()
         _save_manifest(run_dir, manifest)
+        diagnostics["status_label"] = "DEGRADED"
+        diagnostics["alerts"].append("merge_skipped_no_completed_items")
+        diagnostics["finished_at_utc"] = _utc_now_iso()
+        ORCHESTRATOR_DIAGNOSTICS_FILE.write_text(json.dumps(diagnostics, ensure_ascii=False, indent=2), encoding="utf-8")
         return {
             "run_dir": str(run_dir),
             "count": 0,
             "manifest": manifest,
             "merge": "skipped",
+            "status_label": diagnostics["status_label"],
+            "alerts": diagnostics["alerts"],
         }
 
     merged = merge_news_assessments(finals, evidence)
@@ -324,7 +342,10 @@ def run_pipeline(
     _append_queue(run_dir, {"action": "merge_done", "assessments_path": str(ASSESSMENTS_FILE)})
     manifest["finished_at_utc"] = _utc_now_iso()
     _save_manifest(run_dir, manifest)
-    return {"run_dir": str(run_dir), "count": len(finals), "manifest": manifest}
+    diagnostics["contracts"].append({"name": "final_items_non_empty", "ok": len(finals) > 0, "details": f"count={len(finals)}"})
+    diagnostics["finished_at_utc"] = _utc_now_iso()
+    ORCHESTRATOR_DIAGNOSTICS_FILE.write_text(json.dumps(diagnostics, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"run_dir": str(run_dir), "count": len(finals), "manifest": manifest, "status_label": diagnostics["status_label"], "alerts": diagnostics["alerts"]}
 
 
 def main() -> int:

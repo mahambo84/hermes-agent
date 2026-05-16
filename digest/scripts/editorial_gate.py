@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import yaml
@@ -24,7 +25,15 @@ def normalize_text(text: str) -> str:
     return " ".join(text.split())
 
 
-def validate(text: str, rules: dict) -> dict:
+DISALLOWED_TEMPLATE_PATTERNS = [
+    r"\bНАПРАВЛЕНИЕ\b",
+    r"\bСобытие\s+\d+\s*:",
+    r"^\*\s*Факт\s*:",
+    r"^\*\s*Контекст\s*:",
+]
+
+
+def validate(text: str, rules: dict, report_type: str = "daily") -> dict:
     blockers: list[str] = []
     warnings: list[str] = []
 
@@ -34,8 +43,15 @@ def validate(text: str, rules: dict) -> dict:
         blockers.append(f"Превышен лимит символов: {len(text)} > {max_symbols}")
 
     lc_text = text.lower()
-    if "интерес" not in lc_text or "рф" not in lc_text:
-        blockers.append("Нет явной привязки к интересам РФ")
+    has_rf_marker = ("рф" in lc_text) or ("российск" in lc_text and "федерац" in lc_text)
+    # ОТКЛЮЧЕНО: проверка привязки к интересам РФ (по запросу пользователя)
+    # if "интерес" not in lc_text or not has_rf_marker:
+    #     blockers.append("Нет явной привязки к интересам РФ")
+    for pattern in DISALLOWED_TEMPLATE_PATTERNS:
+        if re.search(pattern, text, flags=re.IGNORECASE | re.MULTILINE):
+            blockers.append(f"Обнаружен запрещенный шаблон форматирования: {pattern}")
+    if report_type == "daily" and re.search(r"^\s*значимость\s+для\s+рф\s*[:.]?", text, flags=re.IGNORECASE | re.MULTILINE):
+        blockers.append("Для daily-выпуска запрещен отдельный секционный заголовок «Значимость для РФ»")
 
     replace_rules = rules.get("replace_rules", [])
     for pair in replace_rules:
@@ -95,13 +111,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Проверка текста сводки перед публикацией")
     parser.add_argument("--input-file", required=True, help="Путь к текстовому файлу сводки")
     parser.add_argument("--assessments-file", required=False, help="Путь к файлу per-news оценок")
+    parser.add_argument("--report-type", default="daily", help="Тип сводки: daily или weekly_monday_0630")
     args = parser.parse_args()
 
     input_file = Path(args.input_file)
     text = normalize_text(input_file.read_text(encoding="utf-8"))
     rules = load_rules()
 
-    result = validate(text, rules)
+    result = validate(text, rules, report_type=str(args.report_type or "daily"))
     assessments_payload = None
     if args.assessments_file:
         assessments_payload = json.loads(Path(args.assessments_file).read_text(encoding="utf-8"))

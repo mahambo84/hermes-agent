@@ -3,6 +3,8 @@
 Этот файл — карманное руководство для агента (Hermes/делегата) при работе
 с digest-конвейером. Цель — детерминированные ответы на типовые ситуации.
 
+**Шапка, абзацы по регионам, имена, атрибуция без @-каналов, конкретика фактов и выводов** — единый источник правды в [`/home/maksim/.hermes/digest_style_rules.yaml`](/home/maksim/.hermes/digest_style_rules.yaml) (блоки `header_and_time_policy`, `paragraph_and_region_policy`, `naming_policy`, `source_attribution_in_body_policy`, `rf_interest_closing_policy` и др.); навык [`military-digest`](/home/maksim/.hermes/skills/workflows/military-digest/SKILL.md) и промпт [`digest/prompts/military_digest_prompt.txt`](/home/maksim/.hermes/digest/prompts/military_digest_prompt.txt) должны с ним совпадать.
+
 ## 1. Когда какой fetch_profile использовать
 
 | Ситуация | fetch_profile | примечание |
@@ -89,6 +91,8 @@ Circuit breaker: 3 подряд провала primary → 10 минут про�
 * `approved: true` → можно публиковать.
 * `approved: false` — смотреть `blockers` (стиль из YAML, субъектная разметка, цитаты/атрибуция).
 * `warnings` — справочно, не блокирует.
+
+**Примечание:** Проверка привязки к интересам РФ ОТКЛЮЧЕНА (строки 45-48 закомментированы). Теперь фильтр принимает все новости независимо от их связи с интересами РФ.
 
 ## 7. Cold-start checklist (при создании свежей сессии)
 

@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import logging
 import os
 import time
@@ -184,9 +185,12 @@ class TelegramMTProtoClient:
     def shutdown(self) -> None:
         if self._loop is None:
             return
+        asyncio.set_event_loop(self._loop)
         try:
             if self._client is not None:
-                self._loop.run_until_complete(self._client.stop())
+                stop_result = self._client.stop()
+                if inspect.isawaitable(stop_result):
+                    self._loop.run_until_complete(stop_result)
         except Exception:  # noqa: BLE001
             pass
         try:
@@ -201,6 +205,7 @@ class TelegramMTProtoClient:
     def _run(self, coro: Any) -> Any:
         if self._loop is None:
             self._loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(self._loop)
         if self._client is None:
             self._client = Client(
                 name=self._session_name,
@@ -210,8 +215,21 @@ class TelegramMTProtoClient:
                 in_memory=False,
                 no_updates=True,
             )
-            self._loop.run_until_complete(self._client.start())
-        return self._loop.run_until_complete(coro)
+            start_result = self._client.start()
+            if inspect.isawaitable(start_result):
+                self._loop.run_until_complete(start_result)
+        try:
+            return self._loop.run_until_complete(coro)
+        except Exception:
+            # * Если упали до запуска корутины, закрываем её явно чтобы не
+            # * получить RuntimeWarning "coroutine was never awaited".
+            close_fn = getattr(coro, "close", None)
+            if callable(close_fn):
+                try:
+                    close_fn()
+                except Exception:  # noqa: BLE001
+                    pass
+            raise
 
     async def _fetch_posts(
         self,
@@ -257,8 +275,14 @@ class TelegramMTProtoClient:
     async def _search_chats(self, query: str) -> list[dict[str, Any]]:
         self._rate_limiter.acquire()
         out: list[dict[str, Any]] = []
+        search_fn = getattr(self._client, "search_public_chats", None)
+        if search_fn is None:
+            # * Совместимость: в части версий/форков есть только search_global.
+            search_fn = getattr(self._client, "search_global", None)
+        if search_fn is None:
+            return out
         try:
-            async for chat in self._client.search_public_chats(query):
+            async for chat in self._iterate_chat_search(search_fn, query):
                 out.append(
                     {
                         "username": getattr(chat, "username", None),
@@ -271,6 +295,30 @@ class TelegramMTProtoClient:
             wait_for = int(getattr(exc, "value", 30))
             await asyncio.sleep(min(wait_for, 60))
         return out
+
+    async def _iterate_chat_search(self, search_fn: Any, query: str) -> Any:
+        """Нормализует разные сигнатуры/типы возврата методов поиска Pyrogram."""
+
+        # ! В разных версиях Pyrogram метод может принимать (query) или
+        # ! (query, limit=...). Сначала пробуем базовый вызов, затем fallback.
+        try:
+            raw_result = search_fn(query)
+        except TypeError:
+            raw_result = search_fn(query, limit=10)
+
+        if inspect.isawaitable(raw_result):
+            raw_result = await raw_result
+
+        if hasattr(raw_result, "__aiter__"):
+            async for item in raw_result:
+                yield item
+            return
+
+        if raw_result is None:
+            return
+
+        for item in raw_result:
+            yield item
 
     async def _get_chat_meta(self, handle: str) -> dict[str, Any] | None:
         self._rate_limiter.acquire()

@@ -10,8 +10,10 @@ import os
 import re
 import sys
 import subprocess
+import tempfile
 import urllib.error
 import urllib.request
+from urllib.parse import urljoin, urlparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -33,12 +35,26 @@ except ModuleNotFoundError:
 
 logger = logging.getLogger(__name__)
 
+
+def _float_env(name: str, default: float) -> float:
+    raw = os.getenv(name)
+    if raw is None or not str(raw).strip():
+        return default
+    try:
+        return float(str(raw).strip())
+    except ValueError:
+        return default
+
+
 BASE_DIR = Path("/home/maksim/.hermes/digest")
 SOURCES_FILE = BASE_DIR / "sources.yaml"
 STYLE_RULES = Path("/home/maksim/.hermes/digest_style_rules.yaml")
 CONTRACTS_FILE = BASE_DIR / "contracts.yaml"
 ONTOLOGY_FILE = BASE_DIR / "ontology.yaml"
-NEWSNOW_SCRIPT = Path("/home/maksim/.hermes/skills/news/newsnow_reader/scripts/read.py")
+_NEWSNOW_SCRIPT_DEFAULT = "/home/maksim/.hermes/skills/news/newsnow_reader/scripts/read.py"
+NEWSNOW_SCRIPT = Path(
+    (os.environ.get("HERMES_DIGEST_NEWSNOW_SCRIPT") or "").strip() or _NEWSNOW_SCRIPT_DEFAULT
+)
 SKILL_FILE = Path("/home/maksim/.hermes/skills/workflows/military-digest/SKILL.md")
 PROMPT_FILE = BASE_DIR / "prompts/military_digest_prompt.txt"
 RUNTIME_DIR = BASE_DIR / "runtime"
@@ -55,6 +71,13 @@ SOURCE_QUEUE_FILE = RUNTIME_DIR / "source_queue_latest.json"
 SOURCE_COVERAGE_FILE = RUNTIME_DIR / "source_coverage_latest.json"
 GPU_DEGRADATION_METRICS_FILE = RUNTIME_DIR / "gpu_degradation_metrics_latest.json"
 ACCEPTANCE_REPORT_FILE = RUNTIME_DIR / "source_pipeline_acceptance_report.md"
+LLM_SELECTION_QUEUE_FILE = RUNTIME_DIR / "llm_selection_queue.jsonl"
+LLM_SELECTION_RESULTS_FILE = RUNTIME_DIR / "llm_selection_results.jsonl"
+LLM_SELECTION_STATE_FILE = RUNTIME_DIR / "llm_selection_state.json"
+LLM_SELECTION_DIAGNOSTICS_FILE = RUNTIME_DIR / "llm_selection_diagnostics_latest.json"
+DYNAMIC_KEYWORDS_FILE = RUNTIME_DIR / "dynamic_keywords_latest.json"
+HYBRID_CANARY_FILE = RUNTIME_DIR / "hybrid_canary_latest.json"
+BASELINE_METRICS_FILE = RUNTIME_DIR / "baseline_metrics_latest.json"
 
 # * Source catalog — единственный источник правды (см. sources.yaml schema_version: 5).
 # * Legacy-ключ source_catalog_merged поддерживается только для обратной совместимости.
@@ -62,25 +85,29 @@ SOURCE_CATALOG_KEY = "source_catalog"
 SOURCE_CATALOG_LEGACY_KEY = "source_catalog_merged"
 
 HTTP_TIMEOUT = 4
+# * Таймаут HTTP для RSS-запросов (отдельно от общего HTTP_TIMEOUT): больше шансов при 503/медленных лентах.
+RSS_HTTP_TIMEOUT = int(os.getenv("HERMES_DIGEST_RSS_HTTP_TIMEOUT", "8").strip() or "8")
 RSS_ITEMS_PER_FEED = 3
 RSS_TOTAL_ITEMS_LIMIT = 60
 TOP_K_ITEMS = 60
+WEBSITE_ITEMS_PER_SOURCE = int(os.getenv("HERMES_WEBSITE_ITEMS_PER_SOURCE", "5").strip() or "5")
 # * Макс. постов с одного TG-канала в общий пул для evidence (защита от перекоса).
 TELEGRAM_POSTS_PER_CHANNEL_FOR_EVIDENCE = int(
-    os.getenv("HERMES_DIGEST_TG_POSTS_PER_CHANNEL", "15").strip() or "15"
+    os.getenv("HERMES_DIGEST_TG_POSTS_PER_CHANNEL", "18").strip() or "18"
 )
 USER_AGENT = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 )
 STAGE_BUDGETS_SEC = {
-    "rss": 35.0,
-    "newsnow": 30.0,
-    "websites": 15.0,
-    "telegram": 25.0,
-    "fallback": 8.0,
-    "synthesis_guard": 5.0,
-    "subagents": 120.0,
+    "rss": _float_env("HERMES_DIGEST_STAGE_BUDGET_RSS_SEC", 40.0),
+    "newsnow": _float_env("HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC", 30.0),
+    "websites": _float_env("HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC", 22.0),
+    "telegram": _float_env("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC", 28.0),
+    "fallback": _float_env("HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC", 10.0),
+    "synthesis_guard": _float_env("HERMES_DIGEST_STAGE_BUDGET_SYNTHESIS_GUARD_SEC", 5.0),
+    "subagents": _float_env("HERMES_DIGEST_STAGE_BUDGET_SUBAGENTS_SEC", 120.0),
+    "fulltext": _float_env("HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC", 75.0),
 }
 MAX_CONCURRENCY = {
     "rss": 4,
@@ -124,9 +151,27 @@ EMBEDDING_MODEL = os.getenv("HERMES_EMBEDDING_MODEL", "text-embedding-mxbai-embe
 EMBEDDING_BASE_URL = os.getenv("HERMES_EMBEDDING_BASE_URL", "http://192.168.2.107:1234/v1").strip()
 EMBEDDING_TIMEOUT_SEC = int(os.getenv("HERMES_EMBEDDING_TIMEOUT_SEC", "12").strip() or "12")
 EMBEDDING_RETRIES = int(os.getenv("HERMES_EMBEDDING_RETRIES", "2").strip() or "2")
+LLM_SELECTION_ENABLED = os.getenv("HERMES_LLM_SELECTION_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}
+LLM_SELECTION_BATCH_SIZE = int(os.getenv("HERMES_LLM_SELECTION_BATCH_SIZE", "8").strip() or "8")
+LLM_SELECTION_BATCH_TIMEOUT_SEC = int(os.getenv("HERMES_LLM_SELECTION_BATCH_TIMEOUT_SEC", "120").strip() or "120")
+LLM_SELECTION_MAX_RETRIES = int(os.getenv("HERMES_LLM_SELECTION_MAX_RETRIES", "2").strip() or "2")
+LLM_SELECTION_MAX_STAGE_SEC = int(os.getenv("HERMES_LLM_SELECTION_MAX_STAGE_SEC", "900").strip() or "900")
+STRICT_FULLTEXT_ENABLED = os.getenv("HERMES_STRICT_FULLTEXT_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}
+STRICT_FULLTEXT_MIN_CHARS = int(os.getenv("HERMES_STRICT_FULLTEXT_MIN_CHARS", "280").strip() or "280")
+STRICT_FULLTEXT_TIMEOUT_SEC = int(os.getenv("HERMES_STRICT_FULLTEXT_TIMEOUT_SEC", "8").strip() or "8")
+STRICT_FULLTEXT_WORKERS = int(os.getenv("HERMES_STRICT_FULLTEXT_WORKERS", "4").strip() or "4")
 VECTOR_CANARY_DAYS = int(os.getenv("HERMES_VECTOR_CANARY_DAYS", "5"))
 VECTOR_DUP_THRESHOLD_DEFAULT = float(os.getenv("HERMES_VECTOR_THRESHOLD_DUP", "0.94"))
 VECTOR_UPDATE_THRESHOLD_DEFAULT = float(os.getenv("HERMES_VECTOR_THRESHOLD_UPDATE", "0.86"))
+HYBRID_INCLUDE_THRESHOLD = float(os.getenv("HERMES_HYBRID_INCLUDE_THRESHOLD", "2.5"))
+HYBRID_REVIEW_THRESHOLD = float(os.getenv("HERMES_HYBRID_REVIEW_THRESHOLD", "1.0"))
+HYBRID_WEIGHT_STATIC = float(os.getenv("HERMES_HYBRID_WEIGHT_STATIC", "0.8"))
+HYBRID_WEIGHT_DYNAMIC = float(os.getenv("HERMES_HYBRID_WEIGHT_DYNAMIC", "1.0"))
+HYBRID_WEIGHT_CONTEXT = float(os.getenv("HERMES_HYBRID_WEIGHT_CONTEXT", "1.1"))
+HYBRID_WEIGHT_EMBEDDING = float(os.getenv("HERMES_HYBRID_WEIGHT_EMBEDDING", "0.8"))
+HYBRID_MAX_EMBEDDING_BOOST = float(os.getenv("HERMES_HYBRID_MAX_EMBEDDING_BOOST", "1.4"))
+HYBRID_CANARY_DAYS = int(os.getenv("HERMES_HYBRID_CANARY_DAYS", "14").strip() or "14")
+HARD_INCLUDE_MIN_SIGNALS = int(os.getenv("HERMES_HYBRID_HARD_INCLUDE_MIN_SIGNALS", "2").strip() or "2")
 RELEVANCE_KEYWORDS = (
     "ukraine", "israel", "iran", "gaza", "hamas", "hezbollah", "syria", "nato", "russia",
     "china", "usa", "election", "summit", "sanction", "military", "defense", "war", "conflict",
@@ -205,6 +250,94 @@ ROLE_PATTERNS = (
     ("председатель", ("председатель", "chairman", "chairperson")),
 )
 QUOTE_RE = re.compile(r"[«\"]([^»\"]{20,280})[»\"]")
+THESIS_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+THESIS_NOISE_MARKERS = (
+    "cookie",
+    "javascript",
+    "subscribe",
+    "подпис",
+    "реклам",
+    "privacy policy",
+    "accept all",
+)
+ANCHOR_WITH_HREF_RE = re.compile(
+    r"<a[^>]+href=[\"']([^\"']+)[\"'][^>]*>(.*?)</a>",
+    re.IGNORECASE | re.DOTALL,
+)
+ARTICLE_PATH_HINT_RE = re.compile(
+    r"/\d{4}/\d{1,2}/\d{1,2}/|/news/|/article/|/world/|/politics/|/opinion/",
+    re.IGNORECASE,
+)
+TASS_ARTICLE_PATH_HINT_RE = re.compile(
+    r"^/(politika|ekonomika|obschestvo|proisshestviya|mezhdunarodnaya-panorama|armiya-i-opk|kultura|sport)/\d+$",
+    re.IGNORECASE,
+)
+WEBSITE_SKIP_URL_MARKERS = (
+    "#",
+    "javascript:",
+    "mailto:",
+    "tel:",
+    "/tag/",
+    "/tags/",
+    "/topic/",
+    "/topics/",
+    "/category/",
+    "/categories/",
+    "/privacy",
+    "/terms",
+    "/login",
+    "/signin",
+    "/signup",
+    "/account",
+    "/contact",
+    "/about",
+    "/spec/",
+    "/video/",
+    "/photo/",
+    "/gallery/",
+)
+DOMAIN_ARTICLE_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
+    "tass.ru": (
+        re.compile(
+            r"^/(politika|ekonomika|obschestvo|proisshestviya|mezhdunarodnaya-panorama|armiya-i-opk|kultura|sport)/\d+$",
+            re.IGNORECASE,
+        ),
+    ),
+    "whitehouse.gov": (
+        re.compile(r"^/briefing-room/", re.IGNORECASE),
+        re.compile(r"^/presidential-actions/", re.IGNORECASE),
+        re.compile(r"^/articles/", re.IGNORECASE),
+    ),
+    "un.org": (
+        re.compile(r"/press/", re.IGNORECASE),
+        re.compile(r"/news/", re.IGNORECASE),
+    ),
+    "nato.int": (
+        re.compile(r"^/cps/.+/natohq/news_", re.IGNORECASE),
+        re.compile(r"/newsroom/", re.IGNORECASE),
+    ),
+    "osce.org": (
+        re.compile(r"/press-releases/", re.IGNORECASE),
+        re.compile(r"/secretary-general/", re.IGNORECASE),
+        re.compile(r"/chairpersonship/", re.IGNORECASE),
+        re.compile(r"/features/", re.IGNORECASE),
+    ),
+    "nytimes.com": (
+        re.compile(r"^/\d{4}/\d{1,2}/\d{1,2}/", re.IGNORECASE),
+        re.compile(r"^/live/\d{4}/\d{1,2}/\d{1,2}/", re.IGNORECASE),
+    ),
+    "cnn.com": (
+        re.compile(r"^/\d{4}/\d{1,2}/\d{1,2}/", re.IGNORECASE),
+        re.compile(r"^/world/live-news/", re.IGNORECASE),
+    ),
+    "dod.mil": (
+        re.compile(r"^/News/", re.IGNORECASE),
+    ),
+    "centcom.mil": (
+        re.compile(r"^/MEDIA/", re.IGNORECASE),
+        re.compile(r"^/NEWS/", re.IGNORECASE),
+    ),
+}
 
 
 def _build_sources_shim_from_catalog(catalog: list[dict]) -> dict:
@@ -817,8 +950,8 @@ def build_fingerprint(item: dict) -> str:
     return stable_hash(f"{title}|{pub}|{feed}")
 
 
-def build_semantic_key(title: str) -> str:
-    normalized = normalize_text(title).lower()
+def _semantic_tokens(text: str) -> list[str]:
+    normalized = normalize_text(text).lower()
     cleaned = []
     token = []
     for ch in normalized:
@@ -830,31 +963,470 @@ def build_semantic_key(title: str) -> str:
                 token = []
     if token:
         cleaned.append("".join(token))
-    tokens = [t for t in cleaned if len(t) >= 3 and t not in TITLE_STOPWORDS]
+    return [t for t in cleaned if len(t) >= 3 and t not in TITLE_STOPWORDS]
+
+
+def build_semantic_key(title: str, body: str = "") -> tuple[str, int]:
+    # * Для коротких заголовков (особенно Telegram) приоритет у body.
+    title_tokens = _semantic_tokens(title)
+    body_tokens = _semantic_tokens(body)
+    tokens = body_tokens + title_tokens
+    tokens = [t for t in tokens if t]
     if not tokens:
-        return stable_hash(normalized)
+        normalized = normalize_text(f"{title} {body}").lower()
+        return stable_hash(normalized), 0
     # * Фиксируем 6 наиболее информативных токенов как семантический ключ.
     core = sorted(set(tokens))[:6]
-    return stable_hash("|".join(core))
+    return stable_hash("|".join(core)), len(core)
 
 
 def relevance_score(item: dict) -> int:
-    text = f"{item.get('title', '')} {item.get('feed', '')}".lower()
+    title = normalize_text(item.get("title", ""))
+    body = normalize_text(item.get("body", ""))
+    feed = normalize_text(item.get("feed", ""))
+    text = f"{title} {body} {feed}".lower()
+    title_lc = title.lower()
+    body_lc = body.lower()
     score = 0
     for kw in RELEVANCE_KEYWORDS:
-        if kw in text:
+        if kw in body_lc:
+            score += 2
+        elif kw in title_lc or kw in text:
             score += 1
     if "reuters" in text or "bbc" in text or "aljazeera" in text or "nyt" in text:
         score += 1
     link = (item.get("link") or "").lower()
+    # * Telegram-посты оцениваются по full-text; короткий title не должен отсеивать пост.
     if "t.me/" in link:
-        score += 1
+        if body and len(body) >= 40:
+            score = max(score, 2)
+        else:
+            score = max(score, 1)
     return score
 
 
+def load_dynamic_keywords(now_dt: datetime | None = None) -> dict:
+    now_dt = now_dt or datetime.now(timezone.utc)
+    payload = {
+        "status": "missing",
+        "keywords": [],
+        "keywords_map": {},
+        "expires_at_utc": None,
+        "generated_at_utc": None,
+    }
+    if not DYNAMIC_KEYWORDS_FILE.exists():
+        return payload
+    try:
+        raw = json.loads(DYNAMIC_KEYWORDS_FILE.read_text(encoding="utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        payload["status"] = f"invalid:{type(exc).__name__}"
+        return payload
+    keywords = []
+    for row in (raw.get("keywords") or []):
+        if not isinstance(row, dict):
+            continue
+        keyword = normalize_text(str(row.get("keyword", "")).lower())
+        if len(keyword) < 3:
+            continue
+        keywords.append(
+            {
+                "keyword": keyword,
+                "weight": max(0.05, min(1.0, float(row.get("weight", 0.5) or 0.5))),
+                "lang": normalize_text(str(row.get("lang", "other")).lower()) or "other",
+                "support_count": int(row.get("support_count", 1) or 1),
+            }
+        )
+    expires_at = parse_published_at_to_utc(raw.get("expires_at_utc"))
+    status = "ok"
+    if expires_at and expires_at < now_dt:
+        status = "expired"
+    payload.update(
+        {
+            "status": status,
+            "keywords": keywords,
+            "keywords_map": {k["keyword"]: k for k in keywords},
+            "expires_at_utc": raw.get("expires_at_utc"),
+            "generated_at_utc": raw.get("generated_at_utc"),
+        }
+    )
+    return payload
+
+
+def _count_keyword_hits(text: str, keyword: str) -> int:
+    if not text or not keyword:
+        return 0
+    return text.count(keyword)
+
+
+def _compute_static_keyword_score(title_lc: str, body_lc: str, feed_lc: str) -> tuple[float, int]:
+    score = 0.0
+    hits = 0
+    for kw in RELEVANCE_KEYWORDS:
+        title_hits = _count_keyword_hits(title_lc, kw)
+        body_hits = _count_keyword_hits(body_lc, kw)
+        feed_hits = _count_keyword_hits(feed_lc, kw)
+        if title_hits > 0:
+            score += HYBRID_WEIGHT_STATIC * 1.2
+            hits += 1
+        if body_hits > 0:
+            score += HYBRID_WEIGHT_STATIC * 1.0
+            hits += 1
+        elif feed_hits > 0:
+            score += HYBRID_WEIGHT_STATIC * 0.5
+            hits += 1
+    return round(score, 3), hits
+
+
+def _compute_dynamic_keyword_score(title_lc: str, body_lc: str, dynamic_keywords: dict) -> tuple[float, int, list[str]]:
+    score = 0.0
+    hits = 0
+    matched: list[str] = []
+    strong_stems = (
+        "milit", "defen", "war", "conflict", "sanction", "nato", "army", "оруж", "арм",
+        "санкц", "переговор", "эскалац", "конфликт", "оборон", "ракет", "удар", "боев",
+    )
+    for row in (dynamic_keywords.get("keywords") or []):
+        kw = row.get("keyword")
+        if not kw:
+            continue
+        weight = float(row.get("weight", 0.5) or 0.5)
+        support_count = int(row.get("support_count", 1) or 1)
+        if support_count < 2 and not any(stem in kw for stem in strong_stems):
+            continue
+        title_hits = _count_keyword_hits(title_lc, kw)
+        body_hits = _count_keyword_hits(body_lc, kw)
+        if title_hits == 0 and body_hits == 0:
+            continue
+        boost = (1.4 * title_hits) + (1.1 * body_hits)
+        score += HYBRID_WEIGHT_DYNAMIC * min(1.2, weight * boost)
+        hits += int(title_hits + body_hits)
+        matched.append(kw)
+    return round(min(2.5, score), 3), hits, matched[:12]
+
+
+def _compute_context_bonus(title_lc: str, body_lc: str, feed_lc: str) -> tuple[float, int]:
+    text = f"{title_lc} {body_lc} {feed_lc}"
+    geo_hits = sum(1 for kw in ("ukraine", "russia", "israel", "iran", "nato", "eu", "china", "сша", "нато", "евросоюз") if kw in text)
+    military_hits = sum(1 for kw in ("military", "defense", "war", "conflict", "army", "оруж", "арм", "боев", "санкц", "переговор") if kw in text)
+    context_pairs = min(geo_hits, military_hits)
+    if context_pairs <= 0:
+        return 0.0, 0
+    bonus = min(2.4, context_pairs * HYBRID_WEIGHT_CONTEXT * 0.8)
+    return round(bonus, 3), context_pairs
+
+
+def _compute_noise_penalty(title_lc: str, body_lc: str, feed_lc: str) -> tuple[float, int]:
+    text = f"{title_lc} {body_lc} {feed_lc}"
+    noise_hits = sum(1 for token in IRRELEVANT_KEYWORDS if token in text)
+    if noise_hits <= 0:
+        return 0.0, 0
+    penalty = min(2.0, noise_hits * 0.7)
+    return round(penalty, 3), noise_hits
+
+
+def classify_hybrid_score(hybrid_score: float, strong_signals: int) -> str:
+    # * Одно слабое совпадение не может дать auto-include.
+    if strong_signals >= HARD_INCLUDE_MIN_SIGNALS and hybrid_score >= HYBRID_INCLUDE_THRESHOLD:
+        return "include"
+    if hybrid_score >= HYBRID_REVIEW_THRESHOLD:
+        return "review"
+    return "exclude"
+
+
+def compute_hybrid_relevance(item: dict, dynamic_keywords: dict, embedding_boost: float = 0.0) -> dict:
+    title_lc = normalize_text(item.get("title", "")).lower()
+    body_lc = normalize_text(item.get("body", "")).lower()
+    feed_lc = normalize_text(item.get("source_feed") or item.get("feed", "")).lower()
+    static_score, static_hits = _compute_static_keyword_score(title_lc, body_lc, feed_lc)
+    dynamic_score, dynamic_hits, dynamic_matched = _compute_dynamic_keyword_score(title_lc, body_lc, dynamic_keywords)
+    context_bonus, context_pairs = _compute_context_bonus(title_lc, body_lc, feed_lc)
+    noise_penalty, noise_hits = _compute_noise_penalty(title_lc, body_lc, feed_lc)
+    emb_part = min(HYBRID_MAX_EMBEDDING_BOOST, max(0.0, embedding_boost) * HYBRID_WEIGHT_EMBEDDING)
+    score = static_score + dynamic_score + context_bonus + emb_part - noise_penalty
+    score = round(max(0.0, score), 3)
+    strong_signals = int((1 if static_score >= 1.1 else 0) + (1 if dynamic_score >= 1.1 else 0) + (1 if context_bonus >= 0.7 else 0) + (1 if emb_part >= 0.6 else 0))
+    return {
+        "hybrid_score": score,
+        "decision": classify_hybrid_score(score, strong_signals),
+        "strong_signals": strong_signals,
+        "components": {
+            "static_keyword_score": static_score,
+            "dynamic_keyword_score": dynamic_score,
+            "context_bonus": context_bonus,
+            "embedding_boost": round(emb_part, 3),
+            "noise_penalty": noise_penalty,
+        },
+        "hits": {
+            "static": static_hits,
+            "dynamic": dynamic_hits,
+            "context_pairs": context_pairs,
+            "noise": noise_hits,
+            "dynamic_matched_keywords": dynamic_matched,
+        },
+    }
+
+
 def is_irrelevant_item(item: dict) -> bool:
-    text = f"{item.get('title', '')} {item.get('link', '')} {item.get('feed', '')}".lower()
+    text = f"{item.get('title', '')} {item.get('body', '')} {item.get('link', '')} {item.get('feed', '')}".lower()
     return any(token in text for token in IRRELEVANT_KEYWORDS)
+
+
+def _write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as f:
+        for row in rows:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _append_jsonl(path: Path, row: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+def _llm_selector_payload(candidates: list[dict]) -> list[dict]:
+    payload: list[dict] = []
+    for c in candidates:
+        payload.append(
+            {
+                "candidate_id": c.get("candidate_id"),
+                "title": c.get("title"),
+                "body": c.get("body"),
+                "source_url": c.get("source_url"),
+                "source_feed": c.get("source_feed"),
+                "published_at": c.get("published_at"),
+                "source_role": c.get("source_role"),
+            }
+        )
+    return payload
+
+
+def run_llm_selection_queue(candidates: list[dict]) -> dict:
+    started = perf_counter()
+    state = {
+        "enabled": bool(LLM_SELECTION_ENABLED),
+        "status": "disabled" if not LLM_SELECTION_ENABLED else "pending",
+        "candidates_total": len(candidates),
+        "processed": 0,
+        "llm_included": 0,
+        "llm_excluded": 0,
+        "llm_needs_review": 0,
+        "llm_errors": 0,
+        "retries_total": 0,
+        "queue_lag_sec": 0.0,
+        "selection_stage_ms": 0,
+        "fallback_used": False,
+    }
+    if not candidates:
+        state["status"] = "ok"
+        LLM_SELECTION_STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {"status": "ok", "decisions": {}, "metrics": state}
+    queue_rows = []
+    queue_state_by_id: dict[str, dict] = {}
+    for c in candidates:
+        row = {
+            "candidate_id": c.get("candidate_id"),
+            "status": "pending",
+            "attempts": 0,
+            "created_at_utc": datetime.now(timezone.utc).isoformat(),
+            "candidate": {
+                "candidate_id": c.get("candidate_id"),
+                "title": c.get("title"),
+                "body": c.get("body"),
+                "source_url": c.get("source_url"),
+                "source_feed": c.get("source_feed"),
+                "published_at": c.get("published_at"),
+                "source_role": c.get("source_role"),
+            },
+        }
+        queue_rows.append(row)
+        queue_state_by_id[str(c.get("candidate_id") or "")] = row
+    _write_jsonl(LLM_SELECTION_QUEUE_FILE, queue_rows)
+    LLM_SELECTION_RESULTS_FILE.write_text("", encoding="utf-8")
+    if not LLM_SELECTION_ENABLED:
+        state["fallback_used"] = True
+        state["selection_stage_ms"] = int((perf_counter() - started) * 1000)
+        LLM_SELECTION_STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        LLM_SELECTION_DIAGNOSTICS_FILE.write_text(json.dumps({"status": "disabled", "state": state}, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {"status": "disabled", "decisions": {}, "metrics": state}
+
+    selector_script = BASE_DIR / "scripts" / "llm_candidate_selector.py"
+    decisions: dict[str, dict] = {}
+    pending = list(queue_rows)
+    stage_deadline = time.time() + max(30, LLM_SELECTION_MAX_STAGE_SEC)
+    while pending and time.time() < stage_deadline:
+        batch = pending[: max(1, LLM_SELECTION_BATCH_SIZE)]
+        pending = pending[len(batch) :]
+        payload = {"candidates": _llm_selector_payload([r.get("candidate") or {} for r in batch])}
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as tmp:
+            json.dump(payload, tmp, ensure_ascii=False)
+            tmp_path = tmp.name
+        attempt = 0
+        batch_ok = False
+        while attempt <= max(0, LLM_SELECTION_MAX_RETRIES):
+            attempt += 1
+            for row in batch:
+                cid = str(row.get("candidate_id") or "")
+                if cid in queue_state_by_id:
+                    queue_state_by_id[cid]["status"] = "running"
+                    queue_state_by_id[cid]["attempts"] = attempt
+            if attempt > 1:
+                state["retries_total"] += 1
+            try:
+                proc = subprocess.run(
+                    [sys.executable, str(selector_script), "--input", tmp_path],
+                    capture_output=True,
+                    text=True,
+                    timeout=max(20, LLM_SELECTION_BATCH_TIMEOUT_SEC),
+                    cwd=str(BASE_DIR),
+                )
+                raw = (proc.stdout or "").strip()
+                parsed = json.loads(raw) if raw else {}
+                rows = parsed.get("decisions") if isinstance(parsed, dict) else []
+                if proc.returncode == 0 and isinstance(rows, list):
+                    for row in rows:
+                        if not isinstance(row, dict):
+                            continue
+                        cid = str(row.get("candidate_id") or "")
+                        if not cid:
+                            continue
+                        decisions[cid] = row
+                        if cid in queue_state_by_id:
+                            queue_state_by_id[cid]["status"] = "done"
+                        state["processed"] += 1
+                        label = str(row.get("relevance_label") or "")
+                        if label == "include":
+                            state["llm_included"] += 1
+                        elif label == "exclude":
+                            state["llm_excluded"] += 1
+                        else:
+                            state["llm_needs_review"] += 1
+                        _append_jsonl(LLM_SELECTION_RESULTS_FILE, row)
+                    batch_ok = True
+                    break
+                state["llm_errors"] += 1
+            except Exception:  # noqa: BLE001
+                state["llm_errors"] += 1
+        Path(tmp_path).unlink(missing_ok=True)
+        if not batch_ok:
+            state["fallback_used"] = True
+            for row in batch:
+                row["status"] = "retry_exhausted"
+                cid = str(row.get("candidate_id") or "")
+                if cid in queue_state_by_id:
+                    queue_state_by_id[cid]["status"] = "retry_exhausted"
+                _append_jsonl(
+                    LLM_SELECTION_RESULTS_FILE,
+                    {
+                        "candidate_id": row.get("candidate_id"),
+                        "relevance_label": "needs_review",
+                        "relevance_score": 0.0,
+                        "confidence": 0.0,
+                        "topic_tags": [],
+                        "reason_short": "llm_retry_exhausted",
+                    },
+                )
+
+    if pending:
+        state["fallback_used"] = True
+        state["llm_errors"] += len(pending)
+        for row in pending:
+            cid = str(row.get("candidate_id") or "")
+            if cid in queue_state_by_id:
+                queue_state_by_id[cid]["status"] = "failed"
+    state["queue_lag_sec"] = round(max(0.0, time.time() - stage_deadline), 3) if pending else 0.0
+    state["selection_stage_ms"] = int((perf_counter() - started) * 1000)
+    state["status"] = "degraded" if state["fallback_used"] else "ok"
+    LLM_SELECTION_STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_jsonl(LLM_SELECTION_QUEUE_FILE, list(queue_state_by_id.values()))
+    LLM_SELECTION_DIAGNOSTICS_FILE.write_text(
+        json.dumps(
+            {
+                "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+                "status": state["status"],
+                "metrics": state,
+                "decisions_total": len(decisions),
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    return {"status": state["status"], "decisions": decisions, "metrics": state}
+
+
+def hydrate_candidates_full_text(candidates: list[dict], budget_sec: float) -> tuple[list[dict], dict]:
+    started = perf_counter()
+    metrics = {
+        "enabled": bool(STRICT_FULLTEXT_ENABLED),
+        "candidates_total": len(candidates),
+        "attempted": 0,
+        "enriched": 0,
+        "failed": 0,
+        "budget_exhausted": False,
+        "cutoff_reason": None,
+        "stage_elapsed_ms": 0,
+    }
+    if not STRICT_FULLTEXT_ENABLED or not candidates:
+        metrics["stage_elapsed_ms"] = int((perf_counter() - started) * 1000)
+        return candidates, metrics
+
+    deadline = perf_counter() + max(5.0, budget_sec)
+    out = [dict(c) for c in candidates]
+
+    def _fetch_one(row: dict) -> tuple[str, str]:
+        url = str(row.get("source_url") or "")
+        if not url:
+            return "", "missing_url"
+        ok, response = fetch_with_render(
+            url,
+            fetch_profile="auto",
+            timeout_sec=max(3, STRICT_FULLTEXT_TIMEOUT_SEC),
+            render_timeout_s=max(8, STRICT_FULLTEXT_TIMEOUT_SEC + 4),
+        )
+        if not ok:
+            return "", str(response.get("error", "fetch_failed"))
+        body = response.get("body", b"")
+        if not body:
+            return "", "empty_body"
+        html = body.decode("utf-8", errors="ignore")
+        text = html_to_text(html)[:8000]
+        if len(text) < STRICT_FULLTEXT_MIN_CHARS:
+            return "", "too_short"
+        return text, ""
+
+    # * Строго идем по ссылке RSS-новости и извлекаем полный текст до LLM-гейта.
+    max_workers = max(1, min(STRICT_FULLTEXT_WORKERS, 8))
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        futures = {}
+        for idx, row in enumerate(out):
+            if perf_counter() > deadline:
+                metrics["budget_exhausted"] = True
+                metrics["cutoff_reason"] = "fulltext_stage_budget_exhausted"
+                break
+            if row.get("source_role") == "telegram":
+                continue
+            if not row.get("source_url"):
+                continue
+            metrics["attempted"] += 1
+            futures[pool.submit(_fetch_one, row)] = idx
+        for fut in as_completed(futures):
+            idx = futures[fut]
+            try:
+                text, err = fut.result()
+            except Exception as exc:  # noqa: BLE001
+                text, err = "", f"exception:{type(exc).__name__}"
+            if text:
+                out[idx]["body"] = text
+                out[idx]["full_text_extracted"] = True
+                metrics["enriched"] += 1
+            else:
+                out[idx]["full_text_extracted"] = False
+                out[idx]["full_text_error"] = err
+                metrics["failed"] += 1
+
+    metrics["stage_elapsed_ms"] = int((perf_counter() - started) * 1000)
+    return out, metrics
 
 
 def parse_rss_bytes(data: bytes) -> list[dict]:
@@ -865,11 +1437,15 @@ def parse_rss_bytes(data: bytes) -> list[dict]:
         return items
 
     for node in root.findall(".//item"):
+        description = normalize_text(node.findtext("description"))
+        content_encoded = normalize_text(node.findtext("{http://purl.org/rss/1.0/modules/content/}encoded"))
+        body = description or content_encoded
         items.append(
             {
                 "title": normalize_text(node.findtext("title")),
                 "link": normalize_text(node.findtext("link")),
                 "published_at": normalize_text(node.findtext("pubDate")),
+                "body": body,
             }
         )
     if items:
@@ -889,6 +1465,10 @@ def parse_rss_bytes(data: bytes) -> list[dict]:
                     node.findtext("atom:updated", default="", namespaces=ns)
                     or node.findtext("atom:published", default="", namespaces=ns)
                 ),
+                "body": normalize_text(
+                    node.findtext("atom:summary", default="", namespaces=ns)
+                    or node.findtext("atom:content", default="", namespaces=ns)
+                ),
             }
         )
     return items
@@ -896,7 +1476,7 @@ def parse_rss_bytes(data: bytes) -> list[dict]:
 
 def collect_single_feed(url: str, timeout_sec: int) -> dict:
     """Загрузка одной RSS-ленты с коротким повтором при 502/503/504."""
-    max_retries = max(0, int(os.environ.get("RSS_FEED_RETRY_COUNT", "2")))
+    max_retries = max(0, int(os.environ.get("RSS_FEED_RETRY_COUNT", "3")))
     ok_response: dict | None = None
     for attempt in range(max_retries + 1):
         ok, response = http_get(url, timeout_sec=timeout_sec)
@@ -966,7 +1546,7 @@ def collect_rss_snapshot(feeds: list, budget_sec: float) -> dict:
         snapshot["cutoff_reason"] = "no_feeds"
         return snapshot
 
-    per_request_timeout = max(2, int(min(HTTP_TIMEOUT, budget_sec / max(len(normalized_feeds), 1))))
+    per_request_timeout = max(2, int(min(RSS_HTTP_TIMEOUT, budget_sec / max(len(normalized_feeds), 1))))
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY["rss"]) as pool:
         futures = {
             pool.submit(collect_single_feed, entry["url"], per_request_timeout): entry
@@ -1014,6 +1594,30 @@ def collect_rss_snapshot(feeds: list, budget_sec: float) -> dict:
     ranked = sorted(snapshot["items"], key=relevance_score, reverse=True)
     snapshot["dropped_count"] = max(0, len(ranked) - TOP_K_ITEMS)
     snapshot["items"] = ranked[:TOP_K_ITEMS]
+
+    if snapshot["feeds_failed"]:
+        try:
+            RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
+            fail_path = RUNTIME_DIR / "rss_feed_failures_latest.json"
+            fail_path.write_text(
+                json.dumps(
+                    {
+                        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+                        "feeds_failed": snapshot["feeds_failed"],
+                        "feeds_ok": snapshot["feeds_ok"],
+                        "feeds_total": snapshot["feeds_total"],
+                        "errors": snapshot.get("errors", []),
+                        "per_source_failed": [
+                            p for p in snapshot.get("per_source", []) if p.get("status") != "ok"
+                        ],
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+        except OSError:
+            pass
 
     if snapshot["feeds_failed"] and not snapshot["feeds_ok"]:
         snapshot["status"] = "error"
@@ -1086,7 +1690,20 @@ def probe_websites(urls: list, budget_sec: float) -> dict:
             url = entry["url"]
             ok, response = future.result()
             if ok:
-                results.append({"source_id": entry["source_id"], "url": url, "reachable": True, "status_code": response.get("status_code")})
+                site_items = extract_recent_items_from_website_html(
+                    source_url=url,
+                    html_bytes=response.get("body", b""),
+                    limit=WEBSITE_ITEMS_PER_SOURCE,
+                )
+                results.append(
+                    {
+                        "source_id": entry["source_id"],
+                        "url": url,
+                        "reachable": True,
+                        "status_code": response.get("status_code"),
+                        "items": site_items,
+                    }
+                )
             else:
                 failed += 1
                 results.append({"source_id": entry["source_id"], "url": url, "reachable": False, "error": response.get("error")})
@@ -1099,13 +1716,18 @@ def probe_websites(urls: list, budget_sec: float) -> dict:
         "stage_elapsed_ms": int((perf_counter() - start) * 1000),
         "budget_exhausted": budget_exhausted,
         "cutoff_reason": cutoff_reason,
+        "items": [
+            item
+            for r in results
+            for item in (r.get("items") or [])
+        ],
         "per_source": [
             {
                 "source_id": r.get("source_id"),
                 "url": r.get("url"),
                 "attempted": True,
                 "status": "ok" if r.get("reachable") else "error",
-                "items_count": 1 if r.get("reachable") else 0,
+                "items_count": len(r.get("items") or []) if r.get("reachable") else 0,
                 "error": r.get("error"),
             }
             for r in results
@@ -1188,6 +1810,7 @@ def _mtproto_posts_to_news_items(
         out.append(
             {
                 "title": title,
+                "body": raw_text,
                 "link": link,
                 "published_at": posted,
                 "feed": feed_url,
@@ -1236,11 +1859,13 @@ def parse_telegram_channel_html_items(
             re.DOTALL | re.IGNORECASE,
         )
         title = _telegram_html_fragment_to_title(mt2.group(1)) if mt2 else ""
+        body = title
         if not title:
             title = f"Пост {msg_id}"
         items.append(
             {
                 "title": title,
+                "body": body,
                 "link": link,
                 "published_at": published_at,
                 "feed": feed_url,
@@ -1250,6 +1875,72 @@ def parse_telegram_channel_html_items(
             }
         )
     return items
+
+
+def _is_candidate_article_url(base_domain: str, href: str) -> bool:
+    h = (href or "").strip().lower()
+    if not h:
+        return False
+    if any(marker in h for marker in WEBSITE_SKIP_URL_MARKERS):
+        return False
+    parsed = urlparse(h)
+    if parsed.scheme not in {"http", "https"}:
+        return False
+    if parsed.netloc and parsed.netloc.lower() != base_domain:
+        return False
+    path = (parsed.path or "").lower()
+    if not path or path == "/":
+        return False
+    base_no_www = base_domain.lower().removeprefix("www.")
+    for domain_key, patterns in DOMAIN_ARTICLE_PATTERNS.items():
+        if domain_key in base_no_www:
+            return any(p.search(path) for p in patterns)
+    if "tass.ru" in base_no_www:
+        return bool(TASS_ARTICLE_PATH_HINT_RE.search(path))
+    if ARTICLE_PATH_HINT_RE.search(path):
+        return True
+    slug = path.rsplit("/", 1)[-1]
+    if len(path.split("/")) >= 3 and "-" in slug and len(slug) >= 8:
+        return True
+    return False
+
+
+def extract_recent_items_from_website_html(source_url: str, html_bytes: bytes, limit: int) -> list[dict]:
+    raw_html = (html_bytes or b"").decode("utf-8", errors="ignore")
+    if not raw_html or limit <= 0:
+        return []
+    base = urlparse(source_url)
+    base_domain = (base.netloc or "").lower()
+    found: list[dict] = []
+    seen_links: set[str] = set()
+    for match in ANCHOR_WITH_HREF_RE.finditer(raw_html):
+        href_raw = normalize_text(match.group(1))
+        if not href_raw:
+            continue
+        absolute = urljoin(source_url, href_raw)
+        absolute = normalize_text(absolute.split("#", 1)[0])
+        if absolute in seen_links:
+            continue
+        if not _is_candidate_article_url(base_domain, absolute):
+            continue
+        title_raw = html_to_text(match.group(2))
+        title = normalize_text(title_raw)[:320]
+        if len(title) < 24:
+            continue
+        seen_links.add(absolute)
+        found.append(
+            {
+                "title": title,
+                "body": title,
+                "link": absolute,
+                "published_at": "",
+                "feed": source_url,
+                "source_collector": "website_frontpage",
+            }
+        )
+        if len(found) >= limit:
+            break
+    return found
 
 
 def merge_rss_and_telegram_news_items(rss_items: list[dict], telegram_items: list[dict]) -> list[dict]:
@@ -1575,6 +2266,7 @@ def run_browser_fallback_for_sites(websites_snapshot: dict, budget_sec: float) -
         }
     start = perf_counter()
     attempts = []
+    recovered_items: list[dict] = []
     for url in failed_sites:
         if perf_counter() - start > budget_sec:
             break
@@ -1596,11 +2288,40 @@ def run_browser_fallback_for_sites(websites_snapshot: dict, budget_sec: float) -
                 timeout=20,
                 check=False,
             )
+            parsed = {}
+            try:
+                parsed = json.loads((proc.stdout or "").strip() or "{}")
+            except Exception:  # noqa: BLE001
+                parsed = {}
+            fallback_items = []
+            for it in (parsed.get("items") or []):
+                if not isinstance(it, dict):
+                    continue
+                title = normalize_text(it.get("title", ""))
+                link = normalize_text(it.get("link", ""))
+                if not title or not link:
+                    continue
+                fallback_items.append(
+                    {
+                        "title": title,
+                        "link": link,
+                        "published_at": "",
+                        "feed": normalize_text(parsed.get("final_url") or url),
+                        "source_collector": "browser_fallback_search",
+                    }
+                )
+            recovered_items.extend(fallback_items)
             attempts.append(
                 {
                     "url": url,
                     "ok": proc.returncode == 0,
                     "returncode": proc.returncode,
+                    "parsed_ok": bool(parsed),
+                    "challenge_detected": bool(parsed.get("challenge_detected")),
+                    "human_check_attempted": bool(parsed.get("human_check_attempted")),
+                    "human_check_verified": bool(parsed.get("human_check_verified")),
+                    "search_used": bool(parsed.get("search_used")),
+                    "items_collected": len(fallback_items),
                     "stdout_preview": (proc.stdout or "")[:600],
                     "stderr_preview": (proc.stderr or "")[:600],
                 }
@@ -1613,6 +2334,7 @@ def run_browser_fallback_for_sites(websites_snapshot: dict, budget_sec: float) -
         "activated": True,
         "attempted": failed_sites,
         "results": attempts,
+        "items": recovered_items,
         "note": "Browser/Chromium fallback выполнен для anti-bot случаев.",
     }
 
@@ -1816,15 +2538,16 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
     semantic_duplicates = 0
     filtered_irrelevant = 0
     filtered_out_of_window = 0
+    filtered_by_llm = 0
+    filtered_by_prefilter = 0
     window_hours = int(run_profile.get("window_hours", SOURCE_FRESHNESS_HOURS_DAILY))
     cutoff_dt = now_dt - timedelta(hours=window_hours)
+    dynamic_keywords = load_dynamic_keywords(now_dt)
 
     candidates: list[dict] = []
     for item in rss_snapshot.get("items", []):
         if is_irrelevant_item(item):
             filtered_irrelevant += 1
-            continue
-        if relevance_score(item) < 1:
             continue
         published_dt = parse_published_at_to_utc(item.get("published_at"))
         if published_dt is not None and published_dt < cutoff_dt:
@@ -1839,19 +2562,36 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
             if resolved:
                 primary_url = resolved
                 clickthrough_verified = True
+        semantic_key, semantic_strength = build_semantic_key(item.get("title", ""), item.get("body", ""))
+        candidate_id = build_fingerprint(item)
         enriched = {
+            "candidate_id": candidate_id,
             "title": item.get("title"),
+            "body": item.get("body") or "",
             "source_url": primary_url,
             "source_url_original": source_url,
             "source_feed": item.get("feed"),
             "published_at": item.get("published_at"),
             "_published_dt": published_dt,
             "fingerprint": build_fingerprint(item),
-            "semantic_key": build_semantic_key(item.get("title", "")),
+            "semantic_key": semantic_key,
+            "semantic_strength": semantic_strength,
             "source_role": source_role,
             "clickthrough_verified": clickthrough_verified,
+            "keyword_relevance_score": relevance_score(item),
         }
         candidates.append(enriched)
+
+    candidates, fulltext_metrics = hydrate_candidates_full_text(candidates, STAGE_BUDGETS_SEC.get("fulltext", 60.0))
+    for item in candidates:
+        item["keyword_relevance_score"] = relevance_score(
+            {
+                "title": item.get("title", ""),
+                "body": item.get("body", ""),
+                "feed": item.get("source_feed", ""),
+                "link": item.get("source_url", ""),
+            }
+        )
 
     thresholds_state = load_vector_thresholds_state(EMBEDDING_MODEL)
     threshold_dup = float(thresholds_state.get("threshold_dup", VECTOR_DUP_THRESHOLD_DEFAULT))
@@ -1870,19 +2610,80 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
     vector_cluster_map = {}
     duplicate_flags = {}
     neighbors_map = {}
+    embedding_boost_by_candidate: dict[str, float] = {}
     if vector_stage.get("ok"):
         vector_cluster_map = vector_stage.get("clustering", {}).get("cluster_of", {})
         duplicate_flags = vector_stage.get("clustering", {}).get("duplicate_flags", {})
         neighbors_map = vector_stage.get("clustering", {}).get("neighbors", {})
+        for item in candidates:
+            event_id = f"ev_{item['semantic_key']}"
+            neighbors = neighbors_map.get(event_id, []) or []
+            if not neighbors:
+                embedding_boost_by_candidate[str(item.get("candidate_id") or "")] = 0.0
+                continue
+            mean_sim = sum(float(n.get("similarity", 0.0) or 0.0) for n in neighbors) / max(1, len(neighbors))
+            embedding_boost_by_candidate[str(item.get("candidate_id") or "")] = max(0.0, mean_sim * 1.1)
+
+    prefilter_include: list[dict] = []
+    prefilter_review: list[dict] = []
+    prefilter_exclude: list[dict] = []
+    for item in candidates:
+        cid = str(item.get("candidate_id") or "")
+        hybrid = compute_hybrid_relevance(
+            item=item,
+            dynamic_keywords=dynamic_keywords,
+            embedding_boost=embedding_boost_by_candidate.get(cid, 0.0),
+        )
+        item["hybrid_relevance_score"] = hybrid.get("hybrid_score", 0.0)
+        item["hybrid_decision_prefilter"] = hybrid.get("decision", "exclude")
+        item["hybrid_components"] = hybrid.get("components", {})
+        item["hybrid_hits"] = hybrid.get("hits", {})
+        item["hybrid_strong_signals"] = hybrid.get("strong_signals", 0)
+        if item["hybrid_decision_prefilter"] == "include":
+            prefilter_include.append(item)
+        elif item["hybrid_decision_prefilter"] == "review":
+            prefilter_review.append(item)
+        else:
+            prefilter_exclude.append(item)
+    filtered_by_prefilter = len(prefilter_exclude)
+
+    llm_selection = run_llm_selection_queue(prefilter_review)
+    llm_decisions = llm_selection.get("decisions") if isinstance(llm_selection, dict) else {}
+    llm_metrics = llm_selection.get("metrics") if isinstance(llm_selection, dict) else {}
+    llm_degraded = str(llm_selection.get("status", "")) in {"degraded", "disabled"}
+
+    accepted_candidates: list[dict] = list(prefilter_include)
+    for item in prefilter_review:
+        decision = llm_decisions.get(item.get("candidate_id")) if isinstance(llm_decisions, dict) else None
+        label = str((decision or {}).get("relevance_label") or "")
+        if label == "include":
+            accepted_candidates.append(item)
+            continue
+        if label == "exclude":
+            filtered_by_llm += 1
+            continue
+        if label == "needs_review":
+            if (
+                item.get("source_role") == "primary"
+                or float(item.get("hybrid_relevance_score", 0.0) or 0.0) >= HYBRID_REVIEW_THRESHOLD
+            ):
+                accepted_candidates.append(item)
+            else:
+                filtered_by_llm += 1
+            continue
+        if llm_degraded and float(item.get("hybrid_relevance_score", 0.0) or 0.0) >= HYBRID_REVIEW_THRESHOLD:
+            accepted_candidates.append(item)
+            continue
+        filtered_by_llm += 1
 
     clusters: dict[str, list[dict]] = {}
     if vector_cluster_map:
-        for item in candidates:
+        for item in accepted_candidates:
             eid = f"ev_{item['semantic_key']}"
             cid = vector_cluster_map.get(eid, item["semantic_key"])
             clusters.setdefault(cid, []).append(item)
     else:
-        for item in candidates:
+        for item in accepted_candidates:
             clusters.setdefault(item["semantic_key"], []).append(item)
 
     for semantic_key, cluster_items in clusters.items():
@@ -1905,7 +2706,8 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
                 duplicates += 1
                 continue
         prev_sem = seen_semantic.get(semantic_key)
-        if prev_sem is not None:
+        semantic_strength = int(primary.get("semantic_strength", 0) or 0)
+        if prev_sem is not None and semantic_strength >= 2:
             try:
                 prev_sem_dt = datetime.fromisoformat(str(prev_sem.get("last_seen_at")))
             except Exception:  # noqa: BLE001
@@ -1941,6 +2743,10 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
             "cluster_domains": cluster_domains,
             "confidence": confidence,
             "confidence_components": confidence_components,
+            "hybrid_relevance_score": float(primary.get("hybrid_relevance_score", 0.0) or 0.0),
+            "hybrid_components": primary.get("hybrid_components", {}),
+            "hybrid_hits": primary.get("hybrid_hits", {}),
+            "hybrid_prefilter_decision": primary.get("hybrid_decision_prefilter"),
             "requires_verification": requires_verification,
             "novelty": novelty,
             "significance_1_10": significance,
@@ -1953,6 +2759,7 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
                 "nearest_neighbors": neighbors_map.get(event_id, []),
                 "similarity_duplicate_flag": bool(duplicate_flags.get(event_id, False)),
             },
+            "semantic_strength": semantic_strength,
         }
         if event["vector"]["similarity_duplicate_flag"]:
             duplicates += 1
@@ -1969,7 +2776,22 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
         "duplicates_detected": duplicates,
         "semantic_duplicates_detected": semantic_duplicates,
         "filtered_irrelevant": filtered_irrelevant,
+            "filtered_by_prefilter": filtered_by_prefilter,
+        "filtered_by_llm": filtered_by_llm,
         "filtered_out_of_window": filtered_out_of_window,
+        "fulltext_extraction": fulltext_metrics,
+        "llm_selection": llm_metrics,
+            "hybrid_filter": {
+                "thresholds": {
+                    "include": HYBRID_INCLUDE_THRESHOLD,
+                    "review": HYBRID_REVIEW_THRESHOLD,
+                },
+                "dynamic_keywords_status": dynamic_keywords.get("status"),
+                "dynamic_keywords_total": len(dynamic_keywords.get("keywords", [])),
+                "prefilter_include": len(prefilter_include),
+                "prefilter_review": len(prefilter_review),
+                "prefilter_exclude": len(prefilter_exclude),
+            },
         "events": evidence_events[:TOP_K_ITEMS],
     }
     RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
@@ -1990,8 +2812,13 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
                 "embedding_dim": vector_stage.get("embedding_dim", 0),
                 "threshold_dup": threshold_dup,
                 "threshold_update": threshold_update,
+                "embedding_input_mode": vector_stage.get("embedding_input_mode", "unknown"),
+                "embedding_input_fulltext_count": int(vector_stage.get("embedding_input_fulltext_count", 0) or 0),
+                "embedding_input_fallback_count": int(vector_stage.get("embedding_input_fallback_count", 0) or 0),
+                "embedding_input_fulltext_max_chars": int(vector_stage.get("embedding_input_fulltext_max_chars", 0) or 0),
                 "thresholds_after_update": thresholds_after,
                 "events_input": len(candidates),
+                "events_after_llm_gate": len(accepted_candidates),
                 "events_output": len(evidence_events),
                 "fallback_to_semantic_key": not bool(vector_stage.get("ok")),
                 "embedding_stage_dispatch": stage_check,
@@ -2001,6 +2828,33 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
         ),
         encoding="utf-8",
     )
+    baseline_metrics = {}
+    if BASELINE_METRICS_FILE.exists():
+        try:
+            baseline_metrics = json.loads(BASELINE_METRICS_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            baseline_metrics = {}
+    canary_started_at = (baseline_metrics.get("generated_at_utc") or now_iso)
+    try:
+        started_dt = parse_published_at_to_utc(canary_started_at) or now_dt
+    except Exception:
+        started_dt = now_dt
+    canary_payload = {
+        "generated_at_utc": now_iso,
+        "started_at_utc": started_dt.isoformat(),
+        "days_total": HYBRID_CANARY_DAYS,
+        "days_elapsed": round((now_dt - started_dt).total_seconds() / 86400.0, 2),
+        "active": (now_dt - started_dt) < timedelta(days=HYBRID_CANARY_DAYS),
+        "baseline_events_total": int((baseline_metrics.get("evidence_metrics") or {}).get("events_total", 0) or 0),
+        "hybrid_prefilter": {
+            "include": len(prefilter_include),
+            "review": len(prefilter_review),
+            "exclude": len(prefilter_exclude),
+        },
+        "hybrid_output_events_total": len(evidence_events),
+        "llm_review_candidates": len(prefilter_review),
+    }
+    HYBRID_CANARY_FILE.write_text(json.dumps(canary_payload, ensure_ascii=False, indent=2), encoding="utf-8")
     save_event_cache({"seen_fingerprints": seen, "seen_semantic": seen_semantic, "updated_at": now_iso})
     return table
 
@@ -2226,6 +3080,34 @@ def fetch_article_text(url: str) -> str:
     text = body.decode("utf-8", errors="ignore")
     plain = html_to_text(text)
     return plain[:6000]
+
+
+def build_thesis_from_article_text(article_text: str, fallback_title: str) -> str:
+    text = normalize_text(article_text)
+    title = normalize_text(fallback_title)
+    if not text:
+        return title
+
+    sentences = THESIS_SENTENCE_SPLIT_RE.split(text)
+    picked: list[str] = []
+    for sentence in sentences:
+        clean = normalize_text(sentence)
+        if len(clean) < 60:
+            continue
+        low = clean.lower()
+        if any(marker in low for marker in THESIS_NOISE_MARKERS):
+            continue
+        picked.append(clean)
+        if len(" ".join(picked)) >= 260 or len(picked) >= 2:
+            break
+
+    if picked:
+        thesis = normalize_text(" ".join(picked))[:320]
+        return thesis
+
+    if len(text) >= 80:
+        return normalize_text(text[:280])
+    return title
 
 
 def extract_actor_and_title(article_text: str, fallback_entity: str) -> tuple[str, str]:
@@ -2531,7 +3413,7 @@ def build_news_assessments(evidence_table: dict, source_snapshots: dict) -> dict
         requires_verification = bool(event.get("requires_verification")) or availability.get("overall_status") != "ok"
         assessment = {
             "news_id": event.get("event_id"),
-            "thesis": event.get("title"),
+            "thesis": build_thesis_from_article_text(article_text, event.get("title", "")),
             "significance_1_10": event.get("significance_1_10", 5),
             "novelty": event.get("novelty", "new_event"),
             "confidence": event.get("confidence", 0.5),
@@ -2679,8 +3561,16 @@ def write_degradation_postmortem(payload: dict) -> None:
     websites = snapshots.get("websites", {})
     fallback = snapshots.get("newsnow_fallback", {})
     availability = snapshots.get("availability_note", {})
+    evidence = payload.get("evidence_table", {}) if isinstance(payload, dict) else {}
+    llm_selection = ((evidence.get("llm_selection") if isinstance(evidence, dict) else {}) or {})
+    hybrid_filter = ((evidence.get("hybrid_filter") if isinstance(evidence, dict) else {}) or {})
 
-    degraded = availability.get("unavailable") or rss.get("status") != "ok" or newsnow.get("status") != "ok"
+    degraded = (
+        availability.get("unavailable")
+        or rss.get("status") != "ok"
+        or newsnow.get("status") != "ok"
+        or str(llm_selection.get("status", "")) == "degraded"
+    )
     if not degraded:
         return
 
@@ -2695,6 +3585,14 @@ def write_degradation_postmortem(payload: dict) -> None:
         "fallback_status": fallback.get("status"),
         "fallback_activated": fallback.get("activated"),
         "availability_reasons": availability.get("reasons", []),
+        "llm_selection_status": llm_selection.get("status"),
+        "llm_retry_exhausted": bool(llm_selection.get("fallback_used")),
+        "llm_errors": int(llm_selection.get("llm_errors", 0) or 0),
+        "hybrid_prefilter": {
+            "include": hybrid_filter.get("prefilter_include"),
+            "review": hybrid_filter.get("prefilter_review"),
+            "exclude": hybrid_filter.get("prefilter_exclude"),
+        },
         "stage_timers_ms": {
             "rss": rss.get("stage_elapsed_ms"),
             "newsnow": newsnow.get("stage_elapsed_ms"),
@@ -2882,6 +3780,10 @@ def main() -> None:
         rss_snapshot.get("items", []),
         telegram_snapshot.get("items", []),
     )
+    rss_snapshot["items"] = merge_rss_and_telegram_news_items(
+        rss_snapshot.get("items", []),
+        websites_snapshot.get("items", []),
+    )
     existing_trace_keys = {}
     for item in rss_snapshot.get("per_source", []):
         if item.get("source_id"):
@@ -2906,6 +3808,11 @@ def main() -> None:
         max(STAGE_BUDGETS_SEC["fallback"], 60.0),
     )
     browser_fallback_snapshot = run_browser_fallback_for_sites(websites_snapshot, STAGE_BUDGETS_SEC["fallback"])
+    if browser_fallback_snapshot.get("items"):
+        rss_snapshot["items"] = merge_rss_and_telegram_news_items(
+            rss_snapshot.get("items", []),
+            browser_fallback_snapshot.get("items", []),
+        )
     newsnow_snapshot = run_newsnow_collector(timeout_sec=int(STAGE_BUDGETS_SEC["newsnow"]))
     fallback_snapshot = collect_newsnow_fallback(newsnow_snapshot, STAGE_BUDGETS_SEC["fallback"])
     evidence_table = build_evidence_table(rss_snapshot, run_profile)
@@ -2945,6 +3852,11 @@ def main() -> None:
         },
         "telegram": _compact_telegram_snapshot_for_json(telegram_snapshot),
         "manual_intake": {"status": "enabled", "note": "Telegram/email manual event intake is enabled"},
+        "dynamic_keywords": {
+            "path": str(DYNAMIC_KEYWORDS_FILE),
+            "status": evidence_table.get("hybrid_filter", {}).get("dynamic_keywords_status"),
+            "keywords_total": evidence_table.get("hybrid_filter", {}).get("dynamic_keywords_total", 0),
+        },
         "availability_note": access_note,
     }
     anti_hallucination_guard = build_anti_hallucination_guard(source_snapshots, evidence_table)
@@ -2982,6 +3894,10 @@ def main() -> None:
             "events_total": evidence_table.get("events_total", 0),
             "duplicates_detected": evidence_table.get("duplicates_detected", 0),
             "filtered_irrelevant": evidence_table.get("filtered_irrelevant", 0),
+            "filtered_by_prefilter": evidence_table.get("filtered_by_prefilter", 0),
+            "filtered_by_llm": evidence_table.get("filtered_by_llm", 0),
+            "llm_selection": evidence_table.get("llm_selection", {}),
+            "hybrid_filter": evidence_table.get("hybrid_filter", {}),
             "events_preview": evidence_table.get("events", [])[:8],
         },
         "news_assessments": {

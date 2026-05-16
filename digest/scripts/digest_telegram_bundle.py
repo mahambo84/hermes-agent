@@ -65,10 +65,11 @@ def _build_main_text(draft: Dict[str, Any], assessments: Dict[str, Any], editori
     if final_text:
         return final_text
 
-    # * Бэкап: собираем краткую текстовую сводку из main_thesis, rf_conclusion и тезисов.
+    # * Бэкап: связный текст без шаблонных разделов.
     lines: List[str] = []
     title = _safe_str(draft.get("title") or "Военно-политическая сводка").strip()
     pub = _safe_str(draft.get("publication_date") or "").strip()
+    report_type = _safe_str(draft.get("report_type") or "daily").strip().lower()
     if pub:
         lines.append(f"{title}\n{pub}\n")
     else:
@@ -79,21 +80,20 @@ def _build_main_text(draft: Dict[str, Any], assessments: Dict[str, Any], editori
         lines.append(main_thesis)
 
     rf_conclusion = _safe_str(draft.get("rf_conclusion") or "").strip()
-    if rf_conclusion:
-        lines.append("\nВывод для интересов РФ.")
+    if rf_conclusion and report_type.startswith("weekly"):
+        lines.append("\nВывод по значимости для интересов РФ.")
         lines.append(rf_conclusion)
 
     items = assessments.get("news_assessments") or []
     if isinstance(items, list) and items:
-        lines.append("\nКраткий перечень ключевых событий периода:")
+        lines.append("\nКлючевые события периода развиваются следующим образом.")
         for it in items[:15]:
             if not isinstance(it, dict):
                 continue
             thesis = _safe_str(it.get("thesis") or "").strip()
             if not thesis:
                 continue
-            sign = int(it.get("significance_1_10") or 0)
-            lines.append(f"- ({sign}/10) {thesis}")
+            lines.append(thesis)
 
     return "\n".join(lines).strip()
 

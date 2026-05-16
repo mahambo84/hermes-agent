@@ -29,7 +29,7 @@
 ## Техническая валидация
 
 1. Проверить активные cron-задачи:
-   - Military Digest 06:30
+   - Military Digest 05:30
    - Military Digest 18:30
    - Military Digest Model Dispatcher
    - Military Digest Daily Recalibration

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import importlib.util
 import unittest
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import yaml
@@ -188,6 +190,48 @@ class TelegramHtmlExtractTests(unittest.TestCase):
         self.assertIn("https://x/1", links)
         self.assertIn("https://t.me/c/1", links)
         self.assertEqual(len(m), 2)
+
+
+class TgYurasumyCatalogTests(unittest.TestCase):
+    """* Канал tg_yurasumy из каталога попадает в shim telegram_open_channels."""
+
+    def test_yurasumy_in_open_channels_shim(self) -> None:
+        loaded = collect_sources.load_sources()
+        self.assertEqual(loaded["status"], "ok")
+        chs = (loaded["sources"].get("telegram_open_channels") or {}).get("channels") or []
+        by_id = {c.get("id"): c for c in chs if isinstance(c, dict)}
+        self.assertIn("tg_yurasumy", by_id)
+        self.assertEqual(by_id["tg_yurasumy"].get("telegram_handle"), "@yurasumy")
+
+    def test_yurasumy_in_flat_catalog(self) -> None:
+        data = yaml.safe_load(SOURCES_YAML.read_text(encoding="utf-8"))
+        catalog = data.get("source_catalog") or []
+        entry = next((e for e in catalog if e.get("id") == "tg_yurasumy"), None)
+        self.assertIsNotNone(entry)
+        assert entry is not None
+        self.assertEqual(entry.get("type"), "telegram")
+        self.assertIn("yurasumy", (entry.get("url") or "").lower())
+
+
+class TgYurasumyLivePreviewTests(unittest.TestCase):
+    """* Живая витрина t.me/s/yurasumy содержит разметку, которую парсит collect_sources."""
+
+    def test_yurasumy_preview_has_parseable_posts(self) -> None:
+        req = urllib.request.Request(
+            "https://t.me/s/yurasumy",
+            headers={"User-Agent": "HermesDigestSmoke/1.0"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=25) as resp:
+                body = resp.read()
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            self.skipTest(f"сеть или t.me недоступны: {exc}")
+        n = collect_sources.extract_telegram_items_count(body, "@yurasumy")
+        self.assertGreater(
+            n,
+            0,
+            msg="на публичной витрине нет tgme_widget_message и нет ссылок /s/yurasumy/<id>",
+        )
 
 
 if __name__ == "__main__":

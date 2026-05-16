@@ -3,11 +3,11 @@ embedding_proxy/app.py — OpenAI-compatible embeddings shim для Honcho (M2).
 
 * Принимает POST /v1/embeddings от Honcho-deriver/api контейнеров.
 * Маршрутизирует запрос:
-    primary  -> LMStudio   (Qwen3-Embedding-4B GGUF, native 2560 dim)
+    primary  -> LMStudio   (mxbai-embed-large-v1, native 1024 dim)
     fallback -> OpenRouter (text-embedding-3-small, native 1536 dim)
-* Гарантирует на выходе ровно 1536 dim:
-    - LMStudio даёт 2560 → trim первых 1536 (Matryoshka MRL) + L2-normalize.
-    - OpenRouter даёт 1536 как есть.
+* Гарантирует на выходе ровно 1024 dim:
+    - LMStudio даёт 1024 как есть + L2-normalize.
+    - OpenRouter даёт 1536 → trim до 1024 + L2-normalize.
 * Все запросы фиксируются в JSONL `runtime/embedding_proxy.log`.
 
 Endpoints:
@@ -34,7 +34,7 @@ logger = logging.getLogger("hermes.embedding_proxy")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 LMSTUDIO_BASE = os.environ.get("LMSTUDIO_BASE_URL", "http://192.168.2.107:1234/v1")
-LMSTUDIO_MODEL = os.environ.get("LMSTUDIO_EMBEDDING_MODEL", "qwen3-embedding-4b")
+LMSTUDIO_MODEL = os.environ.get("LMSTUDIO_EMBEDDING_MODEL", "text-embedding-mxbai-embed-large-v1")
 LMSTUDIO_TIMEOUT = float(os.environ.get("LMSTUDIO_TIMEOUT_SEC", "20"))
 LMSTUDIO_HEALTH_TIMEOUT = float(os.environ.get("LMSTUDIO_HEALTH_TIMEOUT_SEC", "3"))
 LMSTUDIO_HEALTH_INPUT = os.environ.get("LMSTUDIO_HEALTH_INPUT", "healthz probe")
@@ -44,7 +44,7 @@ OPENROUTER_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OPENROUTER_MODEL = os.environ.get("OPENROUTER_EMBEDDING_MODEL", "openai/text-embedding-3-small")
 OPENROUTER_TIMEOUT = float(os.environ.get("OPENROUTER_TIMEOUT_SEC", "30"))
 
-TARGET_DIM = int(os.environ.get("EMBEDDING_TARGET_DIM", "1536"))
+TARGET_DIM = int(os.environ.get("EMBEDDING_TARGET_DIM", "1024"))
 
 LOG_PATH = Path(os.environ.get(
     "EMBEDDING_PROXY_LOG",

@@ -39,7 +39,7 @@ Execute stages in fixed order without skipping:
 - Daily releases: 06:30 and 18:30.
 - Weekly release: Monday 06:30.
 - Max report length: 10000 characters.
-- Keep one connected analytical brief, not a plain list.
+- Keep one connected analytical brief, not a plain list; start a **new paragraph** when the regional or major thematic block changes (see `paragraph_and_region_policy` in `digest_style_rules.yaml`); do not merge facts from different regional blocks into one paragraph.
 - Do not republish duplicates without novelty.
 - Novelty/freshness window must follow `run_context.source_window_hours`.
 - Scenario publication threshold: probability >= 50%.
@@ -61,11 +61,16 @@ Execute stages in fixed order without skipping:
 - Do not output service/meta phrases about internal stages/agents (for example "AuthorAgent already formed summary").
 - Do not include recommendations/countermeasures in the main digest body unless user explicitly requested them.
 - Do not print numbered section headers (`1.`, `2.` and similar) in user-facing digest body.
-- Use connective transitions between blocks (`в частности`, `при этом`, `одновременно`, `таким образом`).
-- Event ordering: key conflict events -> Europe/NATO/US -> other regions -> Russia-internal events affecting international context.
+- Use connective transitions between sentences and blocks; vary connectives (`в частности`, `при этом`, `в то же время`, `вместе с тем`, `одновременно`, `таким образом`) — do not repeat the same connector in adjacent sentences; prefer a full stop and a new sentence instead of long semicolon chains for independent facts.
+- Event ordering: key conflict events -> Europe/NATO/US -> other regions -> Russia-internal events affecting international context. Within the US/NATO slice, keep **one coherent block** (e.g. administration statements and force posture moves such as naval deployments), not scattered by feed origin.
+- Publication date line: **Europe/Moscow only** — calendar date and time in `ЧЧ.ММ (мск)` per `digest_style_rules.yaml` (`header_and_time_policy`, `numeric_and_time_rules`); **no UTC duplicate** in that header line.
 - Direct quotes must be italicized.
-- Foreign persons format: `И.Фамилия`, foreign titles in lowercase.
+- Foreign persons format: `И.Фамилия`, foreign titles in lowercase; **exceptions** in `digest_style_rules.yaml` `naming_policy`: PRC leader full name (e.g. Си Цзиньпин), not initial+surname; every mention of Zelensky as **глава киевского режима В.Зеленский**; first mention of a foreign head of state: **office + `И.Фамилия`** (e.g. президент Азербайджана И.Алиев).
 - Russian officials format: full title and initials.
+- Body attribution: **do not** print Telegram `@username` or phrasing like "в канале @…"; use neutral wording ("по данным мониторинга", "по сообщениям в соцсетях") or a **recognized media/agency name** from metadata when applicable; citation indexes `[N]` still anchor URLs where the digest contract uses them.
+- Fact specificity: avoid bare "новый документ" — give act type, parties, and one–two material points when sources allow; for demands on allies (budgets, defence funding), state object, instrument, and scale per sources; for migration figures, state origin geography per sources and mark causal interpretation as hypothesis unless sourced.
+- Soft news (concerts, prizes): include only with **one explicit line** of political/institutional relevance for this digest; otherwise omit.
+- Closing RF-interest paragraph: summarize **3–5 concrete threads of this issue** (regions, actors, risks, instruments), then one link to Russian national interests — **not** a generic turbulence-only boilerplate.
 - Treat NewsNow and dahab.pro as aggregator signals; promote only after primary-source confirmation.
 
 ## Provider and Model Policy
@@ -124,8 +129,8 @@ Execute stages in fixed order without skipping:
 Return format:
 
 - Header: `ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА`
-- Publication date line
-- Main digest body without numbered section headers
+- Publication date line: Moscow time only (`ЧЧ.ММ (мск)`), no UTC in the header line
+- Main digest body without numbered section headers; **paragraph breaks** on regional/thematic block change per `digest_style_rules.yaml`
 - `[EDITORIAL_NOTES]` block at the end (if needed)
 
 Weekly-only additions:
@@ -141,7 +146,13 @@ Weekly-only additions:
 - Режим `backend=stub` (по умолчанию): детерминированные стадии без LLM; поля профилей (`infocollector`, `infoanalyst`, `infovalidator`) фиксируются в JSON как подсказка для аудита и будущего LLM-backend.
 - Итог оркестратора перезаписывает `news_assessments_latest.json` (с сохранением `source_availability_report` при наличии), затем обычный шаг `assemble_digest` строит черновик.
 
-## Subagent Execution Policy
+**Pipeline Items Recovery**: При таймауте или частичном сбое события сохраняются в `items/<event_id>/event_out.json`. Используйте как источник данных для degraded-mode публикации.
+
+**Timeout Recovery**: См. [`references/timeout-recovery.md`](references/timeout-recovery.md) — паттерны работы с таймаутами и частичными данными.
+
+**For diagnostics**: Use skill `military-digest-troubleshooting` for step-by-step instructions on collection errors, deduplication, and delivery issues.
+
+## Manual Trigger Policy
 
 Use this policy inside SourceCollectors/Normalizer stages when data is partial, conflicting, or lacks required geopolitical coverage.
 
@@ -225,6 +236,24 @@ For website collection:
 - Use plain fetch/extract only for simple static pages.
 - Do not brute-force captchas or prohibited bypass flows.
 
+**Critical sources requiring browser-first approach:**
+- NewsNow (https://www.newsnow.co.uk/) — JavaScript-heavy, anti-bot protections
+- TASS (https://tass.ru/) — WAF blocks direct HTTP fetch; use `hermes_browser_fallback.py`
+
+**TASS URL coverage matrix (browser fallback required for all):**
+| URL | Status | Notes |
+|-----|--------|-------|
+| https://tass.ru/ | ✅ OK | Frontpage, 6-8s fetch time |
+| https://tass.ru/mezhdunarodnaya-panorama | ✅ OK | International news |
+| https://tass.ru/politika | ✅ OK | Politics section |
+**See also:** [`references/dynamic-keywords-failure.md`](references/dynamic-keywords-failure.md) for detailed reproduction and recovery steps.
+
+### Manual Dictionary Update Workflow
+
+When `dynamic_keywords_job.py` fails due to security restrictions, use the dedicated workflow skill: **[`military-digest-manual-update`](../workflows/military-digest-manual-update)** for complete step-by-step instructions.
+
+**Key Principle:** Dictionary freshness > automated script execution. Manual updates preserve operational continuity when automation fails.
+
 ### Chromium Fallback Execution Contract
 
 - Runtime command source:
@@ -280,7 +309,380 @@ Before finalizing:
 - Confirm every scenario follows the standard template (`trigger_conditions`, `probability_percent`, `horizon`, `indicators_to_watch`, `impact_for_rf`).
 - Enforce hard rule: do not publish scenarios with probability below 50%.
 - Confirm main text is bulletin-style: concise, factual, and free of service/meta wording.
-- Confirm digest includes explicit uncertainty markers when source coverage is partial/error.
+- **For degraded mode**: Confirm `[EDITORIAL_NOTES]` block includes explicit limitation notes about source availability and partial coverage.
+- **For scheduled cron runs**: Put primary content directly in response (system handles delivery).
+
+## Delivery Configuration and Target Management
+
+### Two Distinct Configurations (CRITICAL)
+
+The military digest system has **two separate configuration files** that serve different purposes:
+
+| File | Purpose | Key Fields | Location |
+|------|---------|------------|----------|
+| `sources.yaml` | **Source collection** — where news comes from | `source_catalog`, `metadata.total_sources` | `/home/maksim/.hermes/digest/sources.yaml` |
+| `jobs.json` | **Delivery targets** — where digest goes | `deliver` field per job (telegram,email:...) | `/home/maksim/.hermes/cron/jobs.json` |
+
+**Common Mistake**: Adding a Telegram channel to `sources.yaml` when you want it as a delivery target. These are **opposite directions**:
+- **Sources** = where information is collected FROM
+- **Delivery targets** = where digest is sent TO
+
+### Adding New Delivery Targets (Telegram Channels)
+
+To add a new Telegram channel as a recipient of the digest:
+
+1. **Edit `/home/maksim/.hermes/cron/jobs.json`**:
+   ```python
+   # Find job with "Military Digest" in name
+   # Update 'deliver' field to include new channel
+   ```
+
+2. **Format for Telegram channels**:
+   - Use `telegram:t.me/username` format (with leading `t.me/`)
+   - Multiple targets separated by commas: `telegram,telegram:t.me/channel1,telegram:t.me/channel2,email:user@example.com`
+   - Bot must be admin in target channel
+
+3. **Example update**:
+   ```json
+   {
+      "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru"
+   }
+   ```
+
+4. **Apply to all relevant jobs**:
+   - `Military Digest 05:30` (daily morning)
+   - `Military Digest 18:30` (daily evening)  
+   - `Military Digest Weekly 7:00` (weekly Monday)
+   - `Military Digest OnDemand` (manual requests)
+
+### Delivery Target Verification
+
+After adding new targets, verify configuration:
+
+```bash
+# Check jobs.json for updated deliver field
+cat /home/maksim/.hermes/cron/jobs.json | python3 -c "
+import json,sys; d=json.load(sys.stdin); 
+for j in d['jobs']:
+    if 'Military Digest' in j.get('name','') and 'Dynamic Keywords' not in j.get('name',''):
+        print(f'{j[\"name\"]}: {j[\"deliver\"]}')"
+
+# Test delivery with dry-run (if available)
+python3 /home/maksim/.hermes/scripts/digest_telegram_send.py --dry-run --file digest/runtime/digest_draft_latest.json
+```
+
+### Source vs Target Distinction
+
+| Aspect | Sources (sources.yaml) | Targets (jobs.json deliver) |
+|--------|----------------------|---------------------------|
+| Direction | INBOUND (collect FROM) | OUTBOUND (send TO) |
+| Content type | News feeds, channels, RSS | Telegram usernames, email addresses |
+| Example format | `@channelname`, `https://rss.url` | `telegram:@username`, `email:user@example.com` |
+| Use case | Where to get news | Where to send digest |
+
+**Remember**: A channel can be BOTH a source AND a target (e.g., collect from @channel and also send digest TO @channel), but these are configured in **different files**.
+
+### Production Patterns
+
+- **Multiple targets**: Comma-separated list in `deliver` field
+- **Mixed platforms**: `telegram,email:user@example.com` works
+- **Bot permissions**: Bot must be admin to post to target channels
+- **Format consistency**: Use `telegram:t.me/username` for public channels, `telegram:@username` for private
+
+## Manual Trigger Policy
+
+Digest artifacts are subject to a 14-day retention policy. After cleanup operations:
+
+- `~/.hermes/cron/output/` — old cron outputs removed
+- `~/.hermes/digest/runtime/digest_runs/` — old run logs trimmed/deleted
+- `~/.hermes/digest/runtime/pipeline/` — intermediate data cleaned
+- Cleanup report saved to `digest/runtime/cleanup_report.json`
+
+**Cleanup execution**: Use skill `digest-retention-cleanup` for automated retention enforcement. Scheduled runs occur at 06:30 and 18:30 UTC daily.
+
+## Production Pitfalls and Debugging
+
+### Evidence Table Degradation (Zero Events Despite Collection)
+
+**Symptom**: `collect_sources` completes successfully but `evidence_table_latest.json` shows `events_total: 0`.
+
+**Root Causes**:
+1. **Semantic duplicate cache blocking** — Previous runs populate `event_cache.json` with semantic keys. If new items share the same semantic key (common for Telegram posts with short/non-formatted titles), they're filtered as duplicates even if genuinely new content.
+2. **Relevance score filtering** — Items with `relevance_score < 1` are dropped before clustering. RSS feeds pass, but Telegram posts often fail due to non-standard title formatting.
+
+**Diagnosis**:
+```bash
+# Check evidence table stats
+cat /home/maksim/.hermes/digest/runtime/evidence_table_latest.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(f\"events_total={d['events_total']}, duplicates={d['duplicates_detected']}, semantic_duplicates={d['semantic_duplicates_detected']}\")"
+
+# Check event cache timestamps (last_seen_at should be recent)
+grep '"last_seen_at"' /home/maksim/.hermes/digest/runtime/event_cache.json | tail -5
+
+# Check raw collection output for Telegram fetch errors
+tail -100 /tmp/digest_run.log | grep -i "mtproto\|telegram"
+```
+
+**Fixes**:
+1. **Clear semantic cache before re-run** (for debugging only):
+   ```bash
+   rm /home/maksim/.hermes/digest/runtime/event_cache.json
+   python3 /home/maksim/.hermes/digest/scripts/run_digest_pipeline.py --mode daily
+   ```
+
+2. **Permanent fix for Telegram relevance scoring**:
+   The `relevance_score()` function in `collect_sources.py` must ensure Telegram items (links containing `t.me/`) get minimum score=1:
+   ```python
+   if "t.me/" in link:
+       score = max(score, 1)  # Ensure at least score=1 for Telegram items
+   ```
+
+3. **Telegram fetch failures**: Errors like `search_public_chats` indicate MTProto client issues with private channels. For public channels, use direct RSS or browser tools instead.
+
+**Prevention**:
+- Never clear cache in production scheduled runs (breaks deduplication across days)
+- Only clear for debugging degraded output
+- Monitor `semantic_duplicates_detected` metric — spike indicates potential cache collision
+
+### Telegram Channel Fetch Issues
+
+**Symptom**: `mtproto_fetch_failed` and `mtproto_resolve_failed` errors in logs.
+
+**Common Causes**:
+- Private channels requiring authentication (not supported by current collector)
+- Channel username changes or deletion
+- MTProto client session invalidation
+
+**Workarounds**:
+1. Use RSS feeds for public channel content where available
+2. Add channel to `newsnow_reader` sources if NewsNow indexes it
+3. For critical channels, implement periodic session refresh via `telegram_mtproto_client.py`
+
+### MTProto Client Asyncio Errors (Session 2026-05-06)
+
+**Symptom**: 
+```
+mtproto_fetch_failed handle=@channel err=An asyncio.Future, a coroutine or an awaitable is required
+RuntimeWarning: coroutine 'TelegramMTProtoClient._fetch_posts' was never awaited
+mtproto_resolve_failed q=ChannelName err='Client' object has no attribute 'search_public_chats'
+```
+
+**Root Cause**: 
+- `telegram_mtproto_client.py` uses legacy async pattern with blocking calls
+- Pyrogram client initialization fails when asyncio event loop is not properly managed
+- All 13 monitored Telegram channels return empty results silently
+
+**Diagnosis**:
+```bash
+# Check for asyncio errors in digest logs
+tail -200 /tmp/digest_run.log | grep -E "mtproto_fetch_failed|asyncio|coroutine"
+
+# Verify session file exists and is valid
+test -f /home/maksim/.hermes/digest/runtime/tg_sessions/digest_user.session && echo "Session exists" || echo "No session found"
+
+# Test Pyrogram client directly
+python3 -c "from telegram_mtproto_client import TelegramMTProtoClient; c = TelegramMTProtoClient(); print('Client initialized')" 2>&1 | head -20
+```
+
+**Fixes**:
+1. **Immediate workaround** — disable Telegram channels, rely on RSS:
+   ```bash
+   # Temporarily remove broken channels from config
+   sed -i '/@rybar/d;/@vpoanalytics/d;/@trtnarusskom/d' /home/maksim/.hermes/digest/sources.yaml
+   python3 /home/maksim/.hermes/scripts/digest_collect_sources.py
+   ```
+
+2. **Permanent fix** — update `telegram_mtproto_client.py` to use proper async/await:
+   ```python
+   # Old (broken):
+   def _fetch_posts(self, channel):
+       return []  # Never awaited
+   
+   # New (fixed):
+   async def _fetch_posts(self, channel):
+       async with self.client:
+           result = await self.client.search_messages(channel)
+           return result
+   ```
+
+3. **Session refresh** — if session corrupted:
+   ```bash
+   rm /home/maksim/.hermes/digest/runtime/tg_sessions/*.session
+   python3 /home/maksim/.hermes/scripts/telegram_mtproto_client.py --refresh-session
+   ```
+
+**Prevention**:
+- Monitor `mtproto_fetch_failed` count in logs — spike indicates session degradation
+- Run periodic health check: `python3 /home/maksim/.hermes/scripts/digest_telegram_health_check.py`
+- Consider migrating to browser-based Telegram fetch for critical channels (see Browser-First Rule)
+
+**Impact Assessment**:
+- When all Telegram sources fail, RSS feeds may still provide 30-50% coverage
+- Degraded mode digest still publishes with explicit note: "Telegram источники недоступны"
+- Do NOT block publication on partial source failure — continue with available data
+
+### LLM Assessment Corruption (Session 2026-05-10)
+
+**Symptom**: `news_assessments_latest.json` contains raw RSS/Telegram strings in `thesis` field instead of cleaned text:
+```json
+{
+  "thesis": "\"Putin – war criminal\" banner displayed on Narva Castle... [raw RSS markup]",
+  "significance_1_10": 6,
+  ...
+}
+```
+
+**Root Cause**: Multi-agent pipeline's LLM assessment stage fails to properly extract/clean text from sources. The `thesis` field contains raw RSS feed titles, Telegram widget scripts, or aggregator navigation strings instead of processed content.
+
+**Diagnosis**:
+```bash
+# Check for raw markup in assessments
+grep -E "Skip links|View @|data-telegram-post" /home/maksim/.hermes/digest/runtime/news_assessments_latest.json || echo "Clean assessments"
+
+# Compare evidence table (clean) vs assessments (corrupted)
+echo "=== Evidence (clean) ===" && cat /home/maksim/.hermes/digest/runtime/evidence_table_latest.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['events'][0]['title'][:100])" 2>/dev/null || echo "No evidence"
+echo "=== Assessments (check thesis) ===" && cat /home/maksim/.hermes/digest/runtime/news_assessments_latest.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(d['news_assessments'][0]['thesis'][:100])" 2>/dev/null || echo "No assessments"
+```
+
+**Fallback Strategy**:
+1. **Primary source of truth**: `evidence_table_latest.json` — contains clean event titles from collection stage
+2. **When assessments corrupted**: Extract event data directly from evidence table, bypass LLM-processed assessments
+3. **Manual extraction pattern**:
+   ```python
+   # Use evidence table instead of corrupted assessments
+   with open('/home/maksim/.hermes/digest/runtime/evidence_table_latest.json') as f:
+       evidence = json.load(f)
+   
+   for event in evidence.get('events', []):
+       title = event.get('title', '')
+       # Clean up title if needed (remove RSS/Telegram artifacts)
+       clean_title = re.sub(r'\[SILENT\]|Skip links|View @|data-telegram-post', '', title)
+   ```
+
+**Prevention**:
+- Monitor `news_assessments_latest.json` for raw markup patterns during pipeline execution
+- If corruption detected, fall back to evidence table immediately — do not wait for pipeline completion
+- Consider adding validation step in `assemble_digest.py` to detect and skip corrupted assessments
+
+**Key Principle**: Evidence table > LLM assessments. When assessments are corrupted, bypass them entirely.
+
+**Session 2026-05-11 Application**: Successfully applied evidence table fallback during timeout recovery when script timed out after 600 seconds. Used `evidence_table_latest.json` as primary source for degraded-mode publication with explicit limitation notes in `[EDITORIAL_NOTES]` block.
+
+**See also:** [`references/dynamic-keywords-failure.md`](references/dynamic-keywords-failure.md) for detailed reproduction and recovery steps.
+
+### Timeout and Partial Data Recovery (Session 2026-05-09)
+
+**Symptom**: `digest_collect_sources_1830.py` or wrapper script times out with exit code 124 after ~600 seconds.
+
+**Root Cause**: 
+- Long-running collection stages (web fetch, Telegram channels, NewsNow) exceed timeout budget
+- Script may fail partway through but still produce partial artifacts in `digest/runtime/`
+
+**Recovery Pattern**:
+1. **Do NOT block publication** — use existing runtime artifacts even if collection incomplete
+2. **Canonical entry point**: Always run via `digest_collect_sources.py` (wrapper) with proper env vars:
+   ```bash
+   HERMES_DIGEST_MODE=daily DIGEST_PIPELINE_BACKEND=hermes_delegate HERMES_DIGEST_ENABLE_EMBEDDING=1 VPN_ON=true timeout 600 python3 /home/maksim/.hermes/scripts/digest_collect_sources.py
+   ```
+3. **Fallback to artifacts**: If script times out, check:
+   - `digest/runtime/evidence_table_latest.json` — may have partial events
+   - `digest/runtime/news_assessments_latest.json` — contains LLM-processed assessments
+   - `digest/runtime/source_availability_report` — indicates which sources worked
+
+4. **Form degraded digest**: 
+   - Use available evidence from artifacts (even if 30-50% coverage)
+   - Include explicit `[EDITORIAL_NOTES]` block noting limitations
+   - Do NOT claim "all sources verified" or "complete coverage"
+
+**Key Principle**: Timeout ≠ No Data. Runtime artifacts survive process termination and can be used for degraded-mode publication.
+
+**Session 2026-05-11 Application**: Successfully recovered from timeout using evidence table as primary source when `news_assessments_latest.json` potentially corrupted. Published degraded digest with explicit limitation notes. Demonstrated pattern: runtime artifacts > fresh collection when script fails.
+
+**Root Cause**: 
+- Long-running collection stages (web fetch, Telegram channels, NewsNow) exceed timeout budget
+- Script may fail partway through but still produce partial artifacts in `digest/runtime/`
+
+**Recovery Pattern**:
+1. **Do NOT block publication** — use existing runtime artifacts even if collection incomplete
+2. **Canonical entry point**: Always run via `digest_collect_sources.py` (wrapper) with proper env vars:
+   ```bash
+   HERMES_DIGEST_MODE=daily DIGEST_PIPELINE_BACKEND=hermes_delegate HERMES_DIGEST_ENABLE_EMBEDDING=1 VPN_ON=true timeout 600 python3 /home/maksim/.hermes/scripts/digest_collect_sources.py
+   ```
+3. **Fallback to artifacts**: If script times out, check:
+   - `digest/runtime/evidence_table_latest.json` — may have partial events
+   - `digest/runtime/news_assessments_latest.json` — contains LLM-processed assessments
+   - `digest/runtime/source_availability_report` — indicates which sources worked
+
+4. **Form degraded digest**: 
+   - Use available evidence from artifacts (even if 30-50% coverage)
+   - Include explicit `[EDITORIAL_NOTES]` block noting limitations
+   - Do NOT claim "all sources verified" or "complete coverage"
+
+**Key Principle**: Timeout ≠ No Data. Runtime artifacts survive process termination and can be used for degraded-mode publication.
+
+**Session 2026-05-11 Application**: Successfully recovered from timeout using evidence table as primary source when `news_assessments_latest.json` potentially corrupted. Published degraded digest with explicit limitation notes. Demonstrated pattern: runtime artifacts > fresh collection when script fails.
+
+### Weekly Script Timeout Workaround (Session 2026-05-11)
+
+**Symptom**: `digest_collect_sources_weekly.py` times out after 600 seconds with exit code 124.
+
+**Root Cause**: Weekly collection runs more intensive queries across 168-hour window, exceeding timeout budget for some sources (NewsNow, web fetches).
+
+**Workaround Pattern**:
+```bash
+# Instead of running weekly script directly:
+# python3 /home/maksim/.hermes/scripts/digest_collect_sources_weekly.py
+
+# Run daily script with weekly mode:
+export HERMES_DIGEST_MODE=weekly && timeout 600 python3 /home/maksim/.hermes/scripts/digest_collect_sources.py
+```
+
+**Advantages**:
+- Uses same canonical wrapper script (`digest_collect_sources.py`)
+- Proper env vars set by default (`DIGEST_PIPELINE_BACKEND=hermes_delegate`, `HERMES_DIGEST_ENABLE_EMBEDDING=1`)
+- Better error handling and artifact management
+- Same timeout recovery patterns apply
+
+**Key Principle**: Weekly mode is a configuration parameter, not a separate script. The daily wrapper supports both modes.
+
+**Session 2026-05-11 Application**: Successfully applied workaround to recover from weekly script timeout. Used evidence table as primary source for degraded-mode publication.
+
+### Email Delivery Failures
+
+**Symptom**: `status: retry` with `Connection unexpectedly closed: timed out` in email drain stage.
+
+**Diagnosis**:
+```bash
+# Check recent email attempts
+python3 /home/maksim/.hermes/digest/scripts/email_outbox.py drain 2>&1 | grep -i "error\|retry"
+```
+
+**Mitigation**:
+- Email is non-blocking; digest still published to Telegram
+- Retry logic handles transient failures with exponential backoff
+- If persistent, check SMTP server status and credentials in `~/.hermes/google_token.json`
+
+### Multi-Agent Pipeline Failures
+
+**Symptom**: `strict mode requires backend=hermes_delegate` error.
+
+**Cause**: Manual run without proper backend configuration.
+
+**Fix**: Ensure `DIGEST_PIPELINE_BACKEND=hermes_delegate` is set, or use the canonical script:
+```bash
+python3 /home/maksim/.hermes/scripts/digest_collect_sources.py
+```
+
+### Browser Fallback Activation
+
+When plain fetch fails on anti-bot pages, browser tools activate automatically if:
+- HTTP 403/429 received
+- Challenge/WAF markers detected
+- Empty/partially rendered JS-heavy page returned
+
+**Manual trigger** (if auto-detection fails):
+```bash
+HERMES_BROWSER_FALLBACK_CMD="python3 /home/maksim/.hermes/scripts/hermes_browser_fallback.py"
+```
 
 ## Manual Trigger Policy
 

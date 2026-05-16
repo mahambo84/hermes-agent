@@ -67,23 +67,18 @@ curl -s http://localhost:8000/openapi.json | head -c 200
 |---|---|---|
 | LLM (deriver, dialectic, summary, dream) | `vllm` (LMStudio shim) | `qwen/qwen3.5-9b` |
 | Backup LLM | `openai_compatible` (OpenRouter) | `z-ai/glm-4.6:free` |
-| Embeddings (через Hermes shim) | `openai_compatible` (`http://host.docker.internal:8092/v1`) | `qwen3-embedding-4b` (LMStudio MRL trim 2560→1536) |
+| Embeddings (через Hermes shim) | `openai_compatible` (`http://host.docker.internal:8092/v1`) | `text-embedding-mxbai-embed-large-v1` (LMStudio native 1024) |
 | Embeddings fallback (внутри shim) | OpenRouter | `openai/text-embedding-3-small` (native 1536) |
 
-**Важно:** `pgvector` в Honcho хардкоден на 1536 dim. Hermes
-embedding-proxy решает это: LMStudio выдаёт 2560 dim (Qwen3-Emb-4B
-с MRL), shim обрезает первые 1536 и L2-нормализует. Если LMStudio
-недоступен — fallback на OpenRouter 1536 без обрезки.
+**Важно:** после миграции `pgvector` в Honcho работает в 1024 dim.
+Hermes embedding-proxy выдаёт 1024-dim вектора (для OpenRouter делает
+trim 1536→1024), затем L2-нормализует.
 
 ### 4.1. Установка модели в LMStudio
 
-* HuggingFace: <https://huggingface.co/bartowski/Qwen_Qwen3-Embedding-4B-GGUF>
-* В LMStudio: вкладка Discover → поиск `Qwen3 Embedding 4B GGUF` →
-  репозиторий `bartowski/Qwen_Qwen3-Embedding-4B-GGUF` →
-  файл `Qwen_Qwen3-Embedding-4B-Q5_K_M.gguf` (~3 GB).
-* Загрузить вторым слотом в Local Server (Multi-model load) рядом с
-  `qwen/qwen3.5-9b`.
-* Имя слота должно быть `qwen3-embedding-4b` (или меняем переменную
+* В LMStudio: вкладка Discover → поиск `mxbai embed large` →
+  загрузить embedding-модель и добавить в Local Server.
+* Имя слота должно быть `text-embedding-mxbai-embed-large-v1` (или меняем переменную
   `LMSTUDIO_EMBEDDING_MODEL` в `~/.hermes/.env`).
 
 ### 4.2. Hermes embedding-proxy
@@ -146,9 +141,9 @@ Hermes plugin автоматически вызывает `on_session_end` дл�
 | Симптом | Решение |
 |---|---|
 | `connect ECONNREFUSED 127.0.0.1:8000` | `docker compose up -d` в `~/honcho` |
-| `EMBEDDING.VECTOR_DIMENSIONS must remain 1536` | shim теперь сам приводит к 1536. Проверить `curl http://127.0.0.1:8092/healthz` и `LLM_EMBEDDING_BASE_URL=http://host.docker.internal:8092/v1` |
+| Несоответствие размерности embeddings | Проверить `curl http://127.0.0.1:8092/healthz` и что `target_dim=1024`, а также `LLM_EMBEDDING_BASE_URL=http://host.docker.internal:8092/v1` |
 | Deriver очередь растёт | `docker compose logs honcho-deriver`; LLM-провайдер недоступен → проверить LMStudio и shim |
-| `embedding_proxy.log` показывает `fallback: true` чаще 5% | LMStudio off или Qwen3-Embedding-4B не загружен — поднять (см. 4.1) |
+| `embedding_proxy.log` показывает `fallback: true` чаще 5% | LMStudio off или mxbai не загружен — поднять (см. 4.1) |
 | `Unauthorized` | API-key в `~/.honcho/config.json` должен совпасть с `HONCHO_API_KEY` контейнера |
 | Из контейнера shim не достижим (`Connection refused`) | Bind shim на `0.0.0.0` (default), убедиться что `extra_hosts: ["host.docker.internal:host-gateway"]` есть в `docker-compose.yml` |
 
@@ -161,7 +156,7 @@ curl -s http://192.168.2.107:1234/v1/models | jq '.data[].id'
 # 2) Warmup (пробный запрос в LMStudio)
 curl -s http://192.168.2.107:1234/v1/embeddings \
   -H 'Content-Type: application/json' \
-  -d '{"model":"qwen3-embedding-4b","input":"warmup"}' | jq '.data[0].embedding | length'
+  -d '{"model":"text-embedding-mxbai-embed-large-v1","input":"warmup"}' | jq '.data[0].embedding | length'
 
 # 3) Перезапуск прокси и проверка runtime-готовности
 systemctl --user restart hermes-embedding-proxy.service
@@ -175,12 +170,12 @@ curl -s http://127.0.0.1:8092/healthz \
 for i in $(seq 1 10); do
   curl -s http://127.0.0.1:8092/v1/embeddings \
     -H 'Content-Type: application/json' \
-    -d "{\"model\":\"qwen3-embedding-4b\",\"input\":\"probe-$i\"}" \
+    -d "{\"model\":\"text-embedding-mxbai-embed-large-v1\",\"input\":\"probe-$i\"}" \
     | jq -r '._provider + " " + ((.data[0].embedding | length) | tostring)'
 done
 ```
 
-Ожидаем 10 строк `lmstudio 1536`.
+Ожидаем 10 строк `lmstudio 1024`.
 
 ## 9. Резервное копирование
 

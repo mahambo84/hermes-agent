@@ -17,24 +17,25 @@
 
 ## Плановые выпуски
 
-- `Military Digest 06:30` — автоматически в 06:30
+- `Military Digest 05:30` — автоматически в 05:30
 - `Military Digest 18:30` — автоматически в 18:30
+- `Military Digest Weekly 7.00` — автоматически в понедельник 07:00 (Hermes-cron; почта — тот же текст, что в Telegram, если в задаче указан `deliver` с `email`)
 
 ### Два контура доставки (куда «приходит» дайджест)
 
 1. **Планировщик Hermes** ([`cron/jobs.json`](/home/maksim/.hermes/cron/jobs.json)): поле `deliver` у задач (например `telegram,email:hramof@mail.ru`) — доставка через агента после прогона skill **military-digest**. Результаты сохраняются в `cron/output/<job_id>/`. Это основной канал «чат Hermes / Telegram + указанный email».
 
-2. **Системный cron** на машине пользователя: [`digest/scripts/run_digest_pipeline.sh`](/home/maksim/.hermes/digest/scripts/run_digest_pipeline.sh) (`daily` в 06:30 и 18:30 МСК, `weekly` в пн 07:00 МСК при `TZ=Europe/Moscow`). Отправляет **только email** через очередь `digest/runtime/email_outbox/` с **исходящим SMTP Gmail** (`channel_pref: gmail`). Получатель по умолчанию: **`hramof@mail.ru`** (если в `.env` не задан `EMAIL_PRIMARY_RECIPIENT`). Переменные: `GMAIL_EMAIL`, `GMAIL_APP_PASSWORD`, опционально `EMAIL_PRIMARY_RECIPIENT` (тот же mail.ru). Флаг `--recipients` в [`run_digest_pipeline.py`](/home/maksim/.hermes/digest/scripts/run_digest_pipeline.py) переопределяет список.
+2. **Системный cron** на машине пользователя: [`digest/scripts/run_digest_pipeline.sh`](/home/maksim/.hermes/digest/scripts/run_digest_pipeline.sh) (`daily` / `weekly`). По умолчанию те же слоты, что у Hermes (утро/вечер и пн 07:00 МСК при `TZ=Europe/Moscow`), но письмо — **другой конвейер** (`run_digest_pipeline.py` + outbox). На эталонном хосте **плановые** строки `daily` и `weekly` в `crontab` отключены (закомментированы), чтобы почта шла только из Hermes-cron вместе с Telegram (паритет текста). Ручной прогон скрипта по-прежнему возможен. Переменные SMTP: `GMAIL_EMAIL`, `GMAIL_APP_PASSWORD`, опционально `EMAIL_PRIMARY_RECIPIENT`. Флаг `--recipients` в [`run_digest_pipeline.py`](/home/maksim/.hermes/digest/scripts/run_digest_pipeline.py) переопределяет список.
 
-Если «не пришло утром», проверьте оба контура: чат Hermes/Telegram, затем `email_outbox/pending/` и [`digest/SMTP_DELIVERY_RUNBOOK.md`](/home/maksim/.hermes/digest/SMTP_DELIVERY_RUNBOOK.md).
+Если «не пришло утром», проверьте Hermes/Telegram и доставку из [`cron/jobs.json`](/home/maksim/.hermes/cron/jobs.json); отдельно — `email_outbox/pending/` только если снова включите системный email-cron или ручную отправку outbox, см. [`digest/SMTP_DELIVERY_RUNBOOK.md`](/home/maksim/.hermes/digest/SMTP_DELIVERY_RUNBOOK.md).
 
 ### Эталонный пользовательский crontab (источник правды)
 
 Фактическая конфигурация — вывод `crontab -l` на хосте Hermes. Ожидаемые строки (дубликаты не добавлять):
 
-- `30 6 * * *` и `30 18 * * *` → `run_digest_pipeline.sh daily`
-- `0 7 * * 1` → `run_digest_pipeline.sh weekly`
-- `*/10 * * * *` → `digest/scripts/email_outbox.py drain` (ретраи SMTP)
+- (опционально, отключено для паритета с Hermes) `30 5 * * *` и `30 18 * * *` → `run_digest_pipeline.sh daily`
+- (опционально, отключено для паритета с Hermes) `0 7 * * 1` → `run_digest_pipeline.sh weekly`
+- `*/10 * * * *` → `digest/scripts/email_outbox.py drain` (ретраи SMTP для писем, поставленных в outbox вручную или сторонними задачами)
 
 Резервные копии вида `digest/runtime/crontab_backup_*.txt` могут устареть; ориентир — живой `crontab -l`.
 
@@ -61,7 +62,10 @@ python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py --re
 | `DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC` | Таймаут секунд на один subprocess-профиль (по умолчанию 1200). |
 | `RSS_FEED_RETRY_COUNT` | В [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py): число **дополнительных** попыток RSS при 502/503/504 (по умолчанию 2). |
 | `DIGEST_DELEGATION_PARENT_TOOLSETS` | Список через запятую toolsets родителя делегирования (по умолчанию `delegation,web,file,browser,skills`). |
-| `DIGEST_MULTI_AGENT_TIMEOUT_SEC` | Таймаут секунд на шаг `multi_agent` в [`run_digest_pipeline.py`](/home/maksim/.hermes/digest/scripts/run_digest_pipeline.py); иначе берётся из внутренней таблицы (daily 1800 / weekly 3600). Для delegate на GPU имеет смысл 3600+. |
+| `DIGEST_COLLECT_TIMEOUT_SEC` | Желаемый потолок (сек) на subprocess `collect_sources`; фактическое значение **не ниже** max(таблица, автооценка по `HERMES_DIGEST_STAGE_BUDGET_*` и `HERMES_LLM_SELECTION_MAX_STAGE_SEC`). Ниже оценки — только с `DIGEST_COLLECT_TIMEOUT_ALLOW_BELOW_ESTIMATE=1`. |
+| `DIGEST_COLLECT_TIMEOUT_ALLOW_BELOW_ESTIMATE` | `1`/`true` — разрешить `DIGEST_COLLECT_TIMEOUT_SEC` короче автооценки (отладка; риск обрыва по timeout). |
+| `DIGEST_MULTI_AGENT_TIMEOUT_SEC` | Желаемый потолок (сек) на шаг `multi_agent`; фактически **не ниже** max(таблица, оценка по `events` в evidence и `DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC`). Короче оценки — только с `DIGEST_MULTI_AGENT_TIMEOUT_ALLOW_BELOW_ESTIMATE=1`. Таблица по умолчанию: daily 1800 / weekly 3600. |
+| `DIGEST_MULTI_AGENT_TIMEOUT_ALLOW_BELOW_ESTIMATE` | `1`/`true` — разрешить `DIGEST_MULTI_AGENT_TIMEOUT_SEC` короче автооценки. |
 | `DIGEST_TELEGRAM_BOT_TOKEN`, `DIGEST_TELEGRAM_CHAT_ID` | Для опциональной ручной отправки текста: [`digest/scripts/digest_telegram_send.py`](/home/maksim/.hermes/digest/scripts/digest_telegram_send.py). |
 | `delegation.max_concurrent_children` в `config.yaml` | Должно быть ≥ 3 для одного `delegate_task` с тремя leaf-задачами на событие. |
 
@@ -164,3 +168,122 @@ Browser/Chromium fallback:
 
 - Выходы cron и runtime-артефакты старше 14 дней удаляются.
 - Большие логи (`agent.log`, `errors.log`, `cron_output.log`) подрезаются до последних 4000 строк.
+
+## Новые источники: Африка (Того) — 2026-05-15
+
+### Резюме изменений
+
+Добавлено **11 новых источников** из Того и Африки для расширения географического покрытия дайджеста:
+- **7 RSS-каналов** (статический HTTP, `static_http`)
+- **4 веб-источника** (JS-рендер, `playwright_stealth`)
+
+### Обновлённые метаданные
+
+| Показатель | До | После | Изменение |
+|------------|-----|-------|-----------|
+| total_sources | 70 | 81 | +11 |
+| rss | 15 | 22 | +7 |
+| website | 9 | 13 | +4 |
+
+### Добавленные RSS-источники (7)
+
+#### Регион: Africa/West/Togo
+
+1. **lenouveaureporter_politique** — Le Nouveau Reporter (Politique)
+   - URL: https://lenouveaureporter.com/feed/
+   - Класс: C3 | Направление: media
+   - Notes: Политические новости Того
+
+2. **ecofinagency_main** — Ecofin Agency
+   - URL: /component/obrss/agency (https://www.ecofinagency.com)
+   - Класс: C3 | Направление: media
+   - Notes: Финансово-экономические новости Того
+
+3. **icilome_main** — Icilome
+   - URL: https://icilome.com/feed/
+   - Класс: C3 | Направление: media
+   - Notes: Информационный портал Того
+
+#### Регион: Global/Africa
+
+4. **africacdc_main** — Africa CDC
+   - URL: https://africacdc.org/feed/
+   - Класс: C2 | Направление: official
+   - early_signal: true
+   - Notes: Африканский центр по контролю заболеваний
+
+5. **impulsradioafrica_main** — Impuls Radio Africa
+   - URL: https://impulsradioafrica.online/feed/
+   - Класс: C3 | Направление: media
+   - Notes: Пан-африканская радио-медиа платформа
+
+6. **imnews_main** — ImNews
+   - URL: https://imnews.impulsradioafrica.online/feed/
+   - Класс: C3 | Направление: media
+   - Notes: Новостной сервис Impuls Radio Africa
+
+7. **republiquetogolaise_official** — République Togolaise (Official)
+   - URL: /com-obrss/feed/3-feed-rtg-cedeao/feed (https://www.republiquetogolaise.tg)
+   - Класс: C1 | Направление: official
+   - early_signal: true
+   - Notes: Официальный государственный портал Того
+
+### Добавленные веб-источники (4)
+
+#### Регион: Africa/West/Togo
+
+1. **togobreakingnews_main** — Togo Breaking News
+   - URL: https://togobreakingnews.info/
+   - Класс: C3 | Направление: media
+   - fetch_profile: playwright_stealth
+   - Notes: Новостной портал Того (требует browser-fallback)
+
+2. **republiquetogo_main** — République Togolaise
+   - URL: https://www.republicoftogo.com/
+   - Класс: C3 | Направление: media
+   - fetch_profile: playwright_stealth
+   - Notes: Информационный портал Того (требует browser-fallback)
+
+3. **togofirst_main** — Togo First
+   - URL: https://www.togofirst.com/en
+   - Класс: C3 | Направление: media
+   - fetch_profile: playwright_stealth
+   - Notes: Новостной портал Того (требует browser-fallback)
+
+#### Регион: Global
+
+4. **newsnow_us** — NewsNow US
+   - URL: https://www.newsnow.com/us/
+   - Класс: C3 | Направление: aggregator
+   - fetch_profile: playwright_stealth
+   - Notes: Агрегатор новостей (требует ручного выбора под-источников)
+
+### Технические детали
+
+- **collection_mode**: rss для RSS-каналов, http для веб-источников
+- **fallback_mode**: browser_first для всех новых источников
+- **fetch_profile**: 
+  - `static_http` для RSS-каналов (минимальная нагрузка)
+  - `playwright_stealth` для веб-источников (JS-рендер)
+
+- **access_profile**: open (все источники публичные)
+- **early_signal**: true только для официальных источников (Africa CDC, République Togolaise)
+
+### Конфигурация
+
+- Файл: `/home/maksim/.hermes/digest/sources.yaml`
+- Скрипт автоматизации: `/home/maksim/.hermes/digest/scripts/add_african_sources.py`
+- Отчёт о добавлении: `/home/maksim/.hermes/digest/source_addition_report_20260515.md`
+
+### Проверка доступности
+
+Все веб-источники проверены через браузер:
+- ✅ https://togobreakingnews.info/ — доступен, содержит свежие новости (9-13 мая 2026)
+- ✅ https://www.republicoftogo.com/ — доступен, содержит свежие новости (13-14 мая 2026)
+
+### Следующие шаги
+
+1. Мониторинг сбора данных от новых источников в следующих запусках дайджеста
+2. Проверка работы browser-fallback для веб-источников с JS-рендером
+3. Анализ раннего сигнала (early_signal) от Africa CDC и République Togolaise
+4. Документирование проблем при сборе данных и их решение

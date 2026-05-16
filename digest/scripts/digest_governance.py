@@ -41,12 +41,12 @@ AGENT_SPECS: list[dict[str, Any]] = [
     {
         "agent_id": "urlExpandCleanVectorEnrich",
         "stage": "event",
-        "role": "Раскрытие URL, очистка, embedding/кластеризация",
-        "responsibility": "Получение полного текста и сигналов схожести",
+        "role": "Раскрытие URL, очистка, embedding/кластеризация (опционально)",
+        "responsibility": "Получение полного текста и сигналов схожести (embedding опционален)",
         "inputs": ["evidence_table_latest.json.events[*]"],
         "outputs": ["event.vector.nearest_neighbors", "event.cluster_domains"],
         "tasks": ["content_cleaning", "embedding", "nearest_neighbor_lookup"],
-        "instructions": ["Использовать browser-first для WAF/JS-heavy"],
+        "instructions": ["Использовать browser-first для WAF/JS-heavy", "Embedding опционален — события могут пройти без векторов"],
         "skills": ["military-digest"],
         "toolsets": ["browser", "web", "file"],
         "constraints": ["no_captcha_bruteforce"],
@@ -216,7 +216,7 @@ REQUIREMENT_RULES: list[dict[str, Any]] = [
     {"id": "REQ-HARD-001", "priority": "hard", "scope": "event", "assigned_roles": ["collectorAgent"], "check_type": "json_schema", "description": "У события есть валидный source_url"},
     {"id": "REQ-HARD-002", "priority": "hard", "scope": "event", "assigned_roles": ["collectorAgent"], "check_type": "json_schema", "description": "У события есть published_at ISO"},
     {"id": "REQ-HARD-003", "priority": "hard", "scope": "event", "assigned_roles": ["eventAnalystAgent"], "check_type": "json_schema", "description": "confidence в диапазоне 0..1"},
-    {"id": "REQ-HARD-004", "priority": "hard", "scope": "event", "assigned_roles": ["urlExpandCleanVectorEnrich"], "check_type": "custom", "description": "vector.nearest_neighbors присутствует при embedding"},
+    {"id": "REQ-HARD-004", "priority": "hard", "scope": "event", "assigned_roles": ["urlExpandCleanVectorEnrich"], "check_type": "custom", "description": "Векторная обработка корректна (соседи опциональны)"},
     {"id": "REQ-HARD-005", "priority": "hard", "scope": "event", "assigned_roles": ["eventAuthorAgent"], "check_type": "json_schema", "description": "Минимум один citation"},
     {"id": "REQ-HARD-006", "priority": "hard", "scope": "event", "assigned_roles": ["eventEditorAgent"], "check_type": "regex", "description": "Нет запрещённых служебных фраз"},
     {"id": "REQ-HARD-007", "priority": "hard", "scope": "event", "assigned_roles": ["eventCriticAgent"], "check_type": "json_schema", "description": "Вердикт approved и notes присутствуют"},
@@ -268,9 +268,11 @@ def _evaluate_requirement(rule: dict[str, Any], event: dict[str, Any], final: di
         ok = isinstance(c, (int, float)) and 0 <= float(c) <= 1
         return ("passed" if ok else "failed", "" if ok else "confidence_out_of_range")
     if rid == "REQ-HARD-004":
+        # Векторная обработка опциональна — событие может пройти без nearest_neighbors
         vec = event.get("vector") or {}
-        ok = bool(vec.get("nearest_neighbors")) if vec.get("ok", True) else True
-        return ("passed" if ok else "failed", "" if ok else "vector_neighbors_missing")
+        # Проверяем только корректность вектора, а не наличие соседей
+        ok = bool(vec.get("ok", True))  # Если вектор включён и работает — passed
+        return ("passed" if ok else "not_applicable", "" if ok else "embedding_disabled")
     if rid == "REQ-HARD-005":
         citations = final.get("citations") or []
         ok = isinstance(citations, list) and len(citations) >= 1

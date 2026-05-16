@@ -35,17 +35,24 @@ export DIGEST_EDITORIAL_CHAIN_MULTI_LLM="${DIGEST_EDITORIAL_CHAIN_MULTI_LLM:-1}"
 export DIGEST_DELEGATE_PROFILE_HOMES="${DIGEST_DELEGATE_PROFILE_HOMES:-1}"
 
 # * Пошаговый безопасный свитч на единый embedding-контур:
-# *  - default: qwen3-embedding-4b через local embedding-proxy (:8092)
-# *  - rollback: HERMES_DIGEST_EMBEDDING_LEGACY=1 (вернёт старую модель/endpoint)
+# *  - default: text-embedding-mxbai-embed-large-v1 через local embedding-proxy (:8092)
+# *  - rollback: HERMES_DIGEST_EMBEDDING_LEGACY=1 (вернёт qwen3-embedding-4b/endpoint)
 if [[ "${HERMES_DIGEST_EMBEDDING_LEGACY:-0}" == "1" ]]; then
-    export HERMES_EMBEDDING_MODEL="${HERMES_EMBEDDING_MODEL:-text-embedding-mxbai-embed-large-v1}"
-    export HERMES_EMBEDDING_BASE_URL="${HERMES_EMBEDDING_BASE_URL:-http://192.168.2.107:1234/v1}"
-else
     export HERMES_EMBEDDING_MODEL="${HERMES_EMBEDDING_MODEL:-qwen3-embedding-4b}"
+    export HERMES_EMBEDDING_BASE_URL="${HERMES_EMBEDDING_BASE_URL:-http://127.0.0.1:8092/v1}"
+else
+    export HERMES_EMBEDDING_MODEL="${HERMES_EMBEDDING_MODEL:-text-embedding-mxbai-embed-large-v1}"
     export HERMES_EMBEDDING_BASE_URL="${HERMES_EMBEDDING_BASE_URL:-http://127.0.0.1:8092/v1}"
 fi
 export HERMES_EMBEDDING_TIMEOUT_SEC="${HERMES_EMBEDDING_TIMEOUT_SEC:-20}"
 export HERMES_EMBEDDING_RETRIES="${HERMES_EMBEDDING_RETRIES:-2}"
+
+# * Таймаут subprocess collect_sources: по умолчанию считает run_digest_pipeline.py из
+# * HERMES_DIGEST_STAGE_BUDGET_* и HERMES_LLM_SELECTION_MAX_STAGE_SEC. Явный потолок:
+# *   export DIGEST_COLLECT_TIMEOUT_SEC=7200
+# * Таймаут multi_agent: считается по evidence (число событий) и DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC;
+# *   export DIGEST_MULTI_AGENT_TIMEOUT_SEC=7200
+# * Чтобы разрешить значения ниже автооценки (отладка): DIGEST_*_TIMEOUT_ALLOW_BELOW_ESTIMATE=1
 
 # * Оркестратор evidence→assessments включён по умолчанию в run_digest_pipeline.py.
 # * DIGEST_ENABLE_MULTI_AGENT=0 → явно отключить (--no-multi-agent-pipeline).
