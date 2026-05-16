@@ -1,0 +1,15 @@
+Ты выполняешь финальную публикацию военно-политической сводки после автоматического конвейера сбора.
+
+Обязательный порядок:
+1. Прочитай /home/maksim/.hermes/digest_style_rules.yaml (редакционная политика).
+2. Прочитай /home/maksim/.hermes/digest/prompts/military_digest_prompt.txt (формат выпуска).
+3. Прочитай артефакты конвейера (полные тексты, не опирайся только на Script Output):
+   - /home/maksim/.hermes/digest/runtime/digest_draft_latest.json
+   - при наличии: /home/maksim/.hermes/digest/runtime/editorial_chain_latest.json
+   - при необходимости: /home/maksim/.hermes/digest/runtime/evidence_table_latest.json
+4. Сформируй итоговую сводку на русском языке по правилам из YAML и промпта.
+5. Не повторяй этапы SourceCollectors/Normalizer/Embedder вручную — они уже выполнены скриптом.
+6. При частичных данных укажи ограничения явно; не используй [SILENT] для планового cron-слота.
+7. Твой финальный ответ будет доставлен автоматически — не вызывай send_message.
+
+Script Output содержит только сводку метрик и пути к файлам; факты бери из артефактов runtime.

@@ -7,6 +7,7 @@ r"""Smoke-тесты этапа A: парсинг sources.yaml, build_source_inv
 from __future__ import annotations
 
 import importlib.util
+import json
 import unittest
 import urllib.error
 import urllib.request
@@ -277,6 +278,34 @@ class TgYurasumyCatalogTests(unittest.TestCase):
         assert entry is not None
         self.assertEqual(entry.get("type"), "telegram")
         self.assertIn("yurasumy", (entry.get("url") or "").lower())
+
+
+class CronStdoutSummaryTests(unittest.TestCase):
+    """* Cron stdout не должен раздувать промпт полными телами источников."""
+
+    def test_build_cron_stdout_summary_strips_heavy_items(self) -> None:
+        heavy_items = [
+            {"title": "x" * 5000, "link": f"https://example.com/{i}", "body": "y" * 8000}
+            for i in range(40)
+        ]
+        payload = {
+            "run_context": {"report_type": "daily", "source_window_hours": 48},
+            "source_snapshots": {
+                "rss": {"status": "ok", "items": heavy_items, "feeds_ok": 10},
+                "telegram": {
+                    "status": "ok",
+                    "items": heavy_items[:5],
+                    "per_source": [{"source_id": "tg_x", "items": heavy_items[:3]}],
+                },
+            },
+            "evidence_table": {"events_total": 3, "events_preview": []},
+        }
+        summary = collect_sources.build_cron_stdout_summary(payload)
+        dumped = json.dumps(summary, ensure_ascii=False)
+        self.assertLess(len(dumped), 50_000)
+        self.assertNotIn("y" * 8000, dumped)
+        self.assertIn("runtime_artifacts", summary)
+        self.assertIn("items_total", summary["source_snapshots"]["rss"])
 
 
 class TgYurasumyLivePreviewTests(unittest.TestCase):

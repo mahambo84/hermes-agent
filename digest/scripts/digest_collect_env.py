@@ -23,7 +23,9 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
         "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "120",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "30",
         "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
-        "DIGEST_COLLECT_TIMEOUT_SEC": "3720",
+        "DIGEST_COLLECT_TIMEOUT_SEC": "5400",
+        "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "3600",
+        "DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC": "1500",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "8",
         "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
@@ -37,7 +39,9 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
         "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "90",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "30",
         "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
-        "DIGEST_COLLECT_TIMEOUT_SEC": "2520",
+        "DIGEST_COLLECT_TIMEOUT_SEC": "3600",
+        "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "3000",
+        "DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC": "1200",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "6",
         "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
@@ -51,7 +55,9 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
         "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "150",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "45",
         "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
-        "DIGEST_COLLECT_TIMEOUT_SEC": "4320",
+        "DIGEST_COLLECT_TIMEOUT_SEC": "5400",
+        "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "4200",
+        "DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC": "1500",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "8",
         "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
@@ -138,8 +144,12 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     for key, value in _PROFILE_BUDGETS.get(profile, _PROFILE_BUDGETS["daily_full"]).items():
         os.environ.setdefault(key, value)
     os.environ.setdefault("HERMES_DIGEST_ENABLE_EMBEDDING", "1")
+    os.environ.setdefault("HERMES_EMBEDDING_MODEL", "text-embedding-mxbai-embed-large-v1")
     os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
     os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
+    os.environ.setdefault("HERMES_DIGEST_INGEST_QUEUE", "1")
+    os.environ.setdefault("HERMES_DIGEST_INGEST_QUEUE_MODE", "audit")
+    os.environ.setdefault("HERMES_DIGEST_INGEST_BATCH", "64")
     return sources
 
 

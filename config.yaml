@@ -3,7 +3,9 @@ model:
   provider: lmstudio
   base_url: http://192.168.2.107:1234/v1
   api_mode: chat_completions
-  context_length: 128000
+  # * Сверяйте с n_ctx в LM Studio UI (рекомендуется 65536–131072 для qwen3.5-9b).
+  # * 262144 замедляет все мелкие вызовы конвейера; не включайте «на всякий случай».
+  context_length: 131072
 providers: {}
 fallback_providers: []
 credential_pool_strategies: {}
@@ -434,7 +436,8 @@ security:
 cron:
   wrap_response: true
   max_parallel_jobs: null
-  script_timeout_seconds: 3600
+  script_timeout_seconds: 5400
+  max_script_output_chars: 48000
 kanban:
   dispatch_in_gateway: true
   dispatch_interval_seconds: 60
@@ -539,6 +542,13 @@ fallback_model:
   provider: GigaChat
   model: GigaChat
 digest_pipeline:
+  lmstudio_recommended_n_ctx: 131072
+  lmstudio_max_n_ctx_if_needed: 262144
+  # * Фаза 1 (сейчас): audit — пишет ingest_queue.jsonl, не строит evidence из очереди.
+  # * Фаза 2 (план): worker — поэтапная обработка каждого сообщения до evidence_table.
+  ingest_queue_enabled: true
+  ingest_queue_mode: audit
+  ingest_queue_batch_size: 64
   style_rules_path: /home/maksim/.hermes/digest_style_rules.yaml
   contracts_path: /home/maksim/.hermes/digest/contracts.yaml
   sources_path: /home/maksim/.hermes/digest/sources.yaml

@@ -12,6 +12,12 @@ sys.path.insert(0, str(DIGEST_ROOT / "scripts"))
 from digest_collect_env import _PROFILE_BUDGETS, apply_collect_env  # noqa: E402
 
 
+def test_daily_full_quality_timeouts() -> None:
+    budgets = _PROFILE_BUDGETS["daily_full"]
+    assert int(budgets["DIGEST_COLLECT_TIMEOUT_SEC"]) >= 5400
+    assert int(budgets["DIGEST_MULTI_AGENT_TIMEOUT_SEC"]) >= 3600
+
+
 def test_topic_brief_full_profile_exists() -> None:
     assert "topic_brief_full" in _PROFILE_BUDGETS
     budgets = _PROFILE_BUDGETS["topic_brief_full"]

@@ -164,7 +164,14 @@ def main() -> int:
     }
     RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
     OUT_FILE.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
-    block = "\n## EDITORIAL_CHAIN_MULTI_LLM\n" + json.dumps(out, ensure_ascii=False, indent=2) + "\n"
+    stdout_payload = {
+        "status": "ok",
+        "stages": stages,
+        "final_text_chars": len(t3),
+        "final_text_preview": (t3[:2000] + ("…" if len(t3) > 2000 else "")),
+        "artifact_path": str(OUT_FILE),
+    }
+    block = "\n## EDITORIAL_CHAIN_MULTI_LLM\n" + json.dumps(stdout_payload, ensure_ascii=False, indent=2) + "\n"
     print(block, flush=True)
     return 0
 

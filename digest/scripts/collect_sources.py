@@ -2231,21 +2231,108 @@ def merge_rss_and_telegram_news_items(rss_items: list[dict], telegram_items: lis
     return merged[:RSS_TOTAL_ITEMS_LIMIT]
 
 
-def _compact_telegram_snapshot_for_json(snap: dict) -> dict:
-    """Убирает полные тексты постов из JSON-отчёта (данные уже в evidence/rss)."""
+def _compact_items_snapshot_for_json(snap: dict, *, preview_limit: int = 12) -> dict:
+    """Сжимает snapshot с массивом items для cron stdout (полные данные — в runtime/)."""
     out = {k: v for k, v in snap.items() if k != "items"}
     n_items = snap.get("items") or []
-    out["news_items_extracted"] = len(n_items)
+    out["items_total"] = len(n_items)
     out["items_preview"] = [
-        {"link": i.get("link"), "title": (i.get("title") or "")[:160]} for i in n_items[:16]
+        {
+            "link": i.get("link"),
+            "title": (i.get("title") or "")[:160],
+            "source_id": i.get("source_id"),
+        }
+        for i in n_items[:preview_limit]
     ]
     slim_rows = []
     for row in out.get("per_source", []) or []:
         r = {k: v for k, v in row.items() if k != "items"}
-        r["news_items"] = len(row.get("items") or [])
+        r["items_count"] = len(row.get("items") or [])
         slim_rows.append(r)
-    out["per_source"] = slim_rows
+    if slim_rows:
+        out["per_source"] = slim_rows
     return out
+
+
+def _compact_telegram_snapshot_for_json(snap: dict) -> dict:
+    """Убирает полные тексты постов из JSON-отчёта (данные уже в evidence/rss)."""
+    return _compact_items_snapshot_for_json(snap, preview_limit=16)
+
+
+def compact_source_snapshots_for_cron(snapshots: dict) -> dict:
+    """Компактное представление source_snapshots для cron Script Output."""
+    if not isinstance(snapshots, dict):
+        return snapshots
+    compactors = {
+        "rss": _compact_items_snapshot_for_json,
+        "websites": _compact_items_snapshot_for_json,
+        "newsnow": _compact_items_snapshot_for_json,
+        "newsnow_fallback": _compact_items_snapshot_for_json,
+        "browser_fallback": _compact_items_snapshot_for_json,
+        "social_browser": _compact_items_snapshot_for_json,
+        "telegram": _compact_telegram_snapshot_for_json,
+    }
+    out: dict = {}
+    for key, val in snapshots.items():
+        if isinstance(val, dict) and key in compactors:
+            out[key] = compactors[key](val)
+        elif isinstance(val, dict) and "items" in val:
+            out[key] = _compact_items_snapshot_for_json(val)
+        else:
+            out[key] = val
+    return out
+
+
+def build_cron_stdout_summary(payload: dict) -> dict:
+    """Сводка для cron: метрики и пути к артефактам без тяжёлых тел источников."""
+    keep_keys = (
+        "ingest_queue",
+        "run_context",
+        "stage_budgets_seconds",
+        "max_concurrency",
+        "early_cutoff_policy",
+        "pipeline_contracts_file",
+        "style_rules_file",
+        "ontology_file",
+        "sources_file",
+        "source_catalog_size",
+        "version_meta",
+        "ontology_snapshot",
+        "evidence_table",
+        "news_assessments",
+        "vector_metrics",
+        "gpu_degradation_metrics",
+        "source_coverage",
+        "anti_hallucination_guard",
+        "output_quality_linter",
+        "quality_gates",
+        "instructions",
+    )
+    summary = {k: payload[k] for k in keep_keys if k in payload}
+    if "source_snapshots" in payload:
+        summary["source_snapshots"] = compact_source_snapshots_for_cron(payload["source_snapshots"])
+    summary["runtime_artifacts"] = {
+        "evidence_table": str(EVIDENCE_FILE),
+        "news_assessments": str(NEWS_ASSESSMENTS_FILE),
+        "source_inventory": str(SOURCE_INVENTORY_FILE),
+        "source_coverage": str(SOURCE_COVERAGE_FILE),
+        "digest_draft": str(RUNTIME_DIR / "digest_draft_latest.json"),
+        "editorial_chain": str(RUNTIME_DIR / "editorial_chain_latest.json"),
+        "military_digest_prompt": str(PROMPT_FILE),
+    }
+    iq = payload.get("ingest_queue") if isinstance(payload.get("ingest_queue"), dict) else {}
+    ingest_note = (
+        "Ingest queue is audit-only unless HERMES_DIGEST_INGEST_QUEUE_MODE=worker (not implemented). "
+        "Evidence comes from this run's collect → hybrid → llm_selection, not from ingest_queue drain."
+    )
+    if iq.get("phase") == "audit_only":
+        ingest_note = str(iq.get("note") or ingest_note)
+    summary["cron_stdout_note"] = (
+        "Full source bodies are stored under digest/runtime/. "
+        "Use read_file on runtime_artifacts paths when composing the digest. "
+        + ingest_note
+    )
+    return summary
 
 
 def _fetch_telegram_one(channel: dict, mtproto_client) -> dict:
@@ -4198,6 +4285,16 @@ def write_acceptance_report(
 def main() -> None:
     utc_now = datetime.now(timezone.utc).isoformat()
     run_start = perf_counter()
+    ingest_drain_metrics: dict = {}
+    try:
+        from ingest_queue import drain_pending_batch, ingest_queue_enabled, queue_stats
+
+        if ingest_queue_enabled():
+            batch = int(os.getenv("HERMES_DIGEST_INGEST_BATCH", "64").strip() or "64")
+            ingest_drain_metrics = drain_pending_batch(max_items=max(1, batch))
+            ingest_drain_metrics["queue_stats_before"] = queue_stats()
+    except Exception as exc:  # noqa: BLE001
+        ingest_drain_metrics = {"enabled": False, "error": str(exc)}
     run_profile = resolve_run_profile()
     loaded = load_sources()
     ontology = load_ontology()
@@ -4243,6 +4340,16 @@ def main() -> None:
     rss_snapshot = collect_rss_snapshot(rss_feeds if isinstance(rss_feeds, list) else [], STAGE_BUDGETS_SEC["rss"])
     websites_snapshot = probe_websites(websites if isinstance(websites, list) else [], STAGE_BUDGETS_SEC["websites"])
     telegram_snapshot = collect_telegram_snapshot(tg_channels, STAGE_BUDGETS_SEC["telegram"])
+    try:
+        from ingest_queue import enqueue_snapshot, ingest_queue_enabled, queue_stats
+
+        if ingest_queue_enabled():
+            enqueue_snapshot("rss", rss_snapshot)
+            enqueue_snapshot("websites", websites_snapshot)
+            enqueue_snapshot("telegram", telegram_snapshot)
+            ingest_drain_metrics["queue_stats_after"] = queue_stats()
+    except Exception as exc:  # noqa: BLE001
+        ingest_drain_metrics.setdefault("enqueue_error", str(exc))
     social_snapshot = collect_social_browser_snapshot(
         social_urls if isinstance(social_urls, list) else [],
         STAGE_BUDGETS_SEC["social_browser"],
@@ -4347,6 +4454,7 @@ def main() -> None:
     source_coverage = build_source_coverage_report(source_inventory, source_snapshots, evidence_table, sources)
 
     payload = {
+        "ingest_queue": ingest_drain_metrics,
         "run_context": {
             "generated_at_utc": utc_now,
             "target_reports": ["06:30", "18:30"],
@@ -4425,7 +4533,8 @@ def main() -> None:
     }
     write_degradation_postmortem(payload)
     write_acceptance_report(source_snapshots, source_inventory, source_queue, gpu_metrics, source_coverage)
-    stdout_json = json.dumps(payload, ensure_ascii=False, indent=2)
+    cron_summary = build_cron_stdout_summary(payload)
+    stdout_json = json.dumps(cron_summary, ensure_ascii=False, indent=2)
     print(_sanitize_json_stdout(stdout_json))
 
 
