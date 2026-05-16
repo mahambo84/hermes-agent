@@ -59,6 +59,7 @@ backups/
 *.pyc
 .venv/
 venv/
+services/*/venv/
 
 # Digest runtime artifacts
 digest/output/

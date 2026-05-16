@@ -27,7 +27,7 @@
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.854707+03:00",
-      "next_run_at": "2026-05-16T05:30:00+03:00",
+      "next_run_at": "2026-05-17T05:30:00+03:00",
       "last_run_at": "2026-05-15T21:37:11.441928+03:00",
       "last_status": "ok",
       "last_error": null,
@@ -64,7 +64,7 @@
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-08T22:00:00+03:00",
-      "next_run_at": "2026-05-16T05:15:00+03:00",
+      "next_run_at": "2026-05-17T05:15:00+03:00",
       "last_run_at": "2026-05-15T05:19:28.053164+03:00",
       "last_status": "ok",
       "last_error": null,
@@ -213,7 +213,7 @@
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T16:11:47.068782+03:00",
-      "next_run_at": "2026-05-16T04:10:00+03:00",
+      "next_run_at": "2026-05-17T04:10:00+03:00",
       "last_run_at": "2026-05-15T04:14:55.386088+03:00",
       "last_status": "ok",
       "last_error": null,
@@ -252,7 +252,7 @@
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-07T19:25:58.350190+03:00",
-      "next_run_at": "2026-05-16T05:00:00+03:00",
+      "next_run_at": "2026-05-16T17:00:00+03:00",
       "last_run_at": "2026-05-15T17:27:35.415369+03:00",
       "last_status": "ok",
       "last_error": null,
@@ -268,5 +268,5 @@
       "workdir": "/home/maksim/.hermes/skills/telegram-social-media-analysis"
     }
   ],
-  "updated_at": "2026-05-15T21:37:11.443034+03:00"
+  "updated_at": "2026-05-16T08:33:33.202205+03:00"
 }
