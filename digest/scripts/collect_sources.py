@@ -47,7 +47,15 @@ def _float_env(name: str, default: float) -> float:
 
 
 BASE_DIR = Path("/home/maksim/.hermes/digest")
-SOURCES_FILE = BASE_DIR / "sources.yaml"
+DEFAULT_SOURCES_FILE = BASE_DIR / "sources.yaml"
+
+
+def get_sources_file() -> Path:
+    """Боевой каталог: HERMES_DIGEST_SOURCES_FILE или digest/sources.yaml."""
+    override = (os.environ.get("HERMES_DIGEST_SOURCES_FILE") or "").strip()
+    if override:
+        return Path(override)
+    return DEFAULT_SOURCES_FILE
 STYLE_RULES = Path("/home/maksim/.hermes/digest_style_rules.yaml")
 CONTRACTS_FILE = BASE_DIR / "contracts.yaml"
 ONTOLOGY_FILE = BASE_DIR / "ontology.yaml"
@@ -104,15 +112,20 @@ STAGE_BUDGETS_SEC = {
     "newsnow": _float_env("HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC", 30.0),
     "websites": _float_env("HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC", 22.0),
     "telegram": _float_env("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC", 28.0),
+    "social_browser": _float_env("HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC", 600.0),
     "fallback": _float_env("HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC", 10.0),
     "synthesis_guard": _float_env("HERMES_DIGEST_STAGE_BUDGET_SYNTHESIS_GUARD_SEC", 5.0),
     "subagents": _float_env("HERMES_DIGEST_STAGE_BUDGET_SUBAGENTS_SEC", 120.0),
     "fulltext": _float_env("HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC", 75.0),
 }
 MAX_CONCURRENCY = {
-    "rss": 4,
-    "websites": 3,
+    "rss": int(os.getenv("HERMES_RSS_MAX_WORKERS", "4").strip() or "4"),
+    "websites": int(os.getenv("HERMES_WEBSITES_MAX_WORKERS", "3").strip() or "3"),
+    "social_browser": int(os.getenv("HERMES_SOCIAL_BROWSER_MAX_WORKERS", "2").strip() or "2"),
 }
+X_STORAGE_STATE_FILE = RUNTIME_DIR / "browser_sessions" / "x_com_storage_state.json"
+WEB_RENDER_X_WAIT_SELECTOR = 'article[data-testid="tweet"]'
+SOCIAL_BROWSER_ITEMS_PER_SOURCE = int(os.getenv("HERMES_SOCIAL_BROWSER_ITEMS_PER_SOURCE", "6").strip() or "6")
 MONITORING_INTERVALS_BY_CLASS = {
     "C1": 30,
     "C2": 30,
@@ -352,6 +365,7 @@ def _build_sources_shim_from_catalog(catalog: list[dict]) -> dict:
     tg_open: list[dict] = []
     tg_closed: list[dict] = []
     manual_inputs: list = []
+    social_browser: list[dict] = []
     for entry in catalog or []:
         if not isinstance(entry, dict):
             continue
@@ -368,7 +382,7 @@ def _build_sources_shim_from_catalog(catalog: list[dict]) -> dict:
                 "early_signal": bool(entry.get("early_signal")),
                 "access_profile": entry.get("access_profile", "open"),
             })
-        elif etype == "website":
+        elif etype in {"website", "aggregator"}:
             websites.append({
                 "id": entry.get("id"),
                 "url": entry.get("url"),
@@ -378,9 +392,22 @@ def _build_sources_shim_from_catalog(catalog: list[dict]) -> dict:
                 "direction": entry.get("direction"),
                 "collection_mode": entry.get("collection_mode", "http"),
                 "fallback_mode": entry.get("fallback_mode"),
+                "fetch_profile": entry.get("fetch_profile"),
                 "early_signal": bool(entry.get("early_signal")),
                 "historical_usage": float(entry.get("historical_usage", 0.5) or 0.5),
                 "verification_success": float(entry.get("verification_success", 0.5) or 0.5),
+            })
+        elif etype == "social_browser":
+            social_browser.append({
+                "id": entry.get("id"),
+                "url": entry.get("url"),
+                "name": entry.get("name"),
+                "region": entry.get("region"),
+                "class": entry.get("class"),
+                "platform": entry.get("platform", "x"),
+                "storage_state_key": entry.get("storage_state_key", "x_com"),
+                "fetch_profile": entry.get("fetch_profile", "playwright_stealth"),
+                "collection_mode": entry.get("collection_mode", "http"),
             })
         elif etype == "telegram":
             handle = entry.get("telegram_handle") or ""
@@ -423,6 +450,11 @@ def _build_sources_shim_from_catalog(catalog: list[dict]) -> dict:
             "type": "manual",
             "inputs": manual_inputs,
         },
+        "social_browser": {
+            "enabled": True,
+            "type": "social_browser",
+            "urls": social_browser,
+        },
     }
 
 
@@ -436,7 +468,8 @@ def load_sources() -> dict:
             "sources": {},
         }
     try:
-        loaded = yaml.safe_load(SOURCES_FILE.read_text(encoding="utf-8")) or {}
+        sources_file = get_sources_file()
+        loaded = yaml.safe_load(sources_file.read_text(encoding="utf-8")) or {}
         catalog = (
             loaded.get(SOURCE_CATALOG_KEY)
             or loaded.get(SOURCE_CATALOG_LEGACY_KEY)
@@ -445,9 +478,8 @@ def load_sources() -> dict:
         normalized_catalog = [
             normalize_catalog_entry(e) for e in catalog if isinstance(e, dict)
         ]
-        sources_block = loaded.get("sources") or {}
-        if not sources_block:
-            sources_block = _build_sources_shim_from_catalog(normalized_catalog)
+        # * Каталог — единственный источник правды; shim всегда строим из него.
+        sources_block = _build_sources_shim_from_catalog(normalized_catalog)
         result = {
             "status": "ok",
             "sources": sources_block,
@@ -557,6 +589,8 @@ def build_source_inventory(sources: dict, catalog: list[dict]) -> dict:
             "telegram_open_channels": max(telegram_total - closed_telegram, 0),
             "telegram_closed_channels": closed_telegram,
             "manual_intake": type_counter.get("manual", 0),
+            "social_browser": type_counter.get("social_browser", 0),
+            "aggregator": type_counter.get("aggregator", 0),
         },
         "catalog_size": len(normalized_catalog),
         "catalog": normalized_catalog,
@@ -808,6 +842,8 @@ def render_via_service(
     timeout_s: int = 30,
     persistent: bool = True,
     simulate_human: bool = True,
+    wait_for_selector: str | None = None,
+    storage_state_path: str | None = None,
 ) -> tuple[bool, dict]:
     """Запрос к локальному web_render. Используем httpx из dev-deps; если он
     недоступен — fallback на urllib.
@@ -815,16 +851,20 @@ def render_via_service(
     Возвращает (ok, payload). При ok=True payload содержит body=html_bytes
     для совместимости с существующими callers (extract_telegram_items_count etc).
     """
-    body_payload = json.dumps(
-        {
-            "url": url,
-            "mode": "html",
-            "fetch_profile": fetch_profile,
-            "simulate_human": simulate_human,
-            "persistent": persistent,
-            "timeout_s": int(timeout_s),
-        }
-    ).encode("utf-8")
+    payload: dict = {
+        "url": url,
+        "mode": "html",
+        "fetch_profile": fetch_profile,
+        "simulate_human": simulate_human,
+        "persistent": persistent,
+        "timeout_s": int(timeout_s),
+    }
+    if wait_for_selector:
+        payload["wait_for_selector"] = wait_for_selector
+    if storage_state_path:
+        payload["storage_state_path"] = storage_state_path
+        payload["persistent"] = False
+    body_payload = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         f"{WEB_RENDER_URL}/render",
         data=body_payload,
@@ -1754,6 +1794,194 @@ def probe_websites(urls: list, budget_sec: float) -> dict:
                 "status": "ok" if r.get("reachable") else "error",
                 "items_count": len(r.get("items") or []) if r.get("reachable") else 0,
                 "error": r.get("error"),
+            }
+            for r in results
+        ],
+    }
+
+
+def _resolve_x_storage_state_path(entry: dict) -> str | None:
+    key = normalize_text(entry.get("storage_state_key", "x_com"))
+    if key == "x_com" and X_STORAGE_STATE_FILE.is_file():
+        return str(X_STORAGE_STATE_FILE)
+    alt = RUNTIME_DIR / "browser_sessions" / f"{key}_storage_state.json"
+    if alt.is_file():
+        return str(alt)
+    wr = Path("/home/maksim/.hermes/services/web_render/profiles/x.com.state.json")
+    if wr.is_file():
+        return str(wr)
+    return None
+
+
+def parse_x_timeline_html_items(
+    html_bytes: bytes,
+    profile_url: str,
+    *,
+    source_id: str,
+    limit: int,
+) -> list[dict]:
+    """Извлекает посты X из HTML таймлайна (data-testid=tweet или /status/ ссылки)."""
+    raw = (html_bytes or b"").decode("utf-8", errors="ignore")
+    if not raw:
+        return []
+    items: list[dict] = []
+    seen_links: set[str] = set()
+    for m in re.finditer(
+        r'href="(https://(?:x|twitter)\.com/[^"/]+/status/\d+[^"]*)"',
+        raw,
+        re.IGNORECASE,
+    ):
+        if len(items) >= limit:
+            break
+        link = m.group(1).split("?")[0]
+        if link in seen_links:
+            continue
+        seen_links.add(link)
+        chunk_start = max(0, m.start() - 400)
+        chunk = raw[chunk_start : m.start() + 1200]
+        title = _telegram_html_fragment_to_title(chunk)[:400]
+        if not title or len(title) < 8:
+            title = f"X post {link.rsplit('/', 1)[-1]}"
+        items.append(
+            {
+                "title": title,
+                "body": title,
+                "link": link,
+                "published_at": "",
+                "feed": profile_url,
+                "source_collector": "social_browser_x",
+                "social_source_id": source_id,
+            }
+        )
+    if items:
+        return items[:limit]
+    parts = re.split(r'<article[^>]+data-testid="tweet"', raw, flags=re.IGNORECASE)
+    for part in parts[1:]:
+        if len(items) >= limit:
+            break
+        m = re.search(
+            r'href="(https://(?:x|twitter)\.com/[^"/]+/status/\d+)',
+            part,
+            re.IGNORECASE,
+        )
+        if not m:
+            continue
+        link = m.group(1).split("?")[0]
+        if link in seen_links:
+            continue
+        seen_links.add(link)
+        title = _telegram_html_fragment_to_title(part[:2500])[:400] or f"X post {link.rsplit('/', 1)[-1]}"
+        items.append(
+            {
+                "title": title,
+                "body": title,
+                "link": link,
+                "published_at": "",
+                "feed": profile_url,
+                "source_collector": "social_browser_x",
+                "social_source_id": source_id,
+            }
+        )
+    return items[:limit]
+
+
+def collect_social_browser_snapshot(urls: list[dict], budget_sec: float) -> dict:
+    """Сбор постов X/Twitter через web_render + storage_state."""
+    start = perf_counter()
+    session_path = str(X_STORAGE_STATE_FILE) if X_STORAGE_STATE_FILE.is_file() else None
+    wr_fallback = Path("/home/maksim/.hermes/services/web_render/profiles/x.com.state.json")
+    if not session_path and wr_fallback.is_file():
+        session_path = str(wr_fallback)
+    session_available = bool(session_path)
+    results: list[dict] = []
+    failed = 0
+    budget_exhausted = False
+    cutoff_reason = None
+    if not urls:
+        return {
+            "status": "ok",
+            "checked": 0,
+            "failed": 0,
+            "results": [],
+            "snapshot_status": "ok",
+            "session_available": session_available,
+            "stage_elapsed_ms": 0,
+            "budget_exhausted": False,
+            "cutoff_reason": None,
+            "items": [],
+            "per_source": [],
+        }
+    per_source_timeout = max(15, int(min(45, budget_sec / max(len(urls), 1))))
+
+    def _fetch_one(entry: dict) -> tuple[dict, bool, list[dict], str | None]:
+        url = normalize_text(entry.get("url", ""))
+        sid = normalize_text(entry.get("id", "")) or stable_hash(url)
+        state = _resolve_x_storage_state_path(entry) or session_path
+        if not state:
+            return entry, False, [], "x_storage_state_missing"
+        ok, response = render_via_service(
+            url,
+            fetch_profile=normalize_text(entry.get("fetch_profile", "playwright_stealth")) or "playwright_stealth",
+            timeout_s=per_source_timeout,
+            persistent=False,
+            simulate_human=True,
+            wait_for_selector=WEB_RENDER_X_WAIT_SELECTOR,
+            storage_state_path=state,
+        )
+        if not ok:
+            return entry, False, [], response.get("error", "render_failed")
+        items = parse_x_timeline_html_items(
+            response.get("body", b""),
+            url,
+            source_id=sid,
+            limit=SOCIAL_BROWSER_ITEMS_PER_SOURCE,
+        )
+        return entry, True, items, None
+
+    with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY["social_browser"]) as pool:
+        futures = {pool.submit(_fetch_one, e): e for e in urls if isinstance(e, dict) and e.get("url")}
+        for future in as_completed(futures):
+            if perf_counter() - start > budget_sec:
+                budget_exhausted = True
+                cutoff_reason = "social_browser_stage_budget_exhausted"
+                break
+            entry, ok, items, err = future.result()
+            url = entry.get("url", "")
+            sid = entry.get("id", "")
+            if ok and items:
+                results.append({"source_id": sid, "url": url, "reachable": True, "items": items})
+            else:
+                failed += 1
+                results.append(
+                    {
+                        "source_id": sid,
+                        "url": url,
+                        "reachable": bool(ok),
+                        "items": items,
+                        "error": err or "no_tweets_in_dom",
+                    }
+                )
+    status = "ok" if failed == 0 else ("error" if failed == len(results) else "partial")
+    return {
+        "status": status,
+        "snapshot_status": "ok" if session_available else "partial",
+        "session_available": session_available,
+        "checked": len(results),
+        "failed": failed,
+        "results": results,
+        "stage_elapsed_ms": int((perf_counter() - start) * 1000),
+        "budget_exhausted": budget_exhausted,
+        "cutoff_reason": cutoff_reason,
+        "items": [item for r in results for item in (r.get("items") or [])],
+        "per_source": [
+            {
+                "source_id": r.get("source_id"),
+                "url": r.get("url"),
+                "attempted": True,
+                "status": "ok" if r.get("items") else ("partial" if r.get("reachable") else "error"),
+                "items_count": len(r.get("items") or []),
+                "error": r.get("error"),
+                "session_used": session_available,
             }
             for r in results
         ],
@@ -3306,6 +3534,11 @@ def build_source_coverage_report(inventory: dict, source_snapshots: dict, eviden
         traces[item.get("source_id")] = item
         if item.get("telegram_handle"):
             traces[item.get("telegram_handle")] = item
+    for item in (source_snapshots.get("social_browser", {}) or {}).get("per_source", []):
+        if item.get("source_id"):
+            traces[item.get("source_id")] = item
+        if item.get("url"):
+            traces[item.get("url")] = item
     for item in (source_snapshots.get("catalog_gap", {}) or {}).get("per_source", []):
         if item.get("source_id"):
             traces[item.get("source_id")] = item
@@ -3373,6 +3606,18 @@ def build_source_coverage_report(inventory: dict, source_snapshots: dict, eviden
                 "name": ch.get("name"),
                 "url": f"https://t.me/{normalize_text(ch.get('telegram_handle', '')).lstrip('@')}",
                 "telegram_handle": ch.get("telegram_handle"),
+            }
+        )
+    for soc in (sources.get("social_browser", {}) or {}).get("urls", []) or []:
+        if not isinstance(soc, dict):
+            continue
+        configured_rows.append(
+            {
+                "coverage_id": f"x::{soc.get('id')}",
+                "source_id": soc.get("id"),
+                "name": soc.get("name"),
+                "url": soc.get("url"),
+                "telegram_handle": "",
             }
         )
     for item in (sources.get("manual_intake", {}) or {}).get("inputs", []) or []:
@@ -3742,6 +3987,7 @@ def write_acceptance_report(
     rss = source_snapshots.get("rss", {})
     websites = source_snapshots.get("websites", {})
     telegram = source_snapshots.get("telegram", {})
+    social = source_snapshots.get("social_browser", {})
     newsnow = source_snapshots.get("newsnow", {})
     fallback = source_snapshots.get("newsnow_fallback", {})
     availability = source_snapshots.get("availability_note", {})
@@ -3754,6 +4000,10 @@ def write_acceptance_report(
         f"- RSS: ok={rss.get('feeds_ok', 0)} failed={rss.get('feeds_failed', 0)} status={rss.get('status')}",
         f"- Websites: checked={websites.get('checked', 0)} failed={websites.get('failed', 0)} status={websites.get('status')}",
         f"- Telegram: checked={telegram.get('checked', 0)} failed={telegram.get('failed', 0)} status={telegram.get('status')}",
+        (
+            f"- X/social_browser: checked={social.get('checked', 0)} failed={social.get('failed', 0)} "
+            f"status={social.get('status')} session={social.get('session_available')}"
+        ),
         f"- NewsNow: status={newsnow.get('status')} fallback_activated={fallback.get('activated')}",
         f"- Доступность: unavailable={availability.get('unavailable')} reasons={availability.get('reasons', [])}",
         (
@@ -3822,16 +4072,22 @@ def main() -> None:
             "generated_at_utc": utc_now,
             "fatal_error": "source_inventory_validation_failed",
             "validation": source_validation,
-            "sources_file": str(SOURCES_FILE),
+            "sources_file": str(get_sources_file()),
+            "catalog_size": 0,
         }
         SOURCE_COVERAGE_FILE.write_text(json.dumps(failure_payload, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps(failure_payload, ensure_ascii=False, indent=2))
         raise SystemExit(2)
     source_queue = build_source_queue(source_inventory)
 
+    social_urls = (sources.get("social_browser", {}) or {}).get("urls", [])
     rss_snapshot = collect_rss_snapshot(rss_feeds if isinstance(rss_feeds, list) else [], STAGE_BUDGETS_SEC["rss"])
     websites_snapshot = probe_websites(websites if isinstance(websites, list) else [], STAGE_BUDGETS_SEC["websites"])
     telegram_snapshot = collect_telegram_snapshot(tg_channels, STAGE_BUDGETS_SEC["telegram"])
+    social_snapshot = collect_social_browser_snapshot(
+        social_urls if isinstance(social_urls, list) else [],
+        STAGE_BUDGETS_SEC["social_browser"],
+    )
     rss_snapshot["items"] = merge_rss_and_telegram_news_items(
         rss_snapshot.get("items", []),
         telegram_snapshot.get("items", []),
@@ -3839,6 +4095,10 @@ def main() -> None:
     rss_snapshot["items"] = merge_rss_and_telegram_news_items(
         rss_snapshot.get("items", []),
         websites_snapshot.get("items", []),
+    )
+    rss_snapshot["items"] = merge_rss_and_telegram_news_items(
+        rss_snapshot.get("items", []),
+        social_snapshot.get("items", []),
     )
     existing_trace_keys = {}
     for item in rss_snapshot.get("per_source", []):
@@ -3858,6 +4118,11 @@ def main() -> None:
             existing_trace_keys[item.get("url")] = True
         if item.get("telegram_handle"):
             existing_trace_keys[item.get("telegram_handle")] = True
+    for item in social_snapshot.get("per_source", []):
+        if item.get("source_id"):
+            existing_trace_keys[item.get("source_id")] = True
+        if item.get("url"):
+            existing_trace_keys[item.get("url")] = True
     catalog_gap_snapshot = collect_catalog_gap_snapshot(
         source_inventory.get("catalog", []),
         existing_trace_keys,
@@ -3882,6 +4147,7 @@ def main() -> None:
         "newsnow_fallback": fallback_snapshot,
         "rss": rss_snapshot,
         "websites": websites_snapshot,
+        "social_browser": social_snapshot,
         "browser_fallback": browser_fallback_snapshot,
         "catalog_gap": catalog_gap_snapshot,
         "vpn_guard_precheck": vpn_guard_status,
@@ -3936,7 +4202,8 @@ def main() -> None:
         "pipeline_contracts_file": str(CONTRACTS_FILE),
         "style_rules_file": str(STYLE_RULES),
         "ontology_file": str(ONTOLOGY_FILE),
-        "sources_file": str(SOURCES_FILE),
+        "sources_file": str(get_sources_file()),
+        "source_catalog_size": len(source_catalog) if isinstance(source_catalog, list) else 0,
         "version_meta": version_meta,
         "source_snapshots": source_snapshots,
         "ontology_snapshot": {

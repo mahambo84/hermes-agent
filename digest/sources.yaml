@@ -2,17 +2,17 @@ version: 4
 description: Полная база источников для военно-политического дайджеста (обновлённая
   версия с верифицированными URL и закрытыми каналами)
 metadata:
-  last_updated: '2026-05-15 22:42:23+03:00'
-  total_sources: 83
+  last_updated: '2026-05-16 12:00:00+03:00'
+  total_sources: 268
   c1_official: 5
   c2_verified: 7
   c3_analytics: 5
   c4_specialized: 2
   c5_tracking: 2
-  rss_feeds: 23
+  rss_feeds: 24
   telegram_open_channels: 43
   telegram_closed_channels: 3
-  websites: 12
+  websites: 135
   metadata_changes:
   - date: '2026-05-15'
     action: added_african_sources_togo
@@ -61,411 +61,44 @@ metadata:
       @rt_russian, @dimsmirnov175, @ASupersharij, @infantmilitario, @ejdailyru, @stranaua,
       @milinfolive, @novosti_ne_sakhar, @rian_ru, @boris_rozhin, @SolovievLive, @RVvoenkor,
       @PresidentDonaldTrumpRU, @rusbri'
+  - date: '2026-05-16'
+    action: merged_bookmarks_202605
+    added_count: 184
+    added_ids_sample:
+    - agg_bm_newsnow_co_uk
+    - agg_bm_newsnow_co_uk_2
+    - bm_inosmi_ru
+    - agg_bm_dahab_pro
+    - bm_dzen_ru
+    - tg_bm_tumanglobal
+    - tg_bm_tumanukraine
+    - tg_bm_orange_east
+    - tg_bm_levant24_ru
+    - tg_bm_turknws
+    - tg_bm_oleg_blokhin
+    - tg_bm_protest_syria
+    - tg_bm_trtnarusskom
+    - tg_bm_voyna_syria
+    - tg_bm_syriaagency
+    - tg_bm_tass_agency
+    - tg_bm_bbbreaking
+    - tg_bm_halab_today
+    - tg_bm_halabtodaytv
+    - tg_bm_chalakani_v_reyan
+    reason: Merged digest-ready bookmarks (~188) into source_catalog for full pipeline
+      coverage
+  by_type:
+    rss: 24
+    website: 135
+    telegram: 64
+    manual: 3
+    aggregator: 3
+    social_browser: 39
 priorities:
   language:
     ru: 1.1
     en: 1.1
     other: 1.0
-sources:
-  newsnow:
-    enabled: true
-    type: aggregator
-    script: /home/maksim/.hermes/skills/news/newsnow_reader/scripts/read.py
-    priority: high
-    fallback_enabled: true
-  dahab_pro:
-    enabled: true
-    type: aggregator
-    url: https://www.dahab.pro/
-    collection_mode: browser_chromium
-    access_profile: js_heavy,anti_bot
-    fallback_mode: manual_verification
-  rss:
-    enabled: true
-    type: rss
-    feeds:
-    - id: aljazeera_main
-      url: https://www.aljazeera.com/xml/rss/all.xml
-      name: Al Jazeera All News
-      region: MiddleEast/Qatar
-      class: C2
-      collection_mode: rss
-      fallback_mode: vpn_first
-      early_signal: true
-    - id: aljazeera_mideast
-      url: https://www.aljazeera.com/xml/rss/middle_east.xml
-      name: Al Jazeera Middle East
-      region: MiddleEast
-      class: C2
-      collection_mode: rss
-      fallback_mode: vpn_first
-      early_signal: true
-    - id: rt_russian
-      url: https://russian.rt.com/rss
-      name: RT на русском
-      region: Russia/RU
-      class: C1
-      collection_mode: rss
-      access_profile: open
-      early_signal: true
-    - id: japantimes
-      url: https://www.japantimes.co.jp/feed/
-      name: Japan Times
-      region: Asia/Japan
-      class: C2
-      collection_mode: rss
-      access_profile: open
-    - id: syria_direct
-      url: https://syriadirect.org/feed/
-      name: Syria Direct
-      region: MiddleEast/Syria
-      class: C3
-      collection_mode: rss
-      early_signal: true
-    - id: tirana_times
-      url: https://www.tiranatimes.com/feed/
-      name: Tirana Times
-      region: Europe/Albania
-      class: C3
-      collection_mode: rss
-    - id: civil_georgia
-      url: https://civil.ge/feed
-      name: Civil Georgia
-      region: Europe/Georgia
-      class: C3
-      collection_mode: rss
-    - id: europarl
-      url: https://www.europarl.europa.eu/rss/doc/press-releases/en.xml
-      name: European Parliament Press Releases
-      region: Europe/UE
-      class: C2
-      collection_mode: rss
-      access_profile: official
-    - id: moldpres
-      url: https://www.moldpres.md/config/rss.php?lang=eng
-      name: Moldovan President RSS
-      region: Europe/Moldova
-      class: C3
-      collection_mode: rss
-    - id: ukrinform
-      url: https://www.ukrinform.net/rss/block-lastnews
-      name: Ukrinform Last News
-      region: Europe/Ukraine
-      class: C2
-      collection_mode: rss
-      access_profile: official
-    - id: lemonde
-      url: https://www.lemonde.fr/en/rss/une.xml
-      name: Le Monde International
-      region: Europe/France
-      class: C2
-      collection_mode: rss
-      access_profile: open
-    - id: gov_uk
-      url: https://www.gov.uk/search/news-and-communications.atom
-      name: UK Government News
-      region: Europe/UK
-      class: C1
-      collection_mode: rss
-      access_profile: official
-    - id: bmas_germany
-      url: https://www.bmas.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed.xml
-      name: German Federal Ministry of Defense
-      region: Europe/Germany
-      class: C1
-      collection_mode: rss
-      access_profile: official
-    - id: aksalser
-      url: http://www.aksalser.com/news/feed/
-      name: Aksalser News
-      region: MiddleEast/Syria
-      class: C3
-      collection_mode: rss
-    - id: bbc_world
-      url: https://feeds.bbci.co.uk/news/world/rss.xml
-      name: BBC World News RSS
-      region: Europe/UK
-      class: C2
-      collection_mode: rss
-      access_profile: open
-    - id: nytimes_world
-      url: https://rss.nytimes.com/services/xml/rss/nyt/World.xml
-      name: New York Times World
-      region: Global/International
-      class: C2
-      collection_mode: rss
-      access_profile: open
-  websites:
-    enabled: true
-    type: website
-    urls:
-    - id: us_dod
-      url: https://www.dod.mil/
-      name: US Department of Defense
-      region: NorthAmerica/USA
-      class: C1
-      direction: official
-      collection_mode: http
-      fallback_mode: browser_first
-      early_signal: true
-      historical_usage: 0.95
-      verification_success: 0.95
-    - id: us_centcom
-      url: https://www.centcom.mil/
-      name: US Central Command (CENTCOM)
-      region: NorthAmerica/USA
-      class: C1
-      direction: official
-      collection_mode: http
-      fallback_mode: vpn_first
-      early_signal: true
-      historical_usage: 0.92
-      verification_success: 0.92
-    - id: whitehouse
-      url: https://www.whitehouse.gov/
-      name: The White House
-      region: NorthAmerica/USA
-      class: C1
-      direction: official
-      collection_mode: http
-      fallback_mode: browser_first
-      early_signal: true
-      historical_usage: 0.93
-      verification_success: 0.93
-    - id: un_main
-      url: https://www.un.org/
-      name: United Nations
-      region: Global/International
-      class: C1
-      direction: official
-      collection_mode: http
-      fallback_mode: browser_first
-      early_signal: true
-      historical_usage: 0.94
-      verification_success: 0.94
-    - id: nato_main
-      url: https://www.nato.int/
-      name: North Atlantic Treaty Organization
-      region: Europe/NATO
-      class: C1
-      direction: official
-      collection_mode: http
-      fallback_mode: browser_first
-      early_signal: true
-      historical_usage: 0.91
-      verification_success: 0.91
-    - id: osce_main
-      url: https://www.osce.org/
-      name: OSCE Organization
-      region: Europe/Global
-      class: C2
-      direction: official
-      collection_mode: http
-      fallback_mode: browser_first
-      early_signal: true
-      historical_usage: 0.87
-      verification_success: 0.87
-  telegram_open_channels:
-    enabled: true
-    type: telegram
-    channels:
-    - id: tg_rybar
-      telegram_handle: '@rybar'
-      name: Rybar
-      region: Europe/Ukraine
-      class: C1
-      direction: telegram_channel
-    - id: tg_annan_news
-      telegram_handle: '@annan_news'
-      name: Anna News
-      region: Global/International
-      class: C2
-      direction: telegram_channel
-    - id: tg_vpoanalytics
-      telegram_handle: '@vpoanalytics'
-      name: VPO Analytics
-      region: MiddleEast
-      class: C3
-      direction: telegram_channel
-    - id: tg_trtnarusskom
-      telegram_handle: '@trtnarusskom'
-      name: TRT Russian
-      region: Global/International
-      class: C2
-      direction: telegram_channel
-    - id: tg_austriatary
-      telegram_handle: '@austriatary'
-      name: Austria Tary
-      region: Europe/Austria
-      class: C3
-      direction: telegram_channel
-    - id: tg_instituteforgovernment
-      telegram_handle: '@instituteforgovernment'
-      name: Institute for Government
-      region: Europe/UK
-      class: C2
-      direction: telegram_channel
-    - id: tg_kief_point
-      telegram_handle: '@kief_point'
-      name: Kief Point
-      region: Europe/Ukraine
-      class: C3
-      direction: telegram_channel
-    - id: tg_protest_syria
-      telegram_handle: '@protest_syria'
-      name: Protest Syria
-      region: MiddleEast/Syria
-      class: C3
-      direction: telegram_channel
-    - id: tg_sof_news24
-      telegram_handle: '@sof_news24'
-      name: SOF News 24
-      region: Global/International
-      class: C2
-      direction: telegram_channel
-    - id: tg_arabiasocialism
-      telegram_handle: '@arabiasocialism'
-      name: Arab Socialism
-      region: MiddleEast
-      class: C3
-      direction: telegram_channel
-    - id: tg_bbbreaking
-      telegram_handle: '@bbbreaking'
-      name: BBBreaking
-      region: Global/International
-      class: C2
-      direction: telegram_channel
-    - id: tg_mayday_7700
-      telegram_handle: '@mayday_7700'
-      name: Mayday 7700
-      region: Europe/Ukraine
-      class: C3
-      direction: telegram_channel
-    - id: tg_cyber_mipz
-      telegram_handle: '@cyber_MipZ'
-      name: Cyber MipZ
-      region: Global/Technology
-      class: C4
-      direction: telegram_channel
-    - id: tg_russian_osint
-      telegram_handle: '@Russian_OSINT'
-      name: Russian OSINT
-      region: Russia/RU
-      class: C2
-      direction: telegram_channel
-    - id: tg_directorate4
-      telegram_handle: '@directorate4'
-      name: Directorate 4
-      region: Global/International
-      class: C3
-      direction: telegram_channel
-    - id: tg_poisk_mil
-      telegram_handle: '@poisk_mil'
-      name: Poisk Military
-      region: Russia/RU
-      class: C2
-      direction: telegram_channel
-    - id: tg_tovarisch_ai
-      telegram_handle: '@tovarisch_ai'
-      name: Tovarisch AI
-      region: Global/Technology
-      class: C4
-      direction: telegram_channel
-    - id: tg_turanar
-      telegram_handle: '@turanar'
-      name: Turan AR
-      region: Asia/CentralAsia
-      class: C3
-      direction: telegram_channel
-    - id: tg_afrikar
-      telegram_handle: '@afrikar'
-      name: Afrika R
-      region: Africa
-      class: C3
-      direction: telegram_channel
-    - id: tg_tass_agency
-      telegram_handle: '@tass_agency'
-      name: TASS Agency
-      region: Russia/RU
-      class: C1
-      direction: telegram_channel
-      access_profile: official
-    - id: tg_bbc_russian
-      telegram_handle: '@bbc_russian'
-      name: BBC Russian
-      region: Europe/UK
-      class: C2
-      direction: telegram_channel
-    - id: tg_iranist1
-      telegram_handle: '@iranist1'
-      name: IRANist 1
-      region: MiddleEast/Iran
-      class: C2
-      direction: telegram_channel
-    - id: tg_radioazadi1
-      telegram_handle: '@radioazadi1'
-      name: Radio Azadi 1
-      region: MiddleEast/Iran
-      class: C2
-      direction: telegram_channel
-    - id: tg_voiceofisrael
-      telegram_handle: '@voiceofisrael'
-      name: Voice of Israel
-      region: MiddleEast/Israel
-      class: C2
-      direction: telegram_channel
-    - id: tg_inasmchannel
-      telegram_handle: '@inasmchannel'
-      name: INAS M Channel
-      region: MiddleEast/Israel
-      class: C2
-      direction: telegram_channel
-    - id: tg_semenovkirill
-      telegram_handle: '@semenovkirill'
-      name: Semenov Kirill
-      region: Europe/Ukraine
-      class: C3
-      direction: telegram_channel
-    - id: tg_oleg_blokhin
-      telegram_handle: '@oleg_blokhin'
-      name: Oleg Blokhin
-      region: Europe/Ukraine
-      class: C3
-      direction: telegram_channel
-  telegram_closed_channels:
-    enabled: true
-    type: telegram
-    requires_auth: true
-    auth_method: pyrogram_phone_sms
-    channels:
-    - id: tg_rybar_africa
-      telegram_handle: '@rybar_africa'
-      name: Rybar Africa
-      region: Africa
-      class: C3
-      direction: telegram_channel
-      description: Рыбарь — африканские конфликты и события в Африке
-    - id: tg_tovarish_ii
-      telegram_handle: '@tovarish_ii'
-      name: Tovarish II
-      region: Russia/RU
-      class: C3
-      direction: telegram_channel
-      description: Военный блогер, оперативная информация
-    - id: tg_inosmichannel
-      telegram_handle: '@inosmichannel'
-      name: InoSMI Channel
-      region: Global/International
-      class: C2
-      direction: telegram_channel
-      description: Агрегатор иностранных СМИ (ИноСМИ)
-  manual_intake:
-    enabled: true
-    type: manual
-    inputs:
-    - telegram_message
-    - email_message
-    - api_webhook
 quality:
   minimum_sources_per_event: 2
   novelty_window_hours: 48
@@ -520,7 +153,7 @@ monitoring_policy:
     queue_wait_degraded_ms: 300000
     vram_warning_pct: 85
     vram_degraded_pct: 95
-source_catalog: &id005
+source_catalog:
 - id: aljazeera_main
   name: Al Jazeera All News
   url: https://www.aljazeera.com/xml/rss/all.xml
@@ -1686,6 +1319,2702 @@ source_catalog: &id005
   historical_usage: 0.5
   verification_success: 0.5
   description: Военные новости и аналитика
+- id: agg_bm_newsnow_co_uk
+  name: Новости о войне в Сирии | Война в Сирии сегодня - NewsNow » Последние новости
+  url: https://www.newsnow.co.uk/h/World+News/Middle+East/Syria/War+in+Syria?type=ln
+  type: aggregator
+  region: Global
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: agg_bm_newsnow_co_uk_2
+  name: Новости Ирана | Последние обновления по Ирану - NewsNow
+  url: https://www.newsnow.co.uk/h/World+News/Middle+East/Iran
+  type: aggregator
+  region: Global
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_inosmi_ru
+  name: ИноСМИ - главное из иностранных СМИ о России и мире сегодня
+  url: https://inosmi.ru/
+  type: website
+  region: Russia/RU
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: agg_bm_dahab_pro
+  name: Новости Сирии, обзор СМИ
+  url: https://www.dahab.pro/_siriya_
+  type: aggregator
+  region: MiddleEast/Syria
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: browser_chromium
+  collection_mode: http
+- id: bm_dzen_ru
+  name: Дзэн Сирия
+  url: https://dzen.ru/news/search?text=+++++%D1%81%D0%B8%D1%80%D0%B8%D1%8F+date%3A20250202&filter_date=1738462028000
+  type: website
+  region: Russia/RU
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: tg_bm_tumanglobal
+  name: TumanGlobal
+  url: https://t.me/s/TumanGlobal
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@TumanGlobal'
+  collection_mode: telegram
+- id: tg_bm_tumanukraine
+  name: TumanUkraine
+  url: https://t.me/s/TumanUkraine
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@TumanUkraine'
+  collection_mode: telegram
+- id: tg_bm_orange_east
+  name: Orange East
+  url: https://t.me/s/orange_east
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@orange_east'
+  collection_mode: telegram
+- id: tg_bm_levant24_ru
+  name: Levant24
+  url: https://t.me/s/levant24_ru
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@levant24_ru'
+  collection_mode: telegram
+- id: tg_bm_turknws
+  name: Новости Турции | TURKNWS
+  url: https://t.me/s/turknws
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@turknws'
+  collection_mode: telegram
+- id: tg_bm_oleg_blokhin
+  name: Oleg Blokhin
+  url: https://t.me/s/Oleg_Blokhin
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@Oleg_Blokhin'
+  collection_mode: telegram
+- id: tg_bm_protest_syria
+  name: Protest | Сирия
+  url: https://t.me/s/protest_syria
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@protest_syria'
+  collection_mode: telegram
+- id: tg_bm_trtnarusskom
+  name: TRT на русском
+  url: https://t.me/s/trtnarusskom
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@trtnarusskom'
+  collection_mode: telegram
+- id: tg_bm_voyna_syria
+  name: Реальная война | Сирия
+  url: https://t.me/s/voyna_syria
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@voyna_syria'
+  collection_mode: telegram
+- id: tg_bm_syriaagency
+  name: ИА САНА
+  url: https://t.me/s/SyriaAgency
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@SyriaAgency'
+  collection_mode: telegram
+- id: tg_bm_tass_agency
+  name: ТАСС
+  url: https://t.me/s/tass_agency
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@tass_agency'
+  collection_mode: telegram
+- id: tg_bm_bbbreaking
+  name: Раньше всех. Ну почти. – Telegram
+  url: https://t.me/s/bbbreaking
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@bbbreaking'
+  collection_mode: telegram
+- id: tg_bm_halab_today
+  name: Halab Today – Telegram
+  url: https://t.me/s/halab_today
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@halab_today'
+  collection_mode: telegram
+- id: tg_bm_halabtodaytv
+  name: Halab Today TV – Telegram
+  url: https://t.me/s/HalabTodayTV
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@HalabTodayTV'
+  collection_mode: telegram
+- id: tg_bm_chalakani_v_reyan
+  name: Голос Курдистана
+  url: https://t.me/s/chalakani_v_reyan
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@chalakani_v_reyan'
+  collection_mode: telegram
+- id: tg_bm_u_s_centcom
+  name: Центральное командование США
+  url: https://t.me/s/U_S_CENTCOM
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@U_S_CENTCOM'
+  collection_mode: telegram
+- id: tg_bm_sof_news24
+  name: SOF_news – Telegram
+  url: https://t.me/s/sof_news24
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@sof_news24'
+  collection_mode: telegram
+- id: tg_bm_ot_portal_news
+  name: Восточная Трибуна | Новости – Telegram
+  url: https://t.me/s/ot_portal_news
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@ot_portal_news'
+  collection_mode: telegram
+- id: x_bm_kajakallas
+  name: Кая Каллас
+  url: https://x.com/kajakallas
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_rterdogan
+  name: Эрдоган
+  url: https://x.com/RTErdogan
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_hakanfidan
+  name: Хакан Фидан
+  url: https://x.com/HakanFidan
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_unenvoysyria
+  name: Специальный посланник ООН по Сирии
+  url: https://x.com/UNEnvoySyria
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_tc_disisleri
+  name: МИД Турции
+  url: https://x.com/TC_Disisleri
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_ticaret
+  name: Минторг Турции
+  url: https://x.com/ticaret
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_statedept
+  name: Department of State
+  url: https://x.com/StateDept
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_syrianmofaex
+  name: МИД Сирии
+  url: https://x.com/syrianmofaex/
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_usembassysyria
+  name: Посольство США в Сирии
+  url: https://x.com/USEmbassySyria
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_levant_24_
+  name: Levant_24
+  url: https://mobile.x.com/Levant_24_/highlights
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_israelipm
+  name: Нетаняху
+  url: https://x.com/IsraeliPM
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_ciadirector
+  name: CIA Director John Ratcliffe
+  url: https://x.com/CIADirector
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_cia
+  name: CIA
+  url: https://x.com/cia
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_azerbaijanmfa
+  name: МИД Азербайджана
+  url: https://x.com/AzerbaijanMFA
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_mofaqatar_en
+  name: МИД Катар
+  url: https://x.com/MofaQatar_EN
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_tamimbinhamad
+  name: Эмир Катара
+  url: https://x.com/TamimBinHamad/status/1912162208357773358
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_khamenei_fa
+  name: Али Хамении
+  url: https://x.com/Khamenei_fa
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_araghchi
+  name: А.Арагчи
+  url: https://x.com/araghchi
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_gidonsaar
+  name: Г.Саар (глава МИД Израиля)
+  url: https://x.com/gidonsaar
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_secrubio
+  name: Рубио
+  url: https://x.com/SecRubio
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_potus
+  name: Трамп
+  url: https://x.com/POTUS
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_unhumanrights
+  name: Управление ООН по правам человека
+  url: https://x.com/UNHumanRights
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_keir_starmer
+  name: Кейр Стармер
+  url: https://x.com/keir_starmer
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_usambturkiye
+  name: Посол США в ТурцииТ.Баррак
+  url: https://x.com/usambturkiye
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_usabilaraby
+  name: Госдеп США
+  url: https://x.com/USAbilAraby
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_asaadhshaibani
+  name: Шибани
+  url: https://x.com/AsaadHShaibani
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_antonioguterres
+  name: António Guterres
+  url: https://x.com/antonioguterres
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_mazloumabdi
+  name: М.Абдо
+  url: https://x.com/MazloumAbdi
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_alexstubb
+  name: Александр Стабб
+  url: https://x.com/alexstubb
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_zelenskyyua
+  name: В.Зеленський
+  url: https://x.com/ZelenskyyUa
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_presssec
+  name: Кэролайн Ливитт
+  url: https://x.com/PressSec
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_friedrichmerz
+  name: Фридрих Мерц
+  url: https://x.com/_FriedrichMerz
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_emmanuelmacron
+  name: Эммануэль Макрон
+  url: https://x.com/EmmanuelMacron
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_centcom
+  name: CENTCOM
+  url: https://x.com/CENTCOM
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_centcomrussian
+  name: U.S. Central Command - Russian
+  url: https://x.com/CENTCOMRussian
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_murhaf_abuqasra
+  name: М.Касра МО САР
+  url: https://x.com/Murhaf_abuqasra
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_vonderleyen
+  name: Урсула фон дер Ляйен
+  url: https://x.com/vonderleyen
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_petehegseth
+  name: Пит Хегсет
+  url: https://x.com/PeteHegseth
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_iraqimofa
+  name: МИД Ирака
+  url: https://x.com/iraqimofa
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: bm_eadaily_com
+  name: EADaily. Поиск по новостям
+  url: https://eadaily.com/ru/search/?text=%D1%81%D0%B8%D1%80%D0%B8%D1%8F
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_eeas_europa_eu
+  name: Дипломатическая служба Европейского Союза | EEAS
+  url: https://www.eeas.europa.eu/_en
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_commission_europa_eu
+  name: Европейская комиссия
+  url: https://commission.europa.eu/index_en
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_europarl_europa_eu
+  name: Европейский парламент
+  url: https://www.europarl.europa.eu/news/en
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_consilium_europa_eu
+  name: Consilium EU
+  url: https://www.consilium.europa.eu/en/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_european_union_europa_eu
+  name: Новости и события | Европейский Союз
+  url: https://european-union.europa.eu/news-and-events_en?prefLang=ru
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_euractiv_com
+  name: Euractiv - Новости и политика ЕС
+  url: https://www.euractiv.com/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_euobserver_com
+  name: EUobserver
+  url: https://euobserver.com/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_state_gov
+  name: Государственный департамент США – Главная
+  url: https://www.state.gov/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_politico_com
+  name: POLITICO
+  url: https://www.politico.com/search?q=Syria&s=newest
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_apnews_com
+  name: Syria | AP News
+  url: https://apnews.com/hub/syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_edition_cnn_com
+  name: CNN
+  url: https://edition.cnn.com/search?q=syria&from=0&size=10&page=1&sort=newest&types=all&section=
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_understandingwar_org
+  name: Институт изучения войны
+  url: https://www.understandingwar.org/search/google/syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_washingtontimes_com
+  name: Washington Times
+  url: https://www.washingtontimes.com/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_eurasiareview_com
+  name: Eurasia Review
+  url: https://www.eurasiareview.com/category/middle-east/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_foreignaffairs_com
+  name: Foreign Affairs
+  url: https://www.foreignaffairs.com/regions/syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_stripes_com
+  name: Поиск | Звезды и полосы
+  url: https://www.stripes.com/search/?q=Syria&type=storyline&contextPublication=true
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_nationalinterest_org
+  name: The National Interest
+  url: https://nationalinterest.org/?s=Syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_econotimes_com
+  name: Мировые новости от EconoTimes
+  url: https://econotimes.com/search?v=syria&search=
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_defense_gov
+  name: МВ США
+  url: https://www.defense.gov/News/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_ft_com
+  name: Financial Times
+  url: https://www.ft.com/search?q=syria&sort=date&isFirstView=true
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_theguardian_com
+  name: Syria | The Guardian
+  url: https://www.theguardian.com/world/syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_reuters_com
+  name: Рейтер
+  url: https://www.reuters.com/site-search/?query=Syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_thetimes_com
+  name: The Times
+  url: https://www.thetimes.com/search?source=nav-desktop&q=Syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_independent_co_uk
+  name: The Independent
+  url: https://www.independent.co.uk/topic/syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_economist_com
+  name: The Economist
+  url: https://www.economist.com/search?q=Syria&sort=date
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_bbc_com
+  name: BBC News
+  url: https://www.bbc.com/news/world/middle_east
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_spectator_co_uk
+  name: The Spectator
+  url: https://www.spectator.co.uk/?s=Syria&page=1&sort=newest
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_dailymail_co_uk
+  name: Daily Mail
+  url: https://www.dailymail.co.uk/home/search.html?query=Syria&channel=wires&page=1&sort=mostRecent
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_mofa_gov_sa
+  name: МИД СА
+  url: https://www.mofa.gov.sa/ar/ministry/news/Pages/default.aspx
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_mofa_gov_ae
+  name: МИД ОАЭ
+  url: https://www.mofa.gov.ae/en/mediahub/news
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_mofa_gov_qa
+  name: МИД Катар
+  url: https://mofa.gov.qa/en/all-mofa-news
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_mfa_gov_tr
+  name: МИД Турции
+  url: https://www.mfa.gov.tr/default.ru.mfa
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_fm_gov_om
+  name: МИД Омана
+  url: https://www.fm.gov.om/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_lasportal_org
+  name: Лига арабских государств
+  url: http://www.lasportal.org/en/News/Pages/AllNews.aspx
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_ungeneva_org
+  name: Офис специального посланника по Сирии | ООН ЖЕНЕВА
+  url: https://www.ungeneva.org/ru/about/organizations/oses
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_specialenvoysyria_unmissions_org
+  name: OSES | Офис специального посланника Генерального секретаря по Сирии
+  url: https://specialenvoysyria.unmissions.org/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_france24_com
+  name: France 24
+  url: https://www.france24.com/en/tag/syria/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_dw_com
+  name: DW
+  url: https://www.dw.com/en/syria/t-17455138
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_daserste_de
+  name: ARD | Первый
+  url: https://www.daserste.de/search/searchresult-100.jsp?searchText=Syrien
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_sueddeutsche_de
+  name: SZ.de
+  url: https://www.sueddeutsche.de/suche?search=Syrien
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_brusselssignal_eu
+  name: Результаты поиска по запросу «Сирия» - Brussels Signal
+  url: https://brusselssignal.eu/?s=Syria&filter-sort=date-desc&filter-author=&filter-category=&filter-tag=&filter-location=&filter-institution=
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_zdf_de
+  name: ZDFmediathek
+  url: https://www.zdf.de/suche?q=Syrien&synth=true&usePartnerContent=true&syntheticProfile=large&sender=Gesamtes+Angebot&from=&to=&attrs=&abName=ab-2025-01-20&abGroup=gruppe-a
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_derstandard_at
+  name: Der Standard
+  url: https://www.derstandard.at/search?query=syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_jyllands_posten_dk
+  name: Jyllands-Posten (Дания)
+  url: https://jyllands-posten.dk/soeg?term=Syrien&sort=newest
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_panorama_it
+  name: Панорама (Италия)
+  url: https://www.panorama.it/search/?q=Siria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_vaterland_li
+  name: Лихтенштейн
+  url: https://www.vaterland.li/archiv/#facetAnchor
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_telegraaf_nl
+  name: Telegraaf.nl
+  url: https://www.telegraaf.nl/zoeken/Syri%C3%AB
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_aftenposten_no
+  name: Афтенпостен (Норвегия)
+  url: https://www.aftenposten.no/sok?phrase=Syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_szukaj_gazeta_pl
+  name: Gazeta.p (Польша)
+  url: https://szukaj.gazeta.pl/wyszukaj/artykul?query=Syria&dxx=126213
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_rp_pl
+  name: Rzeczpospolita (Польша)
+  url: https://www.rp.pl/szukaj/Syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_sapo_pt
+  name: SAPO.pt (Португалия)
+  url: https://www.sapo.pt/pesquisa/web/noticias?q=S%C3%ADria#gsc.tab=0&gsc.q=S%C3%ADria&gsc.sort=date
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_rr_sapo_pt
+  name: Ренессанс (Португалия)
+  url: https://rr.sapo.pt/search.aspx?q=S%C3%ADria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_cas_sk
+  name: Novy cas, газета | Новое время (Словакия)
+  url: https://www.cas.sk/vyhladavanie/?q=S%C3%BDria&sn=&hash=b5f1cddf5a3
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_dnevnik_si
+  name: www.dnevnik.si (Словения)
+  url: http://www.dnevnik.si/article-search/?search=Sirija
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_liberation_fr
+  name: Libération (Франция))
+  url: https://www.liberation.fr/tags/syrie/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_hledani_rozhlas_cz
+  name: Český rozhlas (Чехия)
+  url: https://hledani.rozhlas.cz/?q=S%C3%BDrie
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_nzz_ch
+  name: Нойе Цюрхер Цайтунг (Швейцария)
+  url: https://www.nzz.ch/suche?q=Syrien&filter=none
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_aftonbladet_se
+  name: А̀фтонбла́дет (Швеция)
+  url: https://www.aftonbladet.se/sok?query=Syrien
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_intellinews_com
+  name: bne IntelliNews
+  url: https://www.intellinews.com/search/?search_for=syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_lepoint_fr
+  name: Syria - Recherche Le Point.fr
+  url: https://www.lepoint.fr/recherche/index.php?query=Syria&sort=date_desc
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_aljazeera_net
+  name: Аль-Джазира
+  url: https://www.aljazeera.net/where/arab/syria/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_newarab_com
+  name: новостное издание «Нью Араб»
+  url: https://www.newarab.com/tag/post-assad-syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_en_mehrnews_com
+  name: иранское информационное агентство «МЕХР ньюс
+  url: https://en.mehrnews.com/search?a=0&q=Syria&dr=all&df=&dt=&sort=date&pageSize=20
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_ru_irna_ir
+  name: иранское агентство новостей ИРНА
+  url: https://ru.irna.ir/search?a=0&q=%D1%81%D0%B8%D1%80%D0%B8%D1%8F&dr=all&df=&dt=&sort=date&pageSize=20
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_baghdadtoday_news
+  name: информационное издание «Багдад Тудэй»
+  url: https://baghdadtoday.news/lastnews
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_albawaba_com
+  name: Al Bawaba (Аль Баваба) ОАЭ
+  url: https://www.albawaba.com/search?captcha_sid=734424&captcha_token=0zplQU6O7kPXKBIMbAkUcDj9Qv9tZZhfB8msQj3_B7o&captcha_response=Q2G5W&keyword=syria&sort_by=created&url=
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_wam_ae
+  name: Информационное агенство ОАЭ
+  url: https://www.wam.ae/ar/list/latest-news
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_arabnews_com
+  name: Арабские новости
+  url: https://www.arabnews.com/search/site/syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_newsru_co_il
+  name: Newsru.co.il (Израиль)
+  url: https://www.newsru.co.il/tags/syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_aljazeera_com
+  name: Сирия от Al Jazeera
+  url: https://www.aljazeera.com/where/syria/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_mei_edu
+  name: Middle East Institute
+  url: https://www.mei.edu/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_aps_dz
+  name: Алжирское информационное агентство
+  url: https://www.aps.dz/ru/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_qna_org_qa
+  name: Катарское информационное агентство
+  url: https://qna.org.qa/en
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_petra_gov_jo
+  name: Иорданское информационное агентство
+  url: https://petra.gov.jo/Include/Search.jsp?lang=ar&keyword=%D8%B3%D9%88%D8%B1%D9%8A%D8%A7#page-23
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_presstv_ir
+  name: PressTV
+  url: https://www.presstv.ir/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_hindustantimes_com
+  name: 'Israel Iran news war LIVE: US confirms air base in Qatar targeted, says no
+    casualties reported | Hindustan Times'
+  url: https://www.hindustantimes.com/world-news/israel-iran-war-conflict-live-updates-us-strikes-nuclear-sites-trump-netanyahu-khamenei-strait-of-hormuz-unsc-meet-101750636626086.html
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_thenationalnews_com
+  name: The National (ОАЭ)
+  url: https://www.thenationalnews.com/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_jpost_com
+  name: The Jerusalem Post - All News from the Middle East, Israel, and the Jewish
+    World
+  url: https://www.jpost.com/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_facebook_com
+  name: Halab Today TV قناة حلب اليوم | Facebook
+  url: https://www.facebook.com/HalabTodayTV/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_en_majalla_com
+  name: Аль-Махалла (Саудовская Аравия)
+  url: https://en.majalla.com/search?search_api_fulltext=syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_tccb_gov_tr
+  name: Администрация Президента Турции
+  url: https://www.tccb.gov.tr/ar/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_msb_gov_tr
+  name: МО Турции
+  url: https://www.msb.gov.tr/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_aa_com_tr
+  name: Анадолу
+  url: https://www.aa.com.tr/ru/search/?s=%D1%81%D0%B8%D1%80%D0%B8%D1%8F
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_dailysabah_com
+  name: Syria | Search Results | Daily Sabah
+  url: https://www.dailysabah.com/search?query=Syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_hurriyet_com_tr
+  name: турецкое издание «Хюрриет»
+  url: https://www.hurriyet.com.tr/haberleri/suriye
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_ankahaber_net
+  name: Информационное агентство Анка
+  url: https://www.ankahaber.net/haber/etiket/%20Suriye
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_hawarnews_com
+  name: ANHA
+  url: https://hawarnews.com/ru/search?q=Syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_milliyet_com_tr
+  name: Milliyet, газета (Турция)
+  url: https://www.milliyet.com.tr/haberleri/suriye
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_hurriyetdailynews_com
+  name: Hurriyet Daily News
+  url: https://www.hurriyetdailynews.com/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_iletisim_gov_tr
+  name: The Republic of Türkiye Directorate of Communications
+  url: https://www.iletisim.gov.tr/english
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_yetkinreport_com
+  name: Отчет Йеткина
+  url: https://yetkinreport.com/en/category/the-middle-east-political-and-economic-affairs/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_yetkinreport_com_1
+  name: Yetkin Report
+  url: https://yetkinreport.com/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_syria_tv
+  name: Сирийское телевидение
+  url: https://www.syria.tv/%D8%A3%D8%AE%D8%A8%D8%A7%D8%B1-%D8%B3%D9%88%D8%B1%D9%8A%D8%A7/%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A%D8%A9
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_sana_sy
+  name: Сирийское арабское информационное агентство – САНА
+  url: https://sana.sy/en/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_enabbaladi_net
+  name: Enab Baladi
+  url: https://www.enabbaladi.net/category/politics/syria/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_anna_news_info
+  name: СИРИЯ - ANNA NEWS
+  url: https://anna-news.info/category/siriya/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_pministry_gov_sy
+  name: Председательство в Совете министров | Премьер-министр Сирии
+  url: https://pministry.gov.sy/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_levant24_com
+  name: levant24
+  url: https://levant24.com/category/news/national/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_syria_tv_1
+  name: Сирийское ТВ | Последние новости из Сирии сегодня
+  url: https://www.syria.tv/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_mofaex_gov_sy
+  name: МИД Сирии
+  url: https://mofaex.gov.sy/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_reliefweb_int
+  name: Обзор внутренне перемещенных лиц и возвращающихся внутренне перемещенных лиц
+    в провинциях Сирии (по состоянию на 19 апре
+  url: https://reliefweb.int/report/syrian-arab-republic/syria-governorates-idps-and-idp-returnees-overview-19-april-2025
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_turkiyegazetesi_com_tr
+  name: Suriye Haberleri - Türkiye Gazetesi Suriye Haber
+  url: https://www.turkiyegazetesi.com.tr/arama-sonuc?keyword=Suriye
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_npasyria_com
+  name: последние новости - Северное пресс-агентство
+  url: https://npasyria.com/en/latest-news/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_syrianfinance_gov_sy
+  name: Министерство финансов - Домашняя страница
+  url: https://syrianfinance.gov.sy/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_foreign_senate_gov
+  name: Search Results | United States Senate Committee on Foreign Relations
+  url: https://www.foreign.senate.gov/search?q=syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_sy_24_com
+  name: Новости | SY24
+  url: https://www.sy-24.com/news/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_aawsat_com
+  name: Сирия | Ближний Восток
+  url: https://aawsat.com/tagslocations/%D8%B3%D9%88%D8%B1%D9%8A%D8%A7
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_rudaw_net
+  name: Ближний Восток | Rudaw.net
+  url: https://www.rudaw.net/english/middleeast
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_sana_sy_1
+  name: Новости Сирии — Сирийское арабское информационное агентство (САНА)
+  url: https://sana.sy/en/syria-news/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_alhadath_net
+  name: Курдское новостное агентство Alhadath
+  url: https://www.alhadath.net/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_mei_edu_1
+  name: Интеграция или конфликт на северо-востоке Сирии? Десять ключевых моментов,
+    которые следует учитывать — Институт Ближнего
+  url: https://mei.edu/publication/integration-or-conflict-in-northeastern-syria-ten-key-points-to-consider/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_majalla_com
+  name: Журнал Аль-Маджалла
+  url: https://www.majalla.com/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_alikhbariah_com
+  name: سياسي - الإخبارية السورية
+  url: https://alikhbariah.com/category/%d8%a3%d8%ae%d8%a8%d8%a7%d8%b1-%d8%b3%d9%88%d8%b1%d9%8a%d8%a7/%d8%b3%d9%8a%d8%a7%d8%b3%d9%8a/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_nournews_ir
+  name: 'Iran to continue supporting resistance against American-Zionist enemy: Leader
+    tells Hezbollah :: nournews'
+  url: https://nournews.ir/en/news/306752/Iran-to-continue-supporting-resistance-against-American-Zionist-enemy-Leader-tells-Hezbollah
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_93_185_156_118
+  name: Мировая - Новости
+  url: http://93.185.156.118/news/list?themes=12&source=&date_min=&date_max=&name=
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_chat_qwen_ai
+  name: Qwen Studio
+  url: https://chat.qwen.ai/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_nation_com_pk
+  name: Нация
+  url: https://www.nation.com.pk/latest?cx=partner-pub-ef0dbf7903db338c8&cof=FORID%3A10&ie=UTF-8&q=syria
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_evasiljeva_livejournal_com
+  name: 'Очередной срач между &quot;хорошими русскими&quot; и непонятки с ПАСЕ: evasiljeva
+    — ЖЖ'
+  url: https://evasiljeva.livejournal.com/232175.html
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_editorialge_com
+  name: 'Post-Assad Syria Transition [Part 01]: Damascus Dash and 2nd Republic'
+  url: https://editorialge.com/post-assad-syria-transition/
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: bm_syriaintransition_com
+  name: Мнение
+  url: https://www.syriaintransition.com/en/home/opinion
+  type: website
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: reliefweb_updates
+  name: ReliefWeb Updates
+  url: https://reliefweb.int/updates/rss.xml
+  base_url: https://reliefweb.int
+  type: rss
+  region: Global/Humanitarian
+  direction: official
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: vpn_first
+  fetch_profile: flaresolverr
+  geo_profile: global
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+  notes: OCHA ReliefWeb RSS; geo/VPN when blocked
+- id: tg_yurasumy
+  name: Yurasumy
+  url: https://t.me/yurasumy
+  telegram_handle: '@yurasumy'
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
 monitoring_policy_extended:
   priority_regions:
   - MiddleEast
@@ -1719,4 +4048,17 @@ verification_settings:
   duplicate_detection_window_hours: 48
   source_reputation_weight: 0.3
   recency_weight: 0.2
-source_catalog_merged: *id005
+aggregators:
+  newsnow:
+    enabled: true
+    type: aggregator
+    script: /home/maksim/.hermes/skills/news/newsnow_reader/scripts/read.py
+    priority: high
+    fallback_enabled: true
+  dahab_pro:
+    enabled: true
+    type: aggregator
+    url: https://www.dahab.pro/
+    collection_mode: browser_chromium
+    access_profile: js_heavy,anti_bot
+    fallback_mode: manual_verification

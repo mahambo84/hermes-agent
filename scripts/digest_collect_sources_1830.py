@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Профиль 18:30: максимум полноты, допускается длинный прогон."""
+"""Профиль 18:30: полный каталог sources.yaml (200+)."""
 
 from __future__ import annotations
 
@@ -7,29 +7,24 @@ import os
 import runpy
 import subprocess
 import sys
+from pathlib import Path
+
+_SCRIPTS = Path(__file__).resolve().parent.parent / "digest" / "scripts"
+sys.path.insert(0, str(_SCRIPTS))
+from digest_collect_env import apply_collect_env, apply_llm_selection_defaults  # noqa: E402
 
 
 if __name__ == "__main__":
-    # * Профиль 18:30 (приоритет полноты над временем выполнения).
-    os.environ.setdefault("HERMES_LLM_SELECTION_ENABLED", "1")
-    os.environ.setdefault("HERMES_DIGEST_ENABLE_EMBEDDING", "1")
-    os.environ.setdefault("HERMES_LLM_SELECTION_MAX_STAGE_SEC", "1200")
-    os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_SIZE", "8")
-    os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_TIMEOUT_SEC", "150")
-    os.environ.setdefault("HERMES_LLM_SELECTION_MAX_RETRIES", "3")
-    os.environ.setdefault("HERMES_HYBRID_INCLUDE_THRESHOLD", "2.5")
+    sources = apply_collect_env("daily_full", mode="daily")
+    apply_llm_selection_defaults()
     os.environ.setdefault("HERMES_HYBRID_REVIEW_THRESHOLD", "1.0")
-    os.environ.setdefault("HERMES_HYBRID_HARD_INCLUDE_MIN_SIGNALS", "2")
-    os.environ.setdefault("HERMES_DYNAMIC_KEYWORDS_TTL_DAYS", "7")
-    os.environ.setdefault("HERMES_DYNAMIC_KEYWORDS_MAX_NEW_PER_DAY", "80")
-    os.environ.setdefault("HERMES_DYNAMIC_KEYWORDS_REMOVE_AFTER_MISSES", "2")
-    mode = os.environ.setdefault("HERMES_DIGEST_MODE", "daily")
-    os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
-    runpy.run_path("/home/maksim/.hermes/digest/scripts/collect_sources.py", run_name="__main__")
+    print(f"## DIGEST_SOURCES_CATALOG path={sources} profile=daily_full slot=18:30", flush=True)
+    runpy.run_path(str(_SCRIPTS / "collect_sources.py"), run_name="__main__")
+    mode = os.environ.get("HERMES_DIGEST_MODE", "daily")
     subprocess.run(
         [
             sys.executable,
-            "/home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py",
+            str(_SCRIPTS / "digest_pipeline_orchestrator.py"),
             "--mode",
             mode,
             "--backend",
@@ -37,12 +32,11 @@ if __name__ == "__main__":
         ],
         check=False,
     )
-    runpy.run_path("/home/maksim/.hermes/digest/scripts/assemble_digest.py", run_name="__main__")
-    if os.environ.get("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1").strip().lower() not in ("0", "false", "no", "off"):
-        subprocess.run(
-            [
-                sys.executable,
-                "/home/maksim/.hermes/digest/scripts/editorial_chain.py",
-            ],
-            check=False,
-        )
+    runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
+    if os.environ.get("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    ):
+        subprocess.run([sys.executable, str(_SCRIPTS / "editorial_chain.py")], check=False)

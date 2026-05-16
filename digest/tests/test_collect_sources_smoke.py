@@ -45,7 +45,7 @@ class SourcesYamlIntegrityTests(unittest.TestCase):
         # (мёртвые handle удаляются скриптами, новые добавляются вручную).
         # Health-floor: 9 C1 + ~15 C2/C3 = ~25 — больше этого не должно
         # просесть без явного решения архитектора.
-        self.assertGreaterEqual(len(catalog), 40)
+        self.assertGreaterEqual(len(catalog), 190)
 
     def test_no_duplicate_ids(self) -> None:
         ids = [e["id"] for e in self.data["source_catalog"]]
@@ -63,6 +63,19 @@ class SourcesYamlIntegrityTests(unittest.TestCase):
         self.assertEqual(meta["by_type"]["website"], by_type.get("website", 0))
         self.assertEqual(meta["by_type"]["telegram"], by_type.get("telegram", 0))
         self.assertEqual(meta["by_type"]["manual"], by_type.get("manual", 0))
+        self.assertEqual(meta["by_type"].get("social_browser", 0), by_type.get("social_browser", 0))
+
+    def test_no_duplicate_telegram_handles(self) -> None:
+        handles: list[str] = []
+        for entry in self.data["source_catalog"]:
+            h = (entry.get("telegram_handle") or "").lstrip("@").lower()
+            if not h and entry.get("url") and "t.me" in entry.get("url", ""):
+                import re
+                m = re.search(r"/s/([^/?]+)", entry["url"])
+                h = m.group(1).lower() if m else ""
+            if h:
+                handles.append(h)
+        self.assertEqual(len(handles), len(set(handles)))
 
     def test_source_roles_refs_exist(self) -> None:
         ids = {e["id"] for e in self.data["source_catalog"]}
@@ -95,9 +108,11 @@ class CollectSourcesShimTests(unittest.TestCase):
         self.assertIn("telegram_open_channels", sources)
         self.assertIn("telegram_closed_channels", sources)
         self.assertIn("manual_intake", sources)
+        self.assertIn("social_browser", sources)
         self.assertGreater(len(sources["rss"]["feeds"]), 0)
         self.assertGreater(len(sources["websites"]["urls"]), 0)
         self.assertGreater(len(sources["telegram_open_channels"]["channels"]), 0)
+        self.assertGreaterEqual(len(sources["social_browser"]["urls"]), 35)
 
 
 class BuildSourceInventoryTests(unittest.TestCase):
@@ -109,12 +124,16 @@ class BuildSourceInventoryTests(unittest.TestCase):
             loaded["sources"], loaded["catalog"]
         )
         groups = inv["groups"]
-        self.assertEqual(
-            groups["rss"] + groups["websites"]
-            + groups["telegram_open_channels"] + groups["telegram_closed_channels"]
-            + groups["manual_intake"],
-            inv["catalog_size"],
+        grouped = (
+            groups["rss"]
+            + groups["websites"]
+            + groups["telegram_open_channels"]
+            + groups["telegram_closed_channels"]
+            + groups["manual_intake"]
+            + groups.get("social_browser", 0)
+            + groups.get("aggregator", 0)
         )
+        self.assertEqual(grouped, inv["catalog_size"])
         self.assertEqual(inv["catalog_size"], len(loaded["catalog"]))
 
     def test_inventory_includes_closed_telegram(self) -> None:

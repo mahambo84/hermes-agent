@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""
-Обертка для недельной сводки: включает weekly-режим сбора источников.
-
-Те же дефолты, что и в digest_collect_sources.py: эмбеддинги, editorial_chain, hermes_delegate.
-"""
+"""Недельная сводка: полный каталог sources.yaml (200+)."""
 
 from __future__ import annotations
 
@@ -11,6 +7,11 @@ import os
 import runpy
 import subprocess
 import sys
+from pathlib import Path
+
+_SCRIPTS = Path(__file__).resolve().parent.parent / "digest" / "scripts"
+sys.path.insert(0, str(_SCRIPTS))
+from digest_collect_env import apply_collect_env, apply_llm_selection_defaults  # noqa: E402
 
 
 def _editorial_chain_runs() -> bool:
@@ -19,16 +20,15 @@ def _editorial_chain_runs() -> bool:
 
 
 if __name__ == "__main__":
-    mode = "weekly"
-    os.environ["HERMES_DIGEST_MODE"] = mode
-    os.environ.setdefault("HERMES_DIGEST_ENABLE_EMBEDDING", "1")
-    os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
-    os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
-    runpy.run_path("/home/maksim/.hermes/digest/scripts/collect_sources.py", run_name="__main__")
+    sources = apply_collect_env("weekly_full", mode="weekly")
+    apply_llm_selection_defaults()
+    print(f"## DIGEST_SOURCES_CATALOG path={sources} profile=weekly_full", flush=True)
+    runpy.run_path(str(_SCRIPTS / "collect_sources.py"), run_name="__main__")
+    mode = os.environ.get("HERMES_DIGEST_MODE", "weekly")
     subprocess.run(
         [
             sys.executable,
-            "/home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py",
+            str(_SCRIPTS / "digest_pipeline_orchestrator.py"),
             "--mode",
             mode,
             "--backend",
@@ -36,12 +36,6 @@ if __name__ == "__main__":
         ],
         check=True,
     )
-    runpy.run_path("/home/maksim/.hermes/digest/scripts/assemble_digest.py", run_name="__main__")
+    runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
     if _editorial_chain_runs():
-        subprocess.run(
-            [
-                sys.executable,
-                "/home/maksim/.hermes/digest/scripts/editorial_chain.py",
-            ],
-            check=False,
-        )
+        subprocess.run([sys.executable, str(_SCRIPTS / "editorial_chain.py")], check=False)

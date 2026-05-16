@@ -109,10 +109,32 @@ python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py --re
 
 ## Runbook проверки источников
 
-Базовый прогон:
+Каталог **268** источников в [`digest/sources.yaml`](/home/maksim/.hermes/digest/sources.yaml) (`source_catalog`: RSS, websites, Telegram, X/social_browser, aggregators).
 
-- `python3 /home/maksim/.hermes/scripts/digest_collect_sources.py`
-- `python3 /home/maksim/.hermes/scripts/digest_collect_sources_weekly.py`
+Импорт/аудит закладок:
+
+- `python3 /home/maksim/.hermes/digest/scripts/bookmark_catalog_migrate.py --audit`
+- `python3 /home/maksim/.hermes/digest/scripts/bookmark_catalog_migrate.py --import` (создаёт backup `sources.yaml.backup_*`)
+
+Приёмка одного или всех источников:
+
+- `python3 /home/maksim/.hermes/digest/scripts/source_probe.py --id reliefweb_updates`
+- `python3 /home/maksim/.hermes/digest/scripts/source_probe.py --limit 10`
+
+X.com (сессия для cron 05:30):
+
+- Закрыть Chromium, затем: `python3 /home/maksim/.hermes/digest/scripts/x_export_storage_state.py --from-chromium`
+- Пакетный тест X: `python3 /home/maksim/.hermes/digest/scripts/x_social_browser_batch_test.py`
+
+Базовый прогон (все обёртки выставляют `HERMES_DIGEST_SOURCES_FILE` → полный `sources.yaml`):
+
+- `python3 /home/maksim/.hermes/scripts/digest_collect_sources.py` — on-demand (профиль `daily_ondemand`)
+- `python3 /home/maksim/.hermes/scripts/digest_collect_sources_0630.py` — cron 05:30 (`daily_full`)
+- `python3 /home/maksim/.hermes/scripts/digest_collect_sources_1830.py` — cron 18:30 (`daily_full`)
+- `python3 /home/maksim/.hermes/scripts/digest_collect_sources_weekly.py` — cron пн 07:00 (`weekly_full`)
+- `python3 /home/maksim/.hermes/digest/scripts/run_digest_pipeline.py --mode daily` — email-пайплайн с тем же каталогом
+
+В stdout обёрток ищите маркер: `## DIGEST_SOURCES_CATALOG path=...`
 
 Переменная окружения **`HERMES_DIGEST_WINDOW_HOURS`** (целое число часов): окно включения публикаций в evidence для режима **daily** в [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py). Если не задана, используется **48 часов**, в соответствии с `policies.novelty.window_hours` в [`contracts.yaml`](/home/maksim/.hermes/digest/contracts.yaml). Режим **weekly** не затрагивается.
 

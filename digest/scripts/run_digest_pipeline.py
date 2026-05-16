@@ -99,7 +99,7 @@ SYSTEM_PYTHON = Path("/usr/bin/python3")
 # * HERMES_LLM_SELECTION_MAX_STAGE_SEC таймаут поднимается автоматически, либо задайте DIGEST_COLLECT_TIMEOUT_SEC.
 STAGE_TIMEOUTS = {
     "daily": {
-        "collect": 3600,  # УВЕЛИЧЕНО: с 1200 до 3600 сек (20→60 мин) для обработки всех источников
+        "collect": 3600,
         "multi_agent": 1800,
         "assemble": 60,
         "rescore": 600,
@@ -107,7 +107,7 @@ STAGE_TIMEOUTS = {
         "drain": 120,
     },
     "weekly": {
-        "collect": 2400,
+        "collect": 4200,
         "multi_agent": 3600,
         "assemble": 60,
         "rescore": 1200,
@@ -115,6 +115,29 @@ STAGE_TIMEOUTS = {
         "drain": 120,
     },
 }
+
+
+def _apply_full_catalog_env_to_dict(env: dict, mode: str) -> Path:
+    """Подмешивает env полного каталога (sources.yaml 200+) в dict для subprocess."""
+    if str(SCRIPTS_DIR) not in sys.path:
+        sys.path.insert(0, str(SCRIPTS_DIR))
+    from digest_collect_env import apply_collect_env  # noqa: WPS433
+
+    profile = "weekly_full" if mode == "weekly" else "daily_full"
+    sources = apply_collect_env(profile, mode=mode)
+    prefixes = (
+        "HERMES_DIGEST_",
+        "DIGEST_COLLECT_",
+        "DIGEST_PIPELINE_",
+        "HERMES_RSS_",
+        "HERMES_WEBSITES_",
+        "HERMES_SOCIAL_",
+    )
+    for key, value in os.environ.items():
+        if key.startswith(prefixes):
+            env[key] = value
+    env["HERMES_DIGEST_SOURCES_FILE"] = str(sources)
+    return sources
 
 
 def _float_env_stage(name: str, default: float, env: dict) -> float:
@@ -137,18 +160,21 @@ def resolve_collect_timeout_sec(mode: str, env: dict) -> tuple[int, int]:
     DIGEST_COLLECT_TIMEOUT_ALLOW_BELOW_ESTIMATE=1 (для отладки).
     """
     table = int(STAGE_TIMEOUTS[mode]["collect"])
-    brss = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_RSS_SEC", 40.0, env)
-    bweb = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC", 22.0, env)
-    btg = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC", 28.0, env)
-    bfallback = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC", 10.0, env)
+    brss = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_RSS_SEC", 120.0, env)
+    bweb = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC", 300.0, env)
+    btg = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC", 120.0, env)
+    bsocial = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC", 900.0, env)
+    bfallback = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC", 120.0, env)
     bnews = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC", 30.0, env)
-    bfull = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC", 75.0, env)
+    bfull = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC", 120.0, env)
     try:
         llm_cap = int(str(env.get("HERMES_LLM_SELECTION_MAX_STAGE_SEC") or "900").strip() or "900")
     except ValueError:
         llm_cap = 900
 
-    sequential_io = brss + bweb + btg + max(bfallback, 60.0) + bfallback + bnews + bfallback
+    sequential_io = (
+        brss + bweb + btg + bsocial + max(bfallback, 60.0) + bfallback + bnews + bfallback
+    )
     post_io_slack = bfull + 420.0
     estimated = int(sequential_io + post_io_slack + float(llm_cap) + 300.0)
     floor = max(table, estimated)
@@ -864,6 +890,7 @@ def main() -> int:
 
     env = load_env_secrets()
     env["HERMES_DIGEST_MODE"] = args.mode
+    sources_path = _apply_full_catalog_env_to_dict(env, args.mode)
     if run_multi_agent:
         env["HERMES_DIGEST_MULTI_AGENT"] = "1"
         if args.digest_pipeline_backend:
@@ -883,7 +910,10 @@ def main() -> int:
         "contracts": [],
     }
 
-    logger.log(f"=== START run_digest_pipeline mode={args.mode} job_id={job_id} python={py} ===")
+    logger.log(
+        f"=== START run_digest_pipeline mode={args.mode} job_id={job_id} python={py} "
+        f"sources={sources_path} ==="
+    )
 
     timeouts = dict(STAGE_TIMEOUTS[args.mode])
     collect_timeout, collect_table = resolve_collect_timeout_sec(args.mode, env)

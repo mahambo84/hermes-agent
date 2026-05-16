@@ -133,6 +133,8 @@ class RenderRequest(BaseModel):
     # ! VPN делает digest/scripts/vpn_controller.py до вызова /render.
     geo_profile: str | None = None
     accept_cookies: bool = True
+    # * Явный путь к Playwright storage_state (например X.com после headed-логина).
+    storage_state_path: str | None = None
 
 
 class RenderResponse(BaseModel):
@@ -170,6 +172,22 @@ def _vpn_proxy_kwargs() -> dict | None:
     if not url:
         return None
     return {"server": url}
+
+
+async def _context_from_storage_state(storage_state_path: str) -> BrowserContext:
+    """Эфемерный context с явным storage_state (X.com и др.)."""
+    if _chromium is None:
+        raise HTTPException(status_code=503, detail="playwright_not_ready")
+    state = Path(storage_state_path)
+    if not state.is_file():
+        raise HTTPException(status_code=400, detail=f"storage_state_missing:{storage_state_path}")
+    return await _chromium.new_context(
+        user_agent=random.choice(UA_POOL),
+        viewport={"width": 1366, "height": 768},
+        locale="en-US",
+        storage_state=str(state),
+        proxy=_vpn_proxy_kwargs(),
+    )
 
 
 async def _get_or_create_context(domain: str, persistent: bool) -> BrowserContext:
@@ -347,7 +365,12 @@ async def _fetch_playwright(req: RenderRequest) -> RenderResponse:
         raise HTTPException(status_code=503, detail="playwright_not_ready")
     start = time.monotonic()
     domain = _domain(req.url)
-    ctx = await _get_or_create_context(domain, persistent=req.persistent)
+    ephemeral_ctx = None
+    if req.storage_state_path:
+        ctx = await _context_from_storage_state(req.storage_state_path)
+        ephemeral_ctx = ctx
+    else:
+        ctx = await _get_or_create_context(domain, persistent=req.persistent)
     page = await ctx.new_page()
     try:
         if _stealth is not None and req.fetch_profile in {"playwright_stealth", "playwright_stealth_geo"}:
@@ -405,7 +428,12 @@ async def _fetch_playwright(req: RenderRequest) -> RenderResponse:
             await page.close()
         except Exception:  # noqa: BLE001
             pass
-        if req.persistent:
+        if ephemeral_ctx is not None:
+            try:
+                await ephemeral_ctx.close()
+            except Exception:  # noqa: BLE001
+                pass
+        elif req.persistent:
             await _save_context_state(domain, ctx)
 
 
