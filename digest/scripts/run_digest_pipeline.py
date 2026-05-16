@@ -162,7 +162,7 @@ def resolve_collect_timeout_sec(mode: str, env: dict) -> tuple[int, int]:
     table = int(STAGE_TIMEOUTS[mode]["collect"])
     brss = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_RSS_SEC", 120.0, env)
     bweb = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC", 300.0, env)
-    btg = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC", 120.0, env)
+    btg = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC", 300.0, env)
     bsocial = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC", 900.0, env)
     bfallback = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC", 120.0, env)
     bnews = _float_env_stage("HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC", 30.0, env)

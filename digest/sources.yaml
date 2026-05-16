@@ -3,7 +3,7 @@ description: Полная база источников для военно-по
   версия с верифицированными URL и закрытыми каналами)
 metadata:
   last_updated: '2026-05-16 12:00:00+03:00'
-  total_sources: 268
+  total_sources: 262
   c1_official: 5
   c2_verified: 7
   c3_analytics: 5
@@ -90,7 +90,7 @@ metadata:
   by_type:
     rss: 24
     website: 135
-    telegram: 64
+    telegram: 58
     manual: 3
     aggregator: 3
     social_browser: 39
@@ -715,7 +715,8 @@ source_catalog:
   verification_success: 0.5
 - id: tg_iranist1
   name: IRANist 1
-  url: https://t.me/iranist1
+  url: https://t.me/IRANist1
+  telegram_handle: '@IRANist1'
   type: telegram
   region: MiddleEast/Iran
   direction: telegram_channel
@@ -1464,51 +1465,6 @@ source_catalog:
   fetch_profile: mtproto
   telegram_handle: '@turknws'
   collection_mode: telegram
-- id: tg_bm_oleg_blokhin
-  name: Oleg Blokhin
-  url: https://t.me/s/Oleg_Blokhin
-  type: telegram
-  region: MiddleEast
-  direction: media
-  class: C3
-  access_profile: open
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-  fetch_profile: mtproto
-  telegram_handle: '@Oleg_Blokhin'
-  collection_mode: telegram
-- id: tg_bm_protest_syria
-  name: Protest | Сирия
-  url: https://t.me/s/protest_syria
-  type: telegram
-  region: MiddleEast
-  direction: media
-  class: C3
-  access_profile: open
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-  fetch_profile: mtproto
-  telegram_handle: '@protest_syria'
-  collection_mode: telegram
-- id: tg_bm_trtnarusskom
-  name: TRT на русском
-  url: https://t.me/s/trtnarusskom
-  type: telegram
-  region: MiddleEast
-  direction: media
-  class: C3
-  access_profile: open
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-  fetch_profile: mtproto
-  telegram_handle: '@trtnarusskom'
-  collection_mode: telegram
 - id: tg_bm_voyna_syria
   name: Реальная война | Сирия
   url: https://t.me/s/voyna_syria
@@ -1538,36 +1494,6 @@ source_catalog:
   verification_success: 0.5
   fetch_profile: mtproto
   telegram_handle: '@SyriaAgency'
-  collection_mode: telegram
-- id: tg_bm_tass_agency
-  name: ТАСС
-  url: https://t.me/s/tass_agency
-  type: telegram
-  region: MiddleEast
-  direction: media
-  class: C3
-  access_profile: open
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-  fetch_profile: mtproto
-  telegram_handle: '@tass_agency'
-  collection_mode: telegram
-- id: tg_bm_bbbreaking
-  name: Раньше всех. Ну почти. – Telegram
-  url: https://t.me/s/bbbreaking
-  type: telegram
-  region: MiddleEast
-  direction: media
-  class: C3
-  access_profile: open
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-  fetch_profile: mtproto
-  telegram_handle: '@bbbreaking'
   collection_mode: telegram
 - id: tg_bm_halab_today
   name: Halab Today – Telegram
@@ -1628,21 +1554,6 @@ source_catalog:
   verification_success: 0.5
   fetch_profile: mtproto
   telegram_handle: '@U_S_CENTCOM'
-  collection_mode: telegram
-- id: tg_bm_sof_news24
-  name: SOF_news – Telegram
-  url: https://t.me/s/sof_news24
-  type: telegram
-  region: MiddleEast
-  direction: media
-  class: C3
-  access_profile: open
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-  fetch_profile: mtproto
-  telegram_handle: '@sof_news24'
   collection_mode: telegram
 - id: tg_bm_ot_portal_news
   name: Восточная Трибуна | Новости – Telegram

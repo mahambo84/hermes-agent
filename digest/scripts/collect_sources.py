@@ -79,6 +79,9 @@ SOURCE_QUEUE_FILE = RUNTIME_DIR / "source_queue_latest.json"
 SOURCE_COVERAGE_FILE = RUNTIME_DIR / "source_coverage_latest.json"
 GPU_DEGRADATION_METRICS_FILE = RUNTIME_DIR / "gpu_degradation_metrics_latest.json"
 ACCEPTANCE_REPORT_FILE = RUNTIME_DIR / "source_pipeline_acceptance_report.md"
+TELEGRAM_COLLECT_REPORT_FILE = RUNTIME_DIR / "telegram_collect_report_latest.json"
+TME_STATIC_HTTP_TIMEOUT_SEC = _float_env("HERMES_TELEGRAM_TME_STATIC_TIMEOUT_SEC", 9.0)
+_TELEGRAM_CLASS_ORDER = {"C1": 0, "C2": 1, "C3": 2, "C4": 3, "C5": 4}
 LLM_SELECTION_QUEUE_FILE = RUNTIME_DIR / "llm_selection_queue.jsonl"
 LLM_SELECTION_RESULTS_FILE = RUNTIME_DIR / "llm_selection_results.jsonl"
 LLM_SELECTION_STATE_FILE = RUNTIME_DIR / "llm_selection_state.json"
@@ -111,7 +114,7 @@ STAGE_BUDGETS_SEC = {
     "rss": _float_env("HERMES_DIGEST_STAGE_BUDGET_RSS_SEC", 40.0),
     "newsnow": _float_env("HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC", 30.0),
     "websites": _float_env("HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC", 22.0),
-    "telegram": _float_env("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC", 28.0),
+    "telegram": _float_env("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC", 120.0),
     "social_browser": _float_env("HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC", 600.0),
     "fallback": _float_env("HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC", 10.0),
     "synthesis_guard": _float_env("HERMES_DIGEST_STAGE_BUDGET_SYNTHESIS_GUARD_SEC", 5.0),
@@ -425,6 +428,7 @@ def _build_sources_shim_from_catalog(catalog: list[dict]) -> dict:
                 "name": entry.get("name"),
                 "region": entry.get("region"),
                 "class": entry.get("class"),
+                "early_signal": bool(entry.get("early_signal")),
                 "direction": entry.get("direction", "telegram_channel"),
                 "access_profile": entry.get("access_profile", "open"),
             })
@@ -623,28 +627,39 @@ def validate_sources_ready(loaded: dict, inventory: dict) -> dict:
     }
 
 
+def _infer_telegram_handle(raw: dict) -> str:
+    handle = normalize_text(raw.get("telegram_handle", "") or raw.get("handle", ""))
+    if handle and not handle.startswith("@"):
+        handle = f"@{handle}"
+    if handle:
+        return handle
+    url = normalize_text(raw.get("url", ""))
+    if url:
+        tail = url.rstrip("/").rsplit("/", 1)[-1]
+        if tail:
+            return f"@{tail}"
+    return ""
+
+
 def sanitize_telegram_channels(raw_channels: list, is_closed: bool = False) -> list[dict]:
     channels = []
     for idx, raw in enumerate(raw_channels or []):
         if not isinstance(raw, dict):
             continue
-        handle = normalize_text(raw.get("telegram_handle", ""))
-        if not handle:
-            legacy = normalize_text(raw.get("handle", ""))
-            if legacy:
-                handle = legacy
-        if handle and not handle.startswith("@"):
-            handle = f"@{handle}"
+        handle = _infer_telegram_handle(raw)
         if not handle:
             continue
         channel_id = normalize_text(raw.get("id", "")) or f"tg_{handle.lstrip('@').lower()}"
+        source_class = normalize_text(raw.get("class", "C3")).upper() or "C3"
         channels.append(
             {
                 "id": channel_id,
                 "telegram_handle": handle,
                 "name": normalize_text(raw.get("name", "")) or handle,
                 "region": normalize_text(raw.get("region", "")) or "Unknown/Unknown",
-                "source_class": normalize_text(raw.get("class", "C3")).upper() or "C3",
+                "class": source_class,
+                "source_class": source_class,
+                "early_signal": bool(raw.get("early_signal")),
                 "direction": normalize_text(raw.get("direction", "telegram_channel")) or "telegram_channel",
                 "access_profile": normalize_text(raw.get("access_profile", "auth_required" if is_closed else "open")) or "open",
                 "collection_mode": normalize_text(raw.get("collection_mode", "telegram")) or "telegram",
@@ -2302,7 +2317,7 @@ def _fetch_telegram_one(channel: dict, mtproto_client) -> dict:
             base_row["mtproto_error"] = str(exc)[:200]
     # * Fallback: статика t.me/s/{handle}
     url = f"https://t.me/s/{handle.lstrip('@')}"
-    ok, response = http_get(url, timeout_sec=3)
+    ok, response = http_get(url, timeout_sec=max(3.0, TME_STATIC_HTTP_TIMEOUT_SEC))
     if not ok:
         return {
             **base_row,
@@ -2322,17 +2337,139 @@ def _fetch_telegram_one(channel: dict, mtproto_client) -> dict:
         source_id=cid,
         limit=lim,
     )
-    if not news_items and items_count > 0:
-        news_items = []
+    if news_items:
+        page_status = "ok"
+        page_error = None
+    elif items_count > 0:
+        page_status = "partial"
+        page_error = "empty_or_unparsable_channel_page"
+    else:
+        page_status = "partial"
+        page_error = "empty_or_unparsable_channel_page"
     return {
         **base_row,
         "url": url,
-        "status": "ok" if items_count > 0 else "partial",
+        "status": page_status,
         "items_count": items_count,
         "items": news_items,
-        "error": None if items_count > 0 else "empty_or_unparsable_channel_page",
+        "error": page_error,
         "fallback_used": "tme_static",
     }
+
+
+def _telegram_channel_sort_key(channel: dict) -> tuple:
+    cls = normalize_text(channel.get("class") or channel.get("source_class", "C9")).upper()
+    class_rank = _TELEGRAM_CLASS_ORDER.get(cls, 9)
+    early_rank = 0 if channel.get("early_signal") else 1
+    return (class_rank, early_rank, normalize_text(channel.get("name", "")))
+
+
+def _dedupe_telegram_channels(channels: list[dict]) -> list[dict]:
+    best_by_handle: dict[str, dict] = {}
+    for channel in channels:
+        handle = normalize_text(channel.get("telegram_handle", "")).lower()
+        if not handle:
+            continue
+        prev = best_by_handle.get(handle)
+        if prev is None:
+            best_by_handle[handle] = channel
+            continue
+        prev_cls = _TELEGRAM_CLASS_ORDER.get(
+            normalize_text(prev.get("class") or prev.get("source_class", "C9")).upper(),
+            9,
+        )
+        new_cls = _TELEGRAM_CLASS_ORDER.get(
+            normalize_text(channel.get("class") or channel.get("source_class", "C9")).upper(),
+            9,
+        )
+        if new_cls < prev_cls:
+            best_by_handle[handle] = channel
+        elif new_cls == prev_cls and channel.get("early_signal") and not prev.get("early_signal"):
+            best_by_handle[handle] = channel
+    return list(best_by_handle.values())
+
+
+def _sort_telegram_channels_for_collect(channels: list[dict]) -> list[dict]:
+    return sorted(channels, key=_telegram_channel_sort_key)
+
+
+def _telegram_skipped_budget_row(channel: dict) -> dict:
+    handle = normalize_text(channel.get("telegram_handle", ""))
+    cid = normalize_text(channel.get("id", "")) or f"tg_{handle.lstrip('@').lower()}"
+    return {
+        "source_id": cid,
+        "telegram_handle": handle,
+        "attempted_at": datetime.now(timezone.utc).isoformat(),
+        "attempted": False,
+        "status": "skipped_budget",
+        "items_count": 0,
+        "items": [],
+        "error": "telegram_stage_budget_exhausted",
+        "fallback_used": "none",
+    }
+
+
+def _build_telegram_collect_report(snapshot: dict) -> dict:
+    per_source = snapshot.get("per_source") or []
+    summary = {"ok": 0, "partial": 0, "error": 0, "skipped_budget": 0, "mtproto_fail": 0, "static_only": 0}
+    per_channel: list[dict] = []
+    for row in per_source:
+        st = str(row.get("status") or "error")
+        if st in summary:
+            summary[st] += 1
+        if row.get("mtproto_error"):
+            summary["mtproto_fail"] += 1
+        if row.get("fallback_used") == "tme_static" and st == "ok":
+            summary["static_only"] += 1
+        items = row.get("items") or []
+        per_channel.append(
+            {
+                "source_id": row.get("source_id"),
+                "telegram_handle": row.get("telegram_handle"),
+                "status": st,
+                "items_count": int(row.get("items_count", 0) or 0),
+                "parsed_items": len(items) if isinstance(items, list) else 0,
+                "fallback_used": row.get("fallback_used"),
+                "mtproto_error": row.get("mtproto_error"),
+                "error": row.get("error"),
+            }
+        )
+    return {
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "channels_total": len(per_source),
+        "budget_exhausted": bool(snapshot.get("budget_exhausted")),
+        "cutoff_reason": snapshot.get("cutoff_reason"),
+        "mtproto_active": snapshot.get("mtproto_active"),
+        "stage_elapsed_ms": snapshot.get("stage_elapsed_ms"),
+        "summary": summary,
+        "per_channel": per_channel,
+    }
+
+
+def _write_telegram_collect_report(snapshot: dict) -> None:
+    report = _build_telegram_collect_report(snapshot)
+    TELEGRAM_COLLECT_REPORT_FILE.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def _telegram_availability_detail(telegram: dict) -> str:
+    summary = telegram.get("collect_summary") or {}
+    ok_n = int(summary.get("ok", 0) or 0)
+    partial_n = int(summary.get("partial", 0) or 0)
+    err_n = int(summary.get("error", 0) or 0)
+    skipped_n = int(summary.get("skipped_budget", 0) or 0)
+    parts = [f"Telegram: {ok_n} ok"]
+    if partial_n:
+        parts.append(f"{partial_n} partial")
+    if err_n:
+        parts.append(f"{err_n} error")
+    if skipped_n:
+        parts.append(f"{skipped_n} пропущены по бюджету")
+    if telegram.get("budget_exhausted"):
+        parts.append("бюджет стадии исчерпан")
+    return ", ".join(parts) + "."
 
 
 def collect_telegram_snapshot(channels: list[dict], budget_sec: float) -> dict:
@@ -2342,7 +2479,7 @@ def collect_telegram_snapshot(channels: list[dict], budget_sec: float) -> dict:
     errors = 0
     cutoff_reason = None
     if not channels:
-        return {
+        empty = {
             "status": "ok",
             "checked": 0,
             "failed": 0,
@@ -2352,14 +2489,21 @@ def collect_telegram_snapshot(channels: list[dict], budget_sec: float) -> dict:
             "stage_elapsed_ms": 0,
             "budget_exhausted": False,
             "cutoff_reason": None,
+            "collect_summary": {},
         }
+        _write_telegram_collect_report(empty)
+        return empty
+    channels = _sort_telegram_channels_for_collect(_dedupe_telegram_channels(channels))
     mtproto_client = _resolve_mtproto_client()
+    budget_limit = max(budget_sec, 60)
     # ! MTProto клиент НЕ thread-safe (один Pyrogram loop). Если активен —
     # ! идём последовательно, чтобы не ловить race на event loop.
     if mtproto_client is not None:
-        for channel in channels:
-            if perf_counter() - start > max(budget_sec, 60):
+        for idx, channel in enumerate(channels):
+            if perf_counter() - start > budget_limit:
                 cutoff_reason = "telegram_stage_budget_exhausted"
+                for skipped in channels[idx:]:
+                    per_source.append(_telegram_skipped_budget_row(skipped))
                 break
             row = _fetch_telegram_one(channel, mtproto_client)
             per_source.append(row)
@@ -2369,29 +2513,40 @@ def collect_telegram_snapshot(channels: list[dict], budget_sec: float) -> dict:
     else:
         max_workers = min(10, max(3, len(channels)))
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
-            futures = [
-                pool.submit(_fetch_telegram_one, channel, None)
+            futures = {
+                pool.submit(_fetch_telegram_one, channel, None): channel
                 for channel in channels
-            ]
+            }
             for future in as_completed(futures):
-                if perf_counter() - start > max(budget_sec, 60):
+                if perf_counter() - start > budget_limit:
                     cutoff_reason = "telegram_stage_budget_exhausted"
                 row = future.result()
                 per_source.append(row)
                 total_items += int(row.get("items_count", 0) or 0)
                 if row.get("status") == "error":
                     errors += 1
+            if cutoff_reason:
+                done_handles = {
+                    normalize_text(r.get("telegram_handle", "")).lower()
+                    for r in per_source
+                }
+                for channel in channels:
+                    handle = normalize_text(channel.get("telegram_handle", "")).lower()
+                    if handle and handle not in done_handles:
+                        per_source.append(_telegram_skipped_budget_row(channel))
     status = "ok"
     if errors and errors == len(per_source):
         status = "error"
-    elif errors or any(it.get("status") == "partial" for it in per_source):
+    elif errors or any(
+        it.get("status") in ("partial", "skipped_budget") for it in per_source
+    ):
         status = "partial"
     flat_items: list[dict] = []
     for row in per_source:
         for it in row.get("items") or []:
             if isinstance(it, dict) and it.get("link"):
                 flat_items.append(it)
-    return {
+    snapshot = {
         "status": status,
         "checked": len(per_source),
         "failed": errors,
@@ -2403,6 +2558,10 @@ def collect_telegram_snapshot(channels: list[dict], budget_sec: float) -> dict:
         "cutoff_reason": cutoff_reason,
         "mtproto_active": mtproto_client is not None,
     }
+    report = _build_telegram_collect_report(snapshot)
+    snapshot["collect_summary"] = report.get("summary", {})
+    _write_telegram_collect_report(snapshot)
+    return snapshot
 
 
 def collect_catalog_gap_snapshot(catalog: list[dict], existing_traces: dict, budget_sec: float) -> dict:
@@ -3495,8 +3654,8 @@ def build_source_availability_report(source_snapshots: dict) -> dict:
             + ", ".join(sorted(fallback_regions))
             + "."
         )
-    if telegram.get("status") != "ok":
-        fixed_note_parts.append("Telegram-каналы частично недоступны или нечитабельны в текущем прогоне.")
+    if telegram.get("status") != "ok" or telegram.get("budget_exhausted"):
+        fixed_note_parts.append(_telegram_availability_detail(telegram))
     note = " ".join(fixed_note_parts) if overall != "ok" else "Ограничений доступности источников не выявлено."
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),

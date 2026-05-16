@@ -443,6 +443,20 @@ tail -100 /tmp/digest_run.log | grep -i "mtproto\|telegram"
 - Only clear for debugging degraded output
 - Monitor `semantic_duplicates_detected` metric — spike indicates potential cache collision
 
+### Telegram Stage Budget Exhausted / Partial Coverage
+
+**Symptom**: Editorial notes mention `Telegram: N пропущены по бюджету` or `бюджет стадии исчерпан`; `telegram_stage_budget_exhausted` in script context.
+
+**Diagnosis**:
+```bash
+cat /home/maksim/.hermes/digest/runtime/telegram_collect_report_latest.json | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('summary'), d.get('budget_exhausted'), d.get('cutoff_reason'))"
+python3 /home/maksim/.hermes/digest/scripts/source_probe.py --type telegram --telegram-batch --telegram-budget 600
+```
+
+**Defaults** (via [`digest_collect_env.py`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py)): `HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC` = 300 (daily_full), 240 (ondemand), 360 (weekly). Channels are deduped by handle, sorted C1→C5, then fetched sequentially when MTProto is active.
+
+**Report fields**: `ok`, `partial`, `error`, `skipped_budget`, `mtproto_fail`, `static_only` per channel in `per_channel[]`.
+
 ### Telegram Channel Fetch Issues
 
 **Symptom**: `mtproto_fetch_failed` and `mtproto_resolve_failed` errors in logs.

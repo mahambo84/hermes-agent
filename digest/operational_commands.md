@@ -15,6 +15,24 @@
 
 Эквивалент через общий cron UI (без выбора окна на лету): `/cron run f9218185064a` — задача `Military Digest OnDemand`, доставка как у задачи (`telegram`, email при настройке).
 
+## Тематическая сводка / реакция на событие (topic-brief)
+
+В Telegram (чат Hermes):
+
+- `/topic_brief <событие>` — полный сбор по каталогу источников и текст **«Международная реакция на событие: …»** (режим `depth=full`, окно по умолчанию 72 ч).
+- `/topic_brief_full <событие>` — то же (явный alias).
+- Флаги в строке команды: `--window 48h`, `--depth normal|full`, `--focus middle_east` (парсер: [`topic_brief_command_parser.py`](/home/maksim/.hermes/digest/scripts/topic_brief_command_parser.py)).
+
+**Технически:** агент по навыку [`topic-brief`](/home/maksim/.hermes/skills/workflows/topic-brief/SKILL.md) запускает:
+
+```bash
+python3 /home/maksim/.hermes/digest/scripts/topic_brief_run.py --depth full --topic "..." --time-window 72h
+```
+
+Ожидаемое время полного прогона: **30–90 минут** (весь каталог RSS/websites/Telegram/X). Артефакты: `digest/runtime/topic_brief/<slug>/<run_id>/reaction.md`.
+
+Dry-run (без сбора): `--dry-run`.
+
 ## Плановые выпуски
 
 - `Military Digest 05:30` — автоматически в 05:30
@@ -62,6 +80,10 @@ python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py --re
 | `DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC` | Таймаут секунд на один subprocess-профиль (по умолчанию 1200). |
 | `RSS_FEED_RETRY_COUNT` | В [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py): число **дополнительных** попыток RSS при 502/503/504 (по умолчанию 2). |
 | `DIGEST_DELEGATION_PARENT_TOOLSETS` | Список через запятую toolsets родителя делегирования (по умолчанию `delegation,web,file,browser,skills`). |
+| `HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC` | Бюджет стадии Telegram (сек) в [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py). Профили в [`digest_collect_env.py`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py): `daily_full` **300**, `daily_ondemand` **240**, `weekly_full` **360**. Диагностика: `digest/runtime/telegram_collect_report_latest.json`. |
+| `HERMES_DIGEST_TG_POSTS_PER_CHANNEL` | Макс. постов с одного TG-канала в evidence (по умолчанию **12** в cron-профилях). |
+| `HERMES_TELEGRAM_TME_STATIC_TIMEOUT_SEC` | Таймаут HTTP для fallback `t.me/s/` (по умолчанию **9**). |
+| `TELEGRAM_API_ID`, `TELEGRAM_API_HASH` | Секреты MTProto в [`~/.hermes/.env`](/home/maksim/.hermes/.env). Подгружаются в [`digest_collect_env.apply_collect_env`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py) при старте `digest_collect_sources_*.py` (Hermes-cron иначе запускает script до `load_dotenv` в scheduler). |
 | `DIGEST_COLLECT_TIMEOUT_SEC` | Желаемый потолок (сек) на subprocess `collect_sources`; фактическое значение **не ниже** max(таблица, автооценка по `HERMES_DIGEST_STAGE_BUDGET_*` и `HERMES_LLM_SELECTION_MAX_STAGE_SEC`). Ниже оценки — только с `DIGEST_COLLECT_TIMEOUT_ALLOW_BELOW_ESTIMATE=1`. |
 | `DIGEST_COLLECT_TIMEOUT_ALLOW_BELOW_ESTIMATE` | `1`/`true` — разрешить `DIGEST_COLLECT_TIMEOUT_SEC` короче автооценки (отладка; риск обрыва по timeout). |
 | `DIGEST_MULTI_AGENT_TIMEOUT_SEC` | Желаемый потолок (сек) на шаг `multi_agent`; фактически **не ниже** max(таблица, оценка по `events` в evidence и `DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC`). Короче оценки — только с `DIGEST_MULTI_AGENT_TIMEOUT_ALLOW_BELOW_ESTIMATE=1`. Таблица по умолчанию: daily 1800 / weekly 3600. |

@@ -27,4 +27,11 @@ skills:
   - id: topic-brief
     path: /home/maksim/.hermes/digest/skills/topic-brief/SKILL.md
     triggers:
-      chat_command: ['/topic_brief']
+      chat_command: ['/topic_brief', '/topic_brief_full']
+    defaults:
+      depth: full
+      time_window: 72h
+  - id: topic-brief-workflow
+    path: /home/maksim/.hermes/skills/workflows/topic-brief/SKILL.md
+    triggers:
+      chat_command: ['/topic_brief', '/topic_brief_full']

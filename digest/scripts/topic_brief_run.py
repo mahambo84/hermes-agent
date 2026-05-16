@@ -1,19 +1,13 @@
 """
 topic_brief_run.py — оркестратор тематической сводки (K4).
 
-* Принимает запрос пользователя (тема, окно времени, география, получатели).
-* Создаёт `DigestPipeline` с профилем `topic_brief.yaml`, переопределяя
-  `topic_filter` ключевыми словами.
-* На стадии `collect` фильтрует материалы по теме (semantic + keywords).
-* Запускает multi-perspective subagent.
-* Реюзает Honcho-память (опционально), записывая итог в сессию
-  `topic-brief-<slug>`.
-* Возвращает summary text + email-flag для последующей доставки.
+* depth=full: полный collect по каталогу → topic filter → orchestrator → perspectives → reaction.
+* depth=light|normal: урезанный DigestPipeline (обратная совместимость).
 
-Public API: `run_topic_brief(topic, recipient_chat_id=None, recipients_email=None)`.
+Public API: `run_topic_brief(...)`.
 
 CLI:
-    python topic_brief_run.py --topic "..." --recipients a@b.com,c@d.com
+    python topic_brief_run.py --topic "..." --depth full [--time-window 72h]
 """
 
 from __future__ import annotations
@@ -23,8 +17,10 @@ import json
 import logging
 import os
 import re
+import shutil
 import subprocess
 import sys
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -32,14 +28,60 @@ from typing import Any
 logger = logging.getLogger("hermes.topic_brief")
 
 DIGEST_ROOT = Path("/home/maksim/.hermes/digest")
+SCRIPTS_DIR = DIGEST_ROOT / "scripts"
 ENGINE_PROFILE = DIGEST_ROOT / "profiles/topic_brief.yaml"
+FULL_PROFILE = DIGEST_ROOT / "profiles/topic_brief_full.yaml"
 RUNTIME_DIR = DIGEST_ROOT / "runtime/topic_brief"
+EVIDENCE_FILE = DIGEST_ROOT / "runtime/evidence_table_latest.json"
 RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
+
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 
 
 def _slugify(text: str) -> str:
     slug = re.sub(r"[^a-zA-Zа-яА-Я0-9]+", "-", text.strip().lower())
     return slug[:60].strip("-") or "topic"
+
+
+def _time_window_hours(time_window: str) -> int:
+    tw = (time_window or "72h").strip().lower()
+    if tw.endswith("h"):
+        try:
+            return max(1, int(tw[:-1]))
+        except ValueError:
+            return 72
+    if tw.endswith("d"):
+        try:
+            return max(1, int(tw[:-1])) * 24
+        except ValueError:
+            return 72
+    return 72
+
+
+def _invoke(cmd: list[str], *, timeout_s: int, env: dict[str, str] | None = None) -> dict[str, Any]:
+    started = datetime.now(timezone.utc)
+    try:
+        proc = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            check=False,
+            env=env,
+        )
+        return {
+            "ok": proc.returncode == 0,
+            "rc": proc.returncode,
+            "stdout": (proc.stdout or "")[-3000:],
+            "stderr": (proc.stderr or "")[-2000:],
+            "elapsed_s": int((datetime.now(timezone.utc) - started).total_seconds()),
+            "cmd": " ".join(cmd[:4]) + ("..." if len(cmd) > 4 else ""),
+        }
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "error": "timeout", "elapsed_s": timeout_s, "cmd": cmd[0]}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": str(exc), "cmd": cmd[0]}
 
 
 def _load_clusters() -> list[dict]:
@@ -60,12 +102,32 @@ def _load_clusters() -> list[dict]:
     return []
 
 
-def _push_to_honcho(topic: str, summary: str) -> bool:
-    """Записывает summary в Honcho-сессию `topic-brief-<slug>`.
+def evidence_events_to_clusters(events: list[dict]) -> list[dict]:
+    """Преобразует события evidence в кластеры для perspective_subagent."""
+    clusters: list[dict] = []
+    for ev in events:
+        src_class = "C2"
+        feed = str(ev.get("source_feed") or "")
+        if "t.me" in feed:
+            src_class = "C3"
+        clusters.append(
+            {
+                "title": ev.get("title") or "",
+                "summary": ev.get("body") or ev.get("summary") or ev.get("title") or "",
+                "sources": [
+                    {
+                        "name": feed or ev.get("source_url") or "source",
+                        "class": src_class,
+                        "url": ev.get("source_url") or "",
+                        "language": "ru" if re.search(r"[а-яА-Я]", str(ev.get("title") or "")) else "en",
+                    }
+                ],
+            }
+        )
+    return clusters
 
-    * Используется для реюза истории при повторных запросах пользователя
-      по близкой теме (semantic-cache в LLM-промптах верхнего уровня).
-    """
+
+def _push_to_honcho(topic: str, summary: str) -> bool:
     try:
         from honcho import Honcho  # type: ignore
     except Exception as exc:  # noqa: BLE001
@@ -91,11 +153,9 @@ def _push_to_honcho(topic: str, summary: str) -> bool:
 
 
 def _send_email(summary: str, topic: str, recipients: list[str]) -> bool:
-    """Отправка через `email_outbox` + `email_repro.build_mime` (retry/fallback)."""
     if not recipients:
         return False
     try:
-        sys.path.insert(0, str(DIGEST_ROOT / "scripts"))
         from email_repro import build_mime  # type: ignore
         from email_outbox import drain, enqueue  # type: ignore
     except Exception as exc:  # noqa: BLE001
@@ -130,16 +190,189 @@ def _send_email(summary: str, topic: str, recipients: list[str]) -> bool:
     return ok_any
 
 
-def run_topic_brief(
+def _build_env_base() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items()}
+
+
+def run_topic_brief_full(
     *,
     topic: str,
-    time_window: str = "24h",
-    geographic_focus: str = "global",
-    recipient_chat_id: str | None = None,
-    recipients_email: list[str] | None = None,
-    dry_run: bool = False,
+    time_window: str,
+    geographic_focus: str,
+    run_dir: Path,
+    dry_run: bool,
 ) -> dict[str, Any]:
-    """Executes topic-brief end-to-end and returns dict with summary/meta."""
+    from digest_collect_env import apply_collect_env, apply_llm_selection_defaults
+
+    stages: list[dict[str, Any]] = []
+    slug = _slugify(topic)
+    run_id = run_dir.name
+    py = sys.executable
+    env = _build_env_base()
+
+    if dry_run:
+        manifest = {
+            "ok": True,
+            "dry_run": True,
+            "run_id": run_id,
+            "run_dir": str(run_dir),
+            "topic": topic,
+            "time_window": time_window,
+            "stages": [{"stage": "dry_run", "ok": True}],
+        }
+        (run_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+        return manifest
+
+    sources_path = apply_collect_env("topic_brief_full", mode="topic_brief")
+    apply_llm_selection_defaults()
+    hours = _time_window_hours(time_window)
+    os.environ["HERMES_DIGEST_WINDOW_HOURS"] = str(hours)
+    os.environ["HERMES_DIGEST_TOPIC_QUERY"] = topic
+    os.environ["HERMES_DIGEST_TOPIC_KEYWORDS"] = ",".join(
+        w for w in re.split(r"\W+", topic) if len(w) > 2
+    )[:500]
+    env = _build_env_base()
+
+    collect_timeout = int(env.get("DIGEST_COLLECT_TIMEOUT_SEC", "5400"))
+    collect = _invoke([py, str(SCRIPTS_DIR / "collect_sources.py")], timeout_s=collect_timeout, env=env)
+    collect["stage"] = "collect"
+    stages.append(collect)
+
+    filtered_path = run_dir / "filtered_evidence.json"
+    evidence_backup = run_dir / "evidence_table_backup.json"
+    if EVIDENCE_FILE.exists():
+        shutil.copy2(EVIDENCE_FILE, evidence_backup)
+
+    filt = _invoke(
+        [
+            py,
+            str(SCRIPTS_DIR / "topic_event_filter.py"),
+            "--topic",
+            topic,
+            "--input",
+            str(EVIDENCE_FILE),
+            "--output",
+            str(filtered_path),
+        ],
+        timeout_s=600,
+        env=env,
+    )
+    filt["stage"] = "topic_filter"
+    stages.append(filt)
+
+    event_ids: list[str] = []
+    if filtered_path.exists():
+        filtered = json.loads(filtered_path.read_text(encoding="utf-8"))
+        event_ids = list(filtered.get("event_ids") or [])
+        filtered_path.write_text(json.dumps(filtered, ensure_ascii=False, indent=2), encoding="utf-8")
+        shutil.copy2(filtered_path, EVIDENCE_FILE)
+
+    backend = env.get("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
+    orch_argv = [
+        py,
+        str(SCRIPTS_DIR / "digest_pipeline_orchestrator.py"),
+        "--mode",
+        "daily",
+        "--backend",
+        backend,
+    ]
+    if event_ids:
+        orch_argv.extend(["--limit-events", str(len(event_ids))])
+    orch = _invoke(orch_argv, timeout_s=int(env.get("DIGEST_MULTI_AGENT_TIMEOUT_SEC", "3600") or 3600), env=env)
+    orch["stage"] = "orchestrator"
+    stages.append(orch)
+
+    clusters: list[dict] = []
+    if filtered_path.exists():
+        filtered = json.loads(filtered_path.read_text(encoding="utf-8"))
+        clusters = evidence_events_to_clusters(filtered.get("events") or [])
+    if not clusters:
+        clusters = _load_clusters()
+
+    clusters_path = run_dir / "clusters.json"
+    clusters_path.write_text(json.dumps(clusters, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    perspectives_path = run_dir / "perspectives.json"
+    persp = _invoke(
+        [
+            py,
+            str(SCRIPTS_DIR / "perspective_subagent.py"),
+            "--clusters",
+            str(clusters_path),
+            "--profile",
+            str(FULL_PROFILE),
+            "--out",
+            str(perspectives_path),
+        ],
+        timeout_s=180,
+        env=env,
+    )
+    persp["stage"] = "perspectives"
+    stages.append(persp)
+
+    reaction_md = run_dir / "reaction.md"
+    meta_path = run_dir / "reaction_meta.json"
+    asm = _invoke(
+        [
+            py,
+            str(SCRIPTS_DIR / "assemble_topic_reaction.py"),
+            "--topic",
+            topic,
+            "--time-window",
+            time_window,
+            "--focus",
+            geographic_focus,
+            "--perspectives",
+            str(perspectives_path),
+            "--output",
+            str(reaction_md),
+            "--meta-out",
+            str(meta_path),
+        ],
+        timeout_s=300,
+        env=env,
+    )
+    asm["stage"] = "assemble_reaction"
+    stages.append(asm)
+
+    gate = _invoke([py, str(SCRIPTS_DIR / "editorial_gate.py")], timeout_s=120, env=env)
+    gate["stage"] = "editorial_gate"
+    stages.append(gate)
+
+    manifest = {
+        "run_id": run_id,
+        "topic": topic,
+        "slug": slug,
+        "time_window": time_window,
+        "geographic_focus": geographic_focus,
+        "sources_file": str(sources_path),
+        "window_hours": hours,
+        "event_ids": event_ids,
+        "stages": stages,
+        "artifacts": {
+            "filtered_evidence": str(filtered_path),
+            "perspectives": str(perspectives_path),
+            "reaction_md": str(reaction_md),
+            "reaction_meta": str(meta_path),
+        },
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "ok": all(s.get("ok") for s in stages if s.get("stage") not in ("editorial_gate",)),
+    }
+    (run_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    if evidence_backup.exists():
+        shutil.copy2(evidence_backup, EVIDENCE_FILE)
+
+    return manifest
+
+
+def run_topic_brief_engine(
+    *,
+    topic: str,
+    time_window: str,
+    geographic_focus: str,
+    dry_run: bool,
+) -> dict[str, Any]:
     sys.path.insert(0, str(DIGEST_ROOT.parent))
     from digest.engine.pipeline import DigestPipeline  # type: ignore
 
@@ -152,53 +385,68 @@ def run_topic_brief(
         "time_window": time_window,
         "geographic_focus": geographic_focus,
     }
-    if recipients_email:
-        overrides["recipients"] = recipients_email
-
     pipeline = DigestPipeline.from_yaml(str(ENGINE_PROFILE), overrides=overrides)
-    started = datetime.now(timezone.utc)
     if dry_run:
-        result = {"ok": True, "stages": [], "dry_run": True}
-    else:
-        result = pipeline.run(skip_stages=["deliver"])
+        return {"ok": True, "stages": [], "dry_run": True}
+    return pipeline.run(skip_stages=["deliver"])
 
-    clusters = _load_clusters()
-    perspectives_path = RUNTIME_DIR / f"{_slugify(topic)}_perspectives.json"
-    try:
-        clusters_path = RUNTIME_DIR / f"{_slugify(topic)}_clusters.json"
-        clusters_path.write_text(json.dumps(clusters, ensure_ascii=False, indent=2), encoding="utf-8")
-        subprocess.run(
-            [
-                sys.executable,
-                str(DIGEST_ROOT / "scripts/perspective_subagent.py"),
-                "--clusters",
-                str(clusters_path),
-                "--profile",
-                str(ENGINE_PROFILE),
-                "--out",
-                str(perspectives_path),
-            ],
-            check=False,
-            timeout=120,
-            capture_output=True,
+
+def run_topic_brief(
+    *,
+    topic: str,
+    time_window: str = "72h",
+    geographic_focus: str = "global",
+    depth: str = "full",
+    recipient_chat_id: str | None = None,
+    recipients_email: list[str] | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Executes topic-brief end-to-end and returns dict with summary/meta."""
+    started = datetime.now(timezone.utc)
+    slug = _slugify(topic)
+    run_id = uuid.uuid4().hex[:12]
+    run_dir = RUNTIME_DIR / slug / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+
+    if depth == "full":
+        pipeline_result = run_topic_brief_full(
+            topic=topic,
+            time_window=time_window,
+            geographic_focus=geographic_focus,
+            run_dir=run_dir,
+            dry_run=dry_run,
         )
-    except Exception as exc:  # noqa: BLE001
-        logger.warning("perspective_subagent failed: %s", exc)
+    else:
+        pipeline_result = run_topic_brief_engine(
+            topic=topic,
+            time_window=time_window,
+            geographic_focus=geographic_focus,
+            dry_run=dry_run,
+        )
 
-    perspectives = {}
+    perspectives_path = run_dir / "perspectives.json"
+    perspectives: dict[str, Any] = {}
     if perspectives_path.exists():
         try:
             perspectives = json.loads(perspectives_path.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001
             perspectives = {}
 
-    digest_path = DIGEST_ROOT / "runtime/digest_latest.md"
     summary = ""
-    if digest_path.exists():
-        summary = digest_path.read_text(encoding="utf-8")
+    reaction_md = run_dir / "reaction.md"
+    if reaction_md.exists():
+        summary = reaction_md.read_text(encoding="utf-8")
+    if not summary:
+        digest_path = DIGEST_ROOT / "runtime/digest_latest.md"
+        if digest_path.exists():
+            summary = digest_path.read_text(encoding="utf-8")
     if not summary and perspectives:
-        # ! Fallback summary из perspectives, если LLM-stage пропущен.
-        lines = [f"# Topic brief: {topic}", "", f"Окно: {time_window}, фокус: {geographic_focus}", ""]
+        lines = [
+            f"Международная реакция на событие: {topic}",
+            "",
+            f"Окно: {time_window}, фокус: {geographic_focus}",
+            "",
+        ]
         for pid, block in perspectives.items():
             lines.append(f"## {block.get('label', pid)}")
             if block.get("missing"):
@@ -217,11 +465,18 @@ def run_topic_brief(
     if summary:
         _push_to_honcho(topic, summary)
 
+    ok = pipeline_result.get("ok", False)
+    if dry_run:
+        ok = True
+
     out = {
-        "ok": result.get("ok", False),
+        "ok": ok,
         "topic": topic,
+        "depth": depth,
         "time_window": time_window,
         "geographic_focus": geographic_focus,
+        "run_id": run_id,
+        "run_dir": str(run_dir),
         "started_at": started.isoformat(),
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "summary": summary,
@@ -229,37 +484,63 @@ def run_topic_brief(
         "perspectives": perspectives,
         "email_sent": email_sent,
         "recipient_chat_id": recipient_chat_id,
-        "stages": result.get("stages", []),
+        "stages": pipeline_result.get("stages", []),
+        "manifest_path": str(run_dir / "manifest.json"),
     }
-    out_file = RUNTIME_DIR / f"{_slugify(topic)}.json"
+    out_file = RUNTIME_DIR / f"{slug}_latest.json"
     out_file.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     return out
 
 
 def main() -> int:
+    from topic_brief_command_parser import parse_topic_brief_command
+
     parser = argparse.ArgumentParser(description="Hermes topic-brief runner")
-    parser.add_argument("--topic", required=True)
-    parser.add_argument("--time-window", default="24h")
-    parser.add_argument("--focus", default="global")
+    parser.add_argument("--topic", default=None)
+    parser.add_argument("--command", default=None, help="Полная строка /topic_brief ...")
+    parser.add_argument("--time-window", default=None)
+    parser.add_argument("--focus", default=None)
+    parser.add_argument("--depth", default=None, choices=["light", "normal", "full"])
     parser.add_argument("--recipients", default=None)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+
+    if args.command:
+        parsed = parse_topic_brief_command(args.command)
+        topic = parsed.topic
+        time_window = args.time_window or parsed.time_window
+        geographic_focus = args.focus or parsed.geographic_focus
+        depth = args.depth or parsed.depth
+    else:
+        if not args.topic:
+            parser.error("--topic or --command required")
+        topic = args.topic
+        time_window = args.time_window or "72h"
+        geographic_focus = args.focus or "global"
+        depth = args.depth or "full"
 
     recipients = None
     if args.recipients:
         recipients = [r.strip() for r in args.recipients.split(",") if r.strip()]
 
     result = run_topic_brief(
-        topic=args.topic,
-        time_window=args.time_window,
-        geographic_focus=args.focus,
+        topic=topic,
+        time_window=time_window,
+        geographic_focus=geographic_focus,
+        depth=depth,
         recipients_email=recipients,
         dry_run=args.dry_run,
     )
-    print(json.dumps({k: v for k, v in result.items() if k not in {"summary", "digest_text"}}, ensure_ascii=False, indent=2))
+    print(
+        json.dumps(
+            {k: v for k, v in result.items() if k not in {"summary", "digest_text", "perspectives"}},
+            ensure_ascii=False,
+            indent=2,
+        )
+    )
     if result.get("summary"):
         print("\n--- SUMMARY ---\n")
-        print(result["summary"][:1500])
+        print(result["summary"][:2000])
     return 0 if result.get("ok") else 1
 
 

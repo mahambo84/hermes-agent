@@ -1,0 +1,43 @@
+"""Тесты digest_collect_env профилей."""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+DIGEST_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(DIGEST_ROOT / "scripts"))
+
+from digest_collect_env import _PROFILE_BUDGETS, apply_collect_env  # noqa: E402
+
+
+def test_topic_brief_full_profile_exists() -> None:
+    assert "topic_brief_full" in _PROFILE_BUDGETS
+    budgets = _PROFILE_BUDGETS["topic_brief_full"]
+    assert int(budgets["DIGEST_COLLECT_TIMEOUT_SEC"]) >= 5400
+    assert int(budgets["HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC"]) >= 1500
+
+
+def test_load_hermes_dotenv_telegram_creds(monkeypatch) -> None:
+  """После apply_collect_env в чистом env должны появиться TELEGRAM_API_* из .env."""
+  for key in (
+      "TELEGRAM_API_ID",
+      "TELEGRAM_API_HASH",
+      "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC",
+  ):
+      monkeypatch.delenv(key, raising=False)
+  apply_collect_env("daily_full", mode="daily")
+  assert os.environ.get("TELEGRAM_API_ID", "").strip()
+  assert os.environ.get("TELEGRAM_API_HASH", "").strip()
+  assert os.environ.get("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC") == "300"
+
+
+def test_apply_collect_env_topic_brief_full() -> None:
+    import os
+
+    os.environ.pop("HERMES_DIGEST_SOURCES_FILE", None)
+    path = apply_collect_env("topic_brief_full", mode="topic_brief")
+    assert path.name == "sources.yaml"
+    assert os.environ.get("HERMES_DIGEST_MODE") == "topic_brief"
+    assert int(os.environ.get("DIGEST_COLLECT_TIMEOUT_SEC", "0")) >= 5400

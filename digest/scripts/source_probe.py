@@ -55,11 +55,22 @@ def _probe_entry(entry: dict) -> dict:
                     result["sample_title"] = items[0].get("title", "")[:200]
                     result["sample_url"] = items[0].get("link", feed_url)
         elif etype == "telegram":
-            handle = entry.get("telegram_handle", "")
-            snap = cs.collect_telegram_snapshot([entry], 30.0)
+            handle = cs._infer_telegram_handle(entry)
+            channel = {
+                "id": entry.get("id"),
+                "telegram_handle": handle,
+                "name": entry.get("name", ""),
+                "class": cs.normalize_text(entry.get("class", "C3")).upper() or "C3",
+                "early_signal": bool(entry.get("early_signal")),
+            }
+            snap = cs.collect_telegram_snapshot([channel], 60.0)
             row = (snap.get("per_source") or [{}])[0]
             result["reachable"] = row.get("status") == "ok"
-            result["items_found"] = row.get("items_count", 0)
+            result["items_found"] = int(row.get("items_count", 0) or 0)
+            result["parsed_items"] = len(row.get("items") or [])
+            result["status"] = row.get("status")
+            result["fallback_used"] = row.get("fallback_used")
+            result["mtproto_error"] = row.get("mtproto_error")
             result["error"] = row.get("error")
         elif etype == "social_browser":
             snap = cs.collect_social_browser_snapshot([entry], 90.0)
@@ -90,15 +101,50 @@ def _probe_entry(entry: dict) -> dict:
     return result
 
 
+def _catalog_telegram_channels(catalog: list[dict]) -> list[dict]:
+    channels = []
+    for entry in catalog:
+        if (entry.get("type") or "").lower() != "telegram":
+            continue
+        handle = cs._infer_telegram_handle(entry)
+        if not handle:
+            continue
+        source_class = cs.normalize_text(entry.get("class", "C3")).upper() or "C3"
+        channels.append(
+            {
+                "id": entry.get("id"),
+                "telegram_handle": handle,
+                "name": entry.get("name", ""),
+                "class": source_class,
+                "early_signal": bool(entry.get("early_signal")),
+            }
+        )
+    return channels
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--id", help="Probe single source id")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--type", help="Filter catalog by type (e.g. telegram)")
+    parser.add_argument(
+        "--telegram-batch",
+        action="store_true",
+        help="Run one collect_telegram_snapshot for all telegram catalog entries",
+    )
+    parser.add_argument(
+        "--telegram-budget",
+        type=float,
+        default=600.0,
+        help="Budget seconds for --telegram-batch (default 600)",
+    )
     parser.add_argument("--skip-probe", action="store_true")
     args = parser.parse_args()
 
     data = yaml.safe_load(SOURCES_FILE.read_text(encoding="utf-8")) or {}
     catalog = data.get("source_catalog") or []
+    if args.type:
+        catalog = [e for e in catalog if (e.get("type") or "").lower() == args.type.lower()]
     if args.id:
         catalog = [e for e in catalog if e.get("id") == args.id]
         if not catalog:
@@ -106,6 +152,25 @@ def main() -> int:
             return 1
     elif args.limit > 0:
         catalog = catalog[: args.limit]
+
+    if args.telegram_batch:
+        channels = _catalog_telegram_channels(catalog if catalog else data.get("source_catalog") or [])
+        snap = cs.collect_telegram_snapshot(channels, args.telegram_budget)
+        print(
+            json.dumps(
+                {
+                    "channels": len(channels),
+                    "status": snap.get("status"),
+                    "budget_exhausted": snap.get("budget_exhausted"),
+                    "cutoff_reason": snap.get("cutoff_reason"),
+                    "collect_summary": snap.get("collect_summary"),
+                    "report_file": str(RUNTIME_DIR / "telegram_collect_report_latest.json"),
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
 
     matrix: dict = {"generated_at_utc": datetime.now(timezone.utc).isoformat(), "entries": {}}
     if MATRIX_FILE.is_file():

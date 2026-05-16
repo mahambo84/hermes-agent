@@ -100,24 +100,47 @@ def _normalize_decisions(rows: list[dict], candidate_ids: set[str]) -> list[dict
     return out
 
 
-def select_candidates(candidates: list[dict]) -> dict:
+def select_candidates(candidates: list[dict], *, topic_query: str | None = None, keywords: list[str] | None = None) -> dict:
     if not candidates:
         return {"status": "ok", "decisions": []}
     from digest_hermes_delegation import get_parent_agent
     from tools.delegate_tool import delegate_task
 
-    goal = (
-        "Ты selectionAgent. Классифицируй кандидатов в военно-политический дайджест по актуальной повестке. "
-        "Верни строго одну строку JSON: "
-        '{"payload":{"decisions":[{"candidate_id":"...","relevance_label":"include|exclude|needs_review","relevance_score":0.0,"confidence":0.0,"topic_tags":[],"reason_short":"..."}]}}'
-    )
-    context = (
-        "Правила: учитывай полный текст title+body, новизну и релевантность военно-политической повестке. "
-        "Не отбрасывай важные события из-за нестандартного заголовка. "
-        f"Кандидаты JSON:\n{json.dumps({'candidates': candidates}, ensure_ascii=False)}"
-    )
+    if topic_query:
+        prompt_path = Path(__file__).resolve().parent.parent / "prompts/topic_event_filter_prompt.txt"
+        tpl = prompt_path.read_text(encoding="utf-8") if prompt_path.is_file() else ""
+        kw_str = ", ".join(keywords or [])
+        context = (
+            tpl.format(
+                topic_query=topic_query[:500],
+                keywords=kw_str[:400],
+                candidates_json=json.dumps({"candidates": candidates}, ensure_ascii=False)[:12000],
+            )
+            if tpl
+            else (
+                f"Отбери кандидатов по теме: {topic_query}. "
+                f"Кандидаты:\n{json.dumps({'candidates': candidates}, ensure_ascii=False)[:12000]}"
+            )
+        )
+        goal = "Классифицируй кандидатов по теме запроса. Верни одну строку JSON с payload.decisions."
+    else:
+        goal = (
+            "Ты selectionAgent. Классифицируй кандидатов в военно-политический дайджест по актуальной повестке. "
+            "Верни строго одну строку JSON: "
+            '{"payload":{"decisions":[{"candidate_id":"...","relevance_label":"include|exclude|needs_review",'
+            '"relevance_score":0.0,"confidence":0.0,"topic_tags":[],"reason_short":"..."}]}}'
+        )
+        context = (
+            "Правила: учитывай полный текст title+body, новизну и релевантность военно-политической повестке. "
+            "Не отбрасывай важные события из-за нестандартного заголовка. "
+            f"Кандидаты JSON:\n{json.dumps({'candidates': candidates}, ensure_ascii=False)}"
+        )
+        goal = goal
     parent = get_parent_agent()
-    raw = delegate_task(goal=goal, context=context, toolsets=["file"], role="leaf", parent_agent=parent)
+    if topic_query:
+        raw = delegate_task(goal=goal, context=context, toolsets=["file"], role="leaf", parent_agent=parent)
+    else:
+        raw = delegate_task(goal=goal, context=context, toolsets=["file"], role="leaf", parent_agent=parent)
     data = json.loads(raw) if isinstance(raw, str) else {}
     if data.get("error"):
         return {"status": "degraded", "decisions": [], "error": str(data.get("error"))}
@@ -134,13 +157,29 @@ def select_candidates(candidates: list[dict]) -> dict:
     return {"status": "ok", "decisions": decisions}
 
 
+def select_candidates_for_topic(
+    candidates: list[dict],
+    *,
+    topic_query: str,
+    keywords: list[str] | None = None,
+) -> dict:
+    """Публичный API для topic_event_filter."""
+    return select_candidates(candidates, topic_query=topic_query, keywords=keywords)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, help="Путь к JSON с candidates")
+    parser.add_argument("--topic-query", default=None, help="Тематический запрос для topic-brief")
+    parser.add_argument("--keywords", default="", help="Ключевые слова через запятую")
     args = parser.parse_args()
     try:
         candidates = _load_candidates(Path(args.input))
-        result = select_candidates(candidates)
+        extra_kw = [k.strip() for k in (args.keywords or "").split(",") if k.strip()]
+        if args.topic_query:
+            result = select_candidates(candidates, topic_query=args.topic_query, keywords=extra_kw)
+        else:
+            result = select_candidates(candidates)
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("status") == "ok" else 2
     except Exception as exc:  # noqa: BLE001

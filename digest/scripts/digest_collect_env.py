@@ -10,19 +10,20 @@ from typing import Literal
 HERMES_HOME = Path(os.environ.get("HERMES_HOME", "/home/maksim/.hermes"))
 DEFAULT_SOURCES_FILE = HERMES_HOME / "digest" / "sources.yaml"
 
-Profile = Literal["daily_full", "daily_ondemand", "weekly_full"]
+Profile = Literal["daily_full", "daily_ondemand", "weekly_full", "topic_brief_full"]
 
 # * Бюджеты стадий (сек) по профилю — согласованы с resolve_collect_timeout_sec в run_digest_pipeline.py.
 _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
     "daily_full": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "120",
         "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "300",
-        "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "120",
+        "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "300",
         "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "900",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "120",
         "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "120",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "30",
-        "DIGEST_COLLECT_TIMEOUT_SEC": "3600",
+        "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
+        "DIGEST_COLLECT_TIMEOUT_SEC": "3720",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "8",
         "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
@@ -30,12 +31,13 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
     "daily_ondemand": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "90",
         "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "180",
-        "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "90",
+        "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "240",
         "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "600",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "90",
         "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "90",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "30",
-        "DIGEST_COLLECT_TIMEOUT_SEC": "2400",
+        "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
+        "DIGEST_COLLECT_TIMEOUT_SEC": "2520",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "6",
         "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
@@ -43,17 +45,67 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
     "weekly_full": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "150",
         "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "360",
-        "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "150",
+        "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "360",
         "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "1200",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "150",
         "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "150",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "45",
-        "DIGEST_COLLECT_TIMEOUT_SEC": "4200",
+        "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
+        "DIGEST_COLLECT_TIMEOUT_SEC": "4320",
+        "HERMES_RSS_MAX_WORKERS": "6",
+        "HERMES_WEBSITES_MAX_WORKERS": "8",
+        "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
+    },
+    "topic_brief_full": {
+        "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "180",
+        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "432",
+        "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "432",
+        "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "1500",
+        "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "180",
+        "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "180",
+        "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "45",
+        "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
+        "DIGEST_COLLECT_TIMEOUT_SEC": "5400",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "8",
         "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
     },
 }
+
+
+def _load_hermes_dotenv() -> bool:
+    """Подгружает секреты из ``$HERMES_HOME/.env`` (TELEGRAM_API_*, ключи LLM и т.д.).
+
+    Вызывается в начале ``apply_collect_env`` — Hermes-cron запускает pre-run script
+    до ``load_dotenv`` в ``cron/scheduler.py``, поэтому без этого шага MTProto
+    в ``digest_collect_sources_0630.py`` не видит ``TELEGRAM_API_ID`` / ``TELEGRAM_API_HASH``.
+
+    ``override=False``: уже заданные в окружении переменные не перезаписываются.
+    """
+    env_path = HERMES_HOME / ".env"
+    if not env_path.is_file():
+        return False
+    try:
+        from dotenv import load_dotenv
+
+        try:
+            load_dotenv(str(env_path), override=False, encoding="utf-8")
+        except UnicodeDecodeError:
+            load_dotenv(str(env_path), override=False, encoding="latin-1")
+        return True
+    except ImportError:
+        loaded = False
+        for line in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
+            row = line.strip()
+            if not row or row.startswith("#") or "=" not in row:
+                continue
+            key, _, value = row.partition("=")
+            key = key.strip()
+            if not key or key in os.environ:
+                continue
+            os.environ[key] = value.strip().strip("'\"")
+            loaded = True
+        return loaded
 
 
 def resolve_sources_file() -> Path:
@@ -77,6 +129,7 @@ def resolve_sources_file() -> Path:
 
 def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = None) -> Path:
     """Выставляет env для полного каталога; возвращает путь к sources.yaml."""
+    _load_hermes_dotenv()
     sources = resolve_sources_file()
     os.environ["HERMES_DIGEST_SOURCES_FILE"] = str(sources)
     os.environ.setdefault("HERMES_HOME", str(HERMES_HOME))
