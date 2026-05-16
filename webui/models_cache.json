@@ -3,8 +3,8 @@
   "_source_fingerprint": {
     "config_yaml": {
       "path": "/home/maksim/.hermes/config.yaml",
-      "mtime_ns": 1778873879969938803,
-      "size": 16257
+      "mtime_ns": 1778922845105644201,
+      "size": 16415
     },
     "auth_json": {
       "path": "/home/maksim/.hermes/auth.json",
@@ -119,6 +119,26 @@
         {
           "id": "qwen/qwen3.5-9b",
           "label": "Qwen3.5 9B"
+        },
+        {
+          "id": "qwen3.5-9b-deepseek-v4-flash",
+          "label": "Qwen3.5 9B Deepseek V4 Flash"
+        },
+        {
+          "id": "yandexgpt-5-lite-8b-instruct",
+          "label": "Yandexgpt 5 Lite 8B Instruct"
+        },
+        {
+          "id": "qwen/qwen2.5-coder-14b",
+          "label": "Qwen2.5 Coder 14B"
+        },
+        {
+          "id": "text-embedding-mxbai-embed-large-v1",
+          "label": "Text Embedding Mxbai Embed Large V1"
+        },
+        {
+          "id": "text-embedding-nomic-embed-text-v1.5",
+          "label": "Text Embedding Nomic Embed Text V1.5"
         }
       ]
     },

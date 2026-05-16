@@ -20,7 +20,7 @@
       "schedule_display": "30 5 * * *",
       "repeat": {
         "times": null,
-        "completed": 31
+        "completed": 32
       },
       "enabled": true,
       "state": "scheduled",
@@ -28,9 +28,9 @@
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.854707+03:00",
       "next_run_at": "2026-05-17T05:30:00+03:00",
-      "last_run_at": "2026-05-16T09:59:01.970690+03:00",
-      "last_status": "ok",
-      "last_error": null,
+      "last_run_at": "2026-05-16T13:38:34.338382+03:00",
+      "last_status": "error",
+      "last_error": "RuntimeError: Context length exceeded: max compression attempts (3) reached.",
       "last_delivery_error": "platform 'email' not configured/enabled",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
@@ -268,5 +268,5 @@
       "workdir": "/home/maksim/.hermes/skills/telegram-social-media-analysis"
     }
   ],
-  "updated_at": "2026-05-16T09:59:01.971769+03:00"
+  "updated_at": "2026-05-16T13:38:34.339318+03:00"
 }
