@@ -1,1 +1,1 @@
-{"cookies": [], "origins": []}
+{"cookies": [{"name": ".AspNetCore.Session", "value": "CfDJ8AGmjQYOlldEhdzSg27yxIO67jGLQLCeLHUPTbB5yomkJaQZhcdQ2iQutkBcEx55CEESaDInuExDI%2FWXE0PqGCX2eWCQRgWEDv0%2F98C5BYoKHMY6HKbTLZhDVDLxsXWn0KdhOKGDPNAsIPbuX6oCpx69tim6pfxltVLEYiNL8Z88", "domain": "www.presstv.ir", "path": "/", "expires": -1, "httpOnly": true, "secure": false, "sameSite": "Lax"}], "origins": []}

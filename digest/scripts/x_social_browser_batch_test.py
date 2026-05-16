@@ -20,8 +20,9 @@ COLLECT = HERMES / "digest" / "scripts" / "collect_sources.py"
 OUT = RUNTIME / "x_social_browser_batch_test_latest.json"
 
 SPEC = importlib.util.spec_from_file_location("collect_sources", COLLECT)
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"Cannot load module spec from {COLLECT}")
 cs = importlib.util.module_from_spec(SPEC)
-assert SPEC and SPEC.loader
 SPEC.loader.exec_module(cs)
 
 

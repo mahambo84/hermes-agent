@@ -6,8 +6,9 @@ import unittest
 
 MODULE_PATH = Path("/home/maksim/.hermes/digest/scripts/vector_clustering.py")
 SPEC = importlib.util.spec_from_file_location("vector_clustering", MODULE_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"Cannot load module spec from {MODULE_PATH}")
 vector_clustering = importlib.util.module_from_spec(SPEC)
-assert SPEC and SPEC.loader
 SPEC.loader.exec_module(vector_clustering)
 
 

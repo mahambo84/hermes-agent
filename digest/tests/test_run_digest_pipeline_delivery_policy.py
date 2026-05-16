@@ -8,7 +8,8 @@ from pathlib import Path
 
 MODULE_PATH = Path("/home/maksim/.hermes/digest/scripts/run_digest_pipeline.py")
 SPEC = importlib.util.spec_from_file_location("run_digest_pipeline", MODULE_PATH)
-assert SPEC and SPEC.loader
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"Cannot load module spec from {MODULE_PATH}")
 pipeline = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(pipeline)
 

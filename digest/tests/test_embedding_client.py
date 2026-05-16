@@ -7,8 +7,9 @@ import unittest
 
 MODULE_PATH = Path("/home/maksim/.hermes/digest/scripts/embedding_client.py")
 SPEC = importlib.util.spec_from_file_location("embedding_client", MODULE_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"Cannot load module spec from {MODULE_PATH}")
 embedding_client = importlib.util.module_from_spec(SPEC)
-assert SPEC and SPEC.loader
 SPEC.loader.exec_module(embedding_client)
 
 

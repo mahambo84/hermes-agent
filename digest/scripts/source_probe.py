@@ -21,8 +21,9 @@ MATRIX_FILE = RUNTIME_DIR / "source_acceptance_matrix.json"
 COLLECT_PATH = HERMES / "digest" / "scripts" / "collect_sources.py"
 
 SPEC = importlib.util.spec_from_file_location("collect_sources", COLLECT_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"Cannot load collect_sources module spec from {COLLECT_PATH}")
 cs = importlib.util.module_from_spec(SPEC)
-assert SPEC and SPEC.loader
 SPEC.loader.exec_module(cs)
 
 

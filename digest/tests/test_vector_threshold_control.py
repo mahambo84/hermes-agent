@@ -7,8 +7,9 @@ import unittest
 
 MODULE_PATH = Path("/home/maksim/.hermes/digest/scripts/collect_sources.py")
 SPEC = importlib.util.spec_from_file_location("collect_sources", MODULE_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"Cannot load module spec from {MODULE_PATH}")
 collect_sources = importlib.util.module_from_spec(SPEC)
-assert SPEC and SPEC.loader
 SPEC.loader.exec_module(collect_sources)
 
 

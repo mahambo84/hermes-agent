@@ -168,15 +168,16 @@ def assemble_reaction(
         except (urllib.error.URLError, TimeoutError, Exception):  # noqa: BLE001
             llm_status = "degraded"
 
-    if not text or len(text) < 200:
+    # * Шаблон только при отсутствии текста или сбое LLM; короткий успешный ответ сохраняем.
+    if not text or (len(text) < 200 and llm_status != "ok"):
         text = fallback_reaction_text(
             topic=topic,
             time_window=time_window,
             geographic_focus=geographic_focus,
             perspectives=perspectives,
         )
-        if llm_status == "ok":
-            llm_status = "fallback_short"
+        if llm_status != "ok":
+            llm_status = "fallback"
 
     if not text.startswith("Международная реакция"):
         text = f"Международная реакция на событие: {topic}\n{moscow_time_line()}\n\n{text}"

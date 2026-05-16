@@ -7,8 +7,9 @@ import unittest
 
 MODULE_PATH = Path("/home/maksim/.hermes/digest/scripts/attribution_resolver.py")
 SPEC = importlib.util.spec_from_file_location("attribution_resolver", MODULE_PATH)
+if SPEC is None or SPEC.loader is None:
+    raise ImportError(f"Cannot load module spec from {MODULE_PATH}")
 attribution_resolver = importlib.util.module_from_spec(SPEC)
-assert SPEC and SPEC.loader
 SPEC.loader.exec_module(attribution_resolver)
 
 
