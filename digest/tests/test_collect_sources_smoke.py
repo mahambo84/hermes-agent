@@ -192,6 +192,52 @@ class TelegramHtmlExtractTests(unittest.TestCase):
         self.assertEqual(len(m), 2)
 
 
+class SourceUrlResolutionTests(unittest.TestCase):
+    """resolve_source_url и каталог без относительных path для не-manual источников."""
+
+    def test_resolve_source_url_joins_base(self) -> None:
+        out = collect_sources.resolve_source_url(
+            "/component/obrss/agency",
+            "https://www.ecofinagency.com",
+        )
+        self.assertEqual(out, "https://www.ecofinagency.com/component/obrss/agency")
+
+    def test_resolve_source_url_keeps_absolute(self) -> None:
+        url = "https://example.com/feed.xml"
+        self.assertEqual(collect_sources.resolve_source_url(url, "https://base.example"), url)
+
+    def test_catalog_urls_are_absolute_or_manual(self) -> None:
+        data = yaml.safe_load(SOURCES_YAML.read_text(encoding="utf-8"))
+        catalog = data.get("source_catalog") or []
+        bad: list[str] = []
+        for entry in catalog:
+            if not isinstance(entry, dict):
+                continue
+            etype = (entry.get("type") or "").lower()
+            if etype == "manual":
+                continue
+            norm = collect_sources.normalize_catalog_entry(entry)
+            url = norm.get("url") or ""
+            if not url.startswith(("http://", "https://")):
+                bad.append(entry.get("id") or "?")
+        self.assertEqual(bad, [], msg=f"non-absolute urls: {bad}")
+
+    def test_collect_catalog_gap_handles_invalid_url(self) -> None:
+        catalog = [
+            {
+                "id": "bad_relative",
+                "url": "/only/path",
+                "type": "rss",
+                "collection_mode": "rss",
+            }
+        ]
+        snap = collect_sources.collect_catalog_gap_snapshot(catalog, {}, budget_sec=5.0)
+        self.assertGreaterEqual(snap.get("checked", 0), 1)
+        row = snap["per_source"][0]
+        self.assertEqual(row.get("status"), "error")
+        self.assertIn(row.get("error"), ("invalid_url_scheme",))
+
+
 class TgYurasumyCatalogTests(unittest.TestCase):
     """* Канал tg_yurasumy из каталога попадает в shim telegram_open_channels."""
 

@@ -30,7 +30,7 @@ new_rss_sources = [
     {
         "id": "ecofinagency_main",
         "name": "Ecofin Agency",
-        "url": "/component/obrss/agency",
+        "url": "https://www.ecofinagency.com/component/obrss/agency",
         "base_url": "https://www.ecofinagency.com",
         "type": "rss",
         "region": "Africa/West/Togo",
@@ -116,7 +116,7 @@ new_rss_sources = [
     {
         "id": "republiquetogolaise_official",
         "name": "République Togolaise (Official)",
-        "url": "/com-obrss/feed/3-feed-rtg-cedeao/feed",
+        "url": "https://www.republiquetogolaise.tg/com-obrss/feed/3-feed-rtg-cedeao/feed",
         "base_url": "https://www.republiquetogolaise.tg",
         "type": "rss",
         "region": "Africa/West/Togo",

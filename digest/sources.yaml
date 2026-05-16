@@ -3,16 +3,16 @@ description: Полная база источников для военно-по
   версия с верифицированными URL и закрытыми каналами)
 metadata:
   last_updated: '2026-05-15 22:42:23+03:00'
-  total_sources: 87
+  total_sources: 83
   c1_official: 5
   c2_verified: 7
   c3_analytics: 5
   c4_specialized: 2
   c5_tracking: 2
-  rss_feeds: 26
+  rss_feeds: 23
   telegram_open_channels: 43
   telegram_closed_channels: 3
-  websites: 15
+  websites: 12
   metadata_changes:
   - date: '2026-05-15'
     action: added_african_sources_togo
@@ -24,10 +24,6 @@ metadata:
     - impulsradioafrica_main
     - imnews_main
     - republiquetogolaise_official
-    - togobreakingnews_main
-    - republiquetogo_main
-    - togofirst_main
-    - newsnow_us
     - togobreakingnews_main
     - republiquetogo_main
     - togofirst_main
@@ -481,10 +477,8 @@ quality:
   maximum_sources_to_display: 50
 source_roles:
   aggregators:
-  - dahab.pro
-  - www.dahab.pro
-  - newsnow.co.uk
-  - www.newsnow.co.uk
+  - dahab_pro
+  - newsnow_us
   official_government:
   - us_dod
   - us_centcom
@@ -498,9 +492,9 @@ source_roles:
   - europarl
   - rt_russian
   media_verified:
-  - reuters_world
   - bbc_world
-  - aljazeera_news
+  - aljazeera_main
+  - aljazeera_mideast
   - nytimes_world
   - lemonde
   - japantimes
@@ -1259,7 +1253,7 @@ source_catalog: &id005
   notes: Политические новости Того
 - id: ecofinagency_main
   name: Ecofin Agency
-  url: /component/obrss/agency
+  url: https://www.ecofinagency.com/component/obrss/agency
   base_url: https://www.ecofinagency.com
   type: rss
   region: Africa/West/Togo
@@ -1335,7 +1329,7 @@ source_catalog: &id005
   notes: Новостной сервис Impuls Radio Africa
 - id: republiquetogolaise_official
   name: République Togolaise (Official)
-  url: /com-obrss/feed/3-feed-rtg-cedeao/feed
+  url: https://www.republiquetogolaise.tg/com-obrss/feed/3-feed-rtg-cedeao/feed
   base_url: https://www.republiquetogolaise.tg
   type: rss
   region: Africa/West/Togo
@@ -1349,8 +1343,7 @@ source_catalog: &id005
   historical_usage: 0.5
   verification_success: 0.5
   notes: Официальный государственный портал Того
-- &id001
-  id: togobreakingnews_main
+- id: togobreakingnews_main
   name: Togo Breaking News
   url: https://togobreakingnews.info/
   type: website
@@ -1365,8 +1358,7 @@ source_catalog: &id005
   historical_usage: 0.5
   verification_success: 0.5
   notes: Новостной портал Того (требует browser-fallback)
-- &id002
-  id: republiquetogo_main
+- id: republiquetogo_main
   name: République Togolaise
   url: https://www.republicoftogo.com/
   type: website
@@ -1381,8 +1373,7 @@ source_catalog: &id005
   historical_usage: 0.5
   verification_success: 0.5
   notes: Информационный портал Того (требует browser-fallback)
-- &id003
-  id: togofirst_main
+- id: togofirst_main
   name: Togo First
   url: https://www.togofirst.com/en
   type: website
@@ -1397,8 +1388,7 @@ source_catalog: &id005
   historical_usage: 0.5
   verification_success: 0.5
   notes: Новостной портал Того (требует browser-fallback)
-- &id004
-  id: newsnow_us
+- id: newsnow_us
   name: NewsNow US
   url: https://www.newsnow.com/us/
   type: website
@@ -1413,10 +1403,6 @@ source_catalog: &id005
   historical_usage: 0.5
   verification_success: 0.5
   notes: Агрегатор новостей (требует ручного выбора под-источников)
-- *id001
-- *id002
-- *id003
-- *id004
 - id: arabnews_main
   name: Arab News
   url: https://www.arabnews.com/

@@ -442,21 +442,24 @@ def load_sources() -> dict:
             or loaded.get(SOURCE_CATALOG_LEGACY_KEY)
             or []
         )
+        normalized_catalog = [
+            normalize_catalog_entry(e) for e in catalog if isinstance(e, dict)
+        ]
         sources_block = loaded.get("sources") or {}
         if not sources_block:
-            sources_block = _build_sources_shim_from_catalog(catalog)
+            sources_block = _build_sources_shim_from_catalog(normalized_catalog)
         result = {
             "status": "ok",
             "sources": sources_block,
-            "catalog": catalog,
+            "catalog": normalized_catalog,
             "metadata": loaded.get("metadata", {}),
             "monitoring_policy": loaded.get("monitoring_policy", {}),
         }
         for key, value in loaded.items():
             if key not in result:
                 result[key] = value
-        result[SOURCE_CATALOG_KEY] = catalog
-        result[SOURCE_CATALOG_LEGACY_KEY] = catalog
+        result[SOURCE_CATALOG_KEY] = normalized_catalog
+        result[SOURCE_CATALOG_LEGACY_KEY] = normalized_catalog
         return result
     except Exception as exc:  # noqa: BLE001
         return {"status": "error", "error": str(exc), "sources": {}}
@@ -505,7 +508,8 @@ def run_vpn_guard_precheck() -> dict:
 
 
 def normalize_catalog_entry(entry: dict) -> dict:
-    url = normalize_text(entry.get("url", ""))
+    base_url = normalize_text(entry.get("base_url", ""))
+    url = resolve_source_url(normalize_text(entry.get("url", "")), base_url)
     handle = normalize_text(entry.get("telegram_handle", ""))
     if handle and not handle.startswith("@"):
         handle = f"@{handle}"
@@ -518,6 +522,7 @@ def normalize_catalog_entry(entry: dict) -> dict:
         "id": normalize_text(entry.get("id", "")) or stable_hash(f"{url}|{handle}"),
         "name": normalize_text(entry.get("name", "")) or domain_of(url) or handle,
         "url": url,
+        "base_url": base_url,
         "telegram_handle": handle,
         "type": normalize_text(entry.get("type", "website")) or "website",
         "region": normalize_text(entry.get("region", "Unknown/Unknown")) or "Unknown/Unknown",
@@ -722,6 +727,8 @@ def _vpn_proxy_opener():
 
 
 def http_get(url: str, timeout_sec: int = HTTP_TIMEOUT) -> tuple[bool, dict]:
+    if not is_http_url(url):
+        return False, {"url": url, "error": "invalid_url_scheme"}
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "identity"})
     opener = _vpn_proxy_opener()
     try:
@@ -917,6 +924,24 @@ def normalize_text(value: str | None) -> str:
 def domain_of(url: str) -> str:
     safe = (url or "").replace("https://", "").replace("http://", "")
     return safe.split("/", 1)[0].lower()
+
+
+def is_http_url(url: str) -> bool:
+    parsed = urlparse(normalize_text(url))
+    return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
+
+
+def resolve_source_url(url: str, base_url: str = "") -> str:
+    """Собирает абсолютный URL из пары url + base_url (для RSS с относительным path)."""
+    resolved = normalize_text(url)
+    base = normalize_text(base_url)
+    if not resolved:
+        return ""
+    if resolved.startswith(("http://", "https://")):
+        return resolved
+    if resolved.startswith("/") and base:
+        return urljoin(base.rstrip("/") + "/", resolved.lstrip("/"))
+    return resolved
 
 
 def stable_hash(value: str) -> str:
@@ -2173,68 +2198,99 @@ def collect_catalog_gap_snapshot(catalog: list[dict], existing_traces: dict, bud
         shandle = normalize_text(entry.get("telegram_handle", ""))
         if sid in existing_traces or surl in existing_traces or shandle in existing_traces:
             continue
+        etype = normalize_text(entry.get("type", "")).lower()
         mode = normalize_text(entry.get("collection_mode", "http"))
+        if etype == "manual" or mode == "manual":
+            continue
         attempted_at = datetime.now(timezone.utc).isoformat()
-        if mode == "telegram" and shandle:
-            target_url = f"https://t.me/s/{shandle.lstrip('@')}"
-            ok, resp = http_get(target_url, timeout_sec=3)
-            if ok:
-                items_count = extract_telegram_items_count(resp.get("body", b""), shandle)
+        try:
+            if mode == "telegram" and shandle:
+                target_url = f"https://t.me/s/{shandle.lstrip('@')}"
+                ok, resp = http_get(target_url, timeout_sec=3)
+                if ok:
+                    items_count = extract_telegram_items_count(resp.get("body", b""), shandle)
+                    per_source.append(
+                        {
+                            "source_id": sid,
+                            "telegram_handle": shandle,
+                            "url": target_url,
+                            "attempted_at": attempted_at,
+                            "attempted": True,
+                            "status": "ok" if items_count > 0 else "partial",
+                            "items_count": items_count,
+                            "error": None if items_count > 0 else "empty_or_unparsable_channel_page",
+                            "fallback_used": "catalog_gap_probe",
+                        }
+                    )
+                else:
+                    per_source.append(
+                        {
+                            "source_id": sid,
+                            "telegram_handle": shandle,
+                            "url": target_url,
+                            "attempted_at": attempted_at,
+                            "attempted": True,
+                            "status": "error",
+                            "items_count": 0,
+                            "error": resp.get("error", "fetch_failed"),
+                            "fallback_used": "catalog_gap_probe",
+                        }
+                    )
+                continue
+            target_url = surl
+            if not target_url:
                 per_source.append(
                     {
                         "source_id": sid,
-                        "telegram_handle": shandle,
-                        "url": target_url,
                         "attempted_at": attempted_at,
                         "attempted": True,
-                        "status": "ok" if items_count > 0 else "partial",
-                        "items_count": items_count,
-                        "error": None if items_count > 0 else "empty_or_unparsable_channel_page",
+                        "status": "error",
+                        "items_count": 0,
+                        "error": "missing_url_and_handle",
                         "fallback_used": "catalog_gap_probe",
                     }
                 )
-            else:
+                continue
+            if not is_http_url(target_url):
                 per_source.append(
                     {
                         "source_id": sid,
-                        "telegram_handle": shandle,
                         "url": target_url,
                         "attempted_at": attempted_at,
                         "attempted": True,
                         "status": "error",
                         "items_count": 0,
-                        "error": resp.get("error", "fetch_failed"),
+                        "error": "invalid_url_scheme",
                         "fallback_used": "catalog_gap_probe",
                     }
                 )
-            continue
-        target_url = surl
-        if not target_url:
+                continue
+            ok, resp = http_get(target_url, timeout_sec=3)
             per_source.append(
                 {
                     "source_id": sid,
+                    "url": target_url,
+                    "attempted_at": attempted_at,
+                    "attempted": True,
+                    "status": "ok" if ok else "error",
+                    "items_count": 1 if ok else 0,
+                    "error": None if ok else resp.get("error", "fetch_failed"),
+                    "fallback_used": "catalog_gap_probe",
+                }
+            )
+        except Exception as exc:  # noqa: BLE001
+            per_source.append(
+                {
+                    "source_id": sid,
+                    "url": surl or None,
                     "attempted_at": attempted_at,
                     "attempted": True,
                     "status": "error",
                     "items_count": 0,
-                    "error": "missing_url_and_handle",
+                    "error": f"{type(exc).__name__}: {exc}",
                     "fallback_used": "catalog_gap_probe",
                 }
             )
-            continue
-        ok, resp = http_get(target_url, timeout_sec=3)
-        per_source.append(
-            {
-                "source_id": sid,
-                "url": target_url,
-                "attempted_at": attempted_at,
-                "attempted": True,
-                "status": "ok" if ok else "error",
-                "items_count": 1 if ok else 0,
-                "error": None if ok else resp.get("error", "fetch_failed"),
-                "fallback_used": "catalog_gap_probe",
-            }
-        )
     failed = sum(1 for row in per_source if row.get("status") == "error")
     status = "ok" if failed == 0 else ("error" if failed == len(per_source) else "partial")
     return {
@@ -3943,7 +3999,24 @@ def main() -> None:
     }
     write_degradation_postmortem(payload)
     write_acceptance_report(source_snapshots, source_inventory, source_queue, gpu_metrics, source_coverage)
-    print(json.dumps(payload, ensure_ascii=False, indent=2))
+    stdout_json = json.dumps(payload, ensure_ascii=False, indent=2)
+    print(_sanitize_json_stdout(stdout_json))
+
+
+def _sanitize_json_stdout(text: str) -> str:
+    """Убирает zero-width символы из stdout cron prerun (Telegram ZWSP и т.п.)."""
+    hermes_agent = Path("/home/maksim/.hermes/hermes-agent")
+    agent_root = str(hermes_agent)
+    if agent_root not in sys.path:
+        sys.path.insert(0, agent_root)
+    try:
+        from tools.cronjob_tools import strip_cron_invisible_chars
+
+        return strip_cron_invisible_chars(text)
+    except Exception:  # noqa: BLE001
+        for char in ("\u200b", "\u200c", "\u200d", "\ufeff", "\u2060"):
+            text = text.replace(char, "")
+        return text
 
 
 if __name__ == "__main__":
