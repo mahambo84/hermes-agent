@@ -307,6 +307,23 @@ class CronStdoutSummaryTests(unittest.TestCase):
         self.assertIn("runtime_artifacts", summary)
         self.assertIn("items_total", summary["source_snapshots"]["rss"])
 
+    def test_cron_stdout_summary_ingest_worker_phase(self) -> None:
+        payload = {
+            "run_context": {"report_type": "daily", "source_window_hours": 48},
+            "ingest_queue": {
+                "phase": "candidates_ready",
+                "batches": 3,
+                "candidates_total": 42,
+                "pending_left": 0,
+            },
+            "source_snapshots": {"rss": {"status": "ok", "items_total": 10}},
+            "evidence_table": {"events_total": 5, "events_preview": []},
+        }
+        summary = collect_sources.build_cron_stdout_summary(payload)
+        note = summary.get("cron_stdout_note", "")
+        self.assertIn("candidates=42", note)
+        self.assertLess(len(json.dumps(summary, ensure_ascii=False)), 50_000)
+
 
 class TgYurasumyLivePreviewTests(unittest.TestCase):
     """* Живая витрина t.me/s/yurasumy содержит разметку, которую парсит collect_sources."""

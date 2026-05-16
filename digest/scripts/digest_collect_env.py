@@ -114,6 +114,36 @@ def _load_hermes_dotenv() -> bool:
         return loaded
 
 
+def _load_digest_pipeline_config() -> dict:
+    """Фрагмент digest_pipeline из config.yaml (пустой dict при ошибке)."""
+    try:
+        import yaml
+
+        cfg_path = HERMES_HOME / "config.yaml"
+        if cfg_path.is_file():
+            cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+            block = cfg.get("digest_pipeline")
+            return block if isinstance(block, dict) else {}
+    except Exception:  # noqa: BLE001
+        pass
+    return {}
+
+
+def _apply_ingest_queue_from_config() -> None:
+    """HERMES_DIGEST_INGEST_* из config.yaml; env override сохраняется (setdefault)."""
+    dp = _load_digest_pipeline_config()
+    if not dp.get("ingest_queue_enabled", True):
+        os.environ.setdefault("HERMES_DIGEST_INGEST_QUEUE", "0")
+        return
+    os.environ.setdefault("HERMES_DIGEST_INGEST_QUEUE", "1")
+    mode = str(dp.get("ingest_queue_mode", "worker") or "worker").strip().lower()
+    os.environ.setdefault("HERMES_DIGEST_INGEST_QUEUE_MODE", mode)
+    batch = int(dp.get("ingest_queue_batch_size", 64) or 64)
+    max_batches = int(dp.get("ingest_queue_max_batches", 200) or 200)
+    os.environ.setdefault("HERMES_DIGEST_INGEST_BATCH", str(max(1, batch)))
+    os.environ.setdefault("HERMES_DIGEST_INGEST_MAX_BATCHES", str(max(1, max_batches)))
+
+
 def resolve_sources_file() -> Path:
     """Путь к боевому каталогу: env → config.yaml → default."""
     env_path = os.environ.get("HERMES_DIGEST_SOURCES_FILE", "").strip()
@@ -147,9 +177,7 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("HERMES_EMBEDDING_MODEL", "text-embedding-mxbai-embed-large-v1")
     os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
     os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
-    os.environ.setdefault("HERMES_DIGEST_INGEST_QUEUE", "1")
-    os.environ.setdefault("HERMES_DIGEST_INGEST_QUEUE_MODE", "audit")
-    os.environ.setdefault("HERMES_DIGEST_INGEST_BATCH", "64")
+    _apply_ingest_queue_from_config()
     return sources
 
 

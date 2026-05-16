@@ -3,8 +3,8 @@
   "_source_fingerprint": {
     "config_yaml": {
       "path": "/home/maksim/.hermes/config.yaml",
-      "mtime_ns": 1778922845105644201,
-      "size": 16415
+      "mtime_ns": 1778932757010486660,
+      "size": 16926
     },
     "auth_json": {
       "path": "/home/maksim/.hermes/auth.json",
@@ -109,6 +109,14 @@
         {
           "id": "@custom:gigachat:GigaChat",
           "label": "Gigachat"
+        },
+        {
+          "id": "@custom:gigachat:GigaChat-Pro",
+          "label": "Gigachat PRO"
+        },
+        {
+          "id": "@custom:gigachat:GigaChat-Max",
+          "label": "Gigachat MAX"
         }
       ]
     },
@@ -357,5 +365,5 @@
       ]
     }
   ],
-  "_webui_version": "v0.51.73"
+  "_webui_version": "v0.51.74"
 }

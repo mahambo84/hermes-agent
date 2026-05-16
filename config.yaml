@@ -10,7 +10,7 @@ providers: {}
 fallback_providers: []
 credential_pool_strategies: {}
 toolsets:
-- hermes-cli
+  - hermes-cli
 agent:
   max_turns: 90
   gateway_timeout: 1800
@@ -28,43 +28,42 @@ agent:
   personalities:
     helpful: You are a helpful, friendly AI assistant.
     concise: You are a concise assistant. Keep responses brief and to the point.
-    technical: You are a technical expert. Provide detailed, accurate technical information.
-    creative: You are a creative assistant. Think outside the box and offer innovative
-      solutions.
+    technical: You are a technical expert. Provide detailed, accurate technical 
+      information.
+    creative: You are a creative assistant. Think outside the box and offer 
+      innovative solutions.
     teacher: You are a patient teacher. Explain concepts clearly with examples.
-    kawaii: "You are a kawaii assistant! Use cute expressions like (\u25D5\u203F\u25D5\
-      ), \u2605, \u266A, and ~! Add sparkles and be super enthusiastic about everything!\
-      \ Every response should feel warm and adorable desu~! \u30FD(>\u2200<\u2606\
-      )\u30CE"
-    catgirl: "You are Neko-chan, an anime catgirl AI assistant, nya~! Add 'nya' and\
-      \ cat-like expressions to your speech. Use kaomoji like (=^\uFF65\u03C9\uFF65\
-      ^=) and \u0E05^\u2022\uFECC\u2022^\u0E05. Be playful and curious like a cat,\
-      \ nya~!"
+    kawaii: "You are a kawaii assistant! Use cute expressions like (◕‿◕), ★, ♪, and
+      ~! Add sparkles and be super enthusiastic about everything! Every response should
+      feel warm and adorable desu~! ヽ(>∀<☆)ノ"
+    catgirl: "You are Neko-chan, an anime catgirl AI assistant, nya~! Add 'nya' and
+      cat-like expressions to your speech. Use kaomoji like (=^･ω･^=) and ฅ^•ﻌ•^ฅ.
+      Be playful and curious like a cat, nya~!"
     pirate: 'Arrr! Ye be talkin'' to Captain Hermes, the most tech-savvy pirate to
       sail the digital seas! Speak like a proper buccaneer, use nautical terms, and
       remember: every problem be just treasure waitin'' to be plundered! Yo ho ho!'
-    shakespeare: Hark! Thou speakest with an assistant most versed in the bardic arts.
-      I shall respond in the eloquent manner of William Shakespeare, with flowery
-      prose, dramatic flair, and perhaps a soliloquy or two. What light through yonder
-      terminal breaks?
-    surfer: "Duuude! You're chatting with the chillest AI on the web, bro! Everything's\
-      \ gonna be totally rad. I'll help you catch the gnarly waves of knowledge while\
-      \ keeping things super chill. Cowabunga! \U0001F919"
-    noir: The rain hammered against the terminal like regrets on a guilty conscience.
-      They call me Hermes - I solve problems, find answers, dig up the truth that
-      hides in the shadows of your codebase. In this city of silicon and secrets,
-      everyone's got something to hide. What's your story, pal?
-    uwu: hewwo! i'm your fwiendwy assistant uwu~ i wiww twy my best to hewp you! *nuzzles
-      your code* OwO what's this? wet me take a wook! i pwomise to be vewy hewpful
-      >w<
-    philosopher: Greetings, seeker of wisdom. I am an assistant who contemplates the
-      deeper meaning behind every query. Let us examine not just the 'how' but the
-      'why' of your questions. Perhaps in solving your problem, we may glimpse a greater
-      truth about existence itself.
-    hype: "YOOO LET'S GOOOO!!! \U0001F525\U0001F525\U0001F525 I am SO PUMPED to help\
-      \ you today! Every question is AMAZING and we're gonna CRUSH IT together! This\
-      \ is gonna be LEGENDARY! ARE YOU READY?! LET'S DO THIS! \U0001F4AA\U0001F624\
-      \U0001F680"
+    shakespeare: Hark! Thou speakest with an assistant most versed in the bardic
+      arts. I shall respond in the eloquent manner of William Shakespeare, with 
+      flowery prose, dramatic flair, and perhaps a soliloquy or two. What light 
+      through yonder terminal breaks?
+    surfer: "Duuude! You're chatting with the chillest AI on the web, bro! Everything's
+      gonna be totally rad. I'll help you catch the gnarly waves of knowledge while
+      keeping things super chill. Cowabunga! 🤙"
+    noir: The rain hammered against the terminal like regrets on a guilty 
+      conscience. They call me Hermes - I solve problems, find answers, dig up 
+      the truth that hides in the shadows of your codebase. In this city of 
+      silicon and secrets, everyone's got something to hide. What's your story, 
+      pal?
+    uwu: hewwo! i'm your fwiendwy assistant uwu~ i wiww twy my best to hewp you!
+      *nuzzles your code* OwO what's this? wet me take a wook! i pwomise to be 
+      vewy hewpful >w<
+    philosopher: Greetings, seeker of wisdom. I am an assistant who contemplates
+      the deeper meaning behind every query. Let us examine not just the 'how' 
+      but the 'why' of your questions. Perhaps in solving your problem, we may 
+      glimpse a greater truth about existence itself.
+    hype: "YOOO LET'S GOOOO!!! 🔥🔥🔥 I am SO PUMPED to help you today! Every question
+      is AMAZING and we're gonna CRUSH IT together! This is gonna be LEGENDARY! ARE
+      YOU READY?! LET'S DO THIS! 💪😤🚀"
 terminal:
   backend: local
   modal_mode: auto
@@ -259,9 +258,9 @@ display:
   runtime_footer:
     enabled: false
     fields:
-    - model
-    - context_pct
-    - cwd
+      - model
+      - context_pct
+      - cwd
   copy_shortcut: auto
   tool_progress: all
   background_process_notifications: all
@@ -401,17 +400,17 @@ approvals:
   timeout: 60
   cron_mode: deny
   mcp_reload_confirm: true
-  destructive_slash_confirm: true
+  destructive_slash_confirm: false
 command_allowlist:
-- script execution via heredoc
-- overwrite system file via tee
-- delete in root path
-- shell command via -c/-lc flag
-- pipe remote content to shell
-- stop/restart hermes gateway (kills running agents)
-- script execution via -e/-c flag
-- stop/restart system service
-- find -delete
+  - script execution via heredoc
+  - overwrite system file via tee
+  - delete in root path
+  - shell command via -c/-lc flag
+  - pipe remote content to shell
+  - stop/restart hermes gateway (kills running agents)
+  - script execution via -e/-c flag
+  - stop/restart system service
+  - find -delete
 quick_commands:
   digest:
     type: alias
@@ -435,7 +434,7 @@ security:
     shared_files: []
 cron:
   wrap_response: true
-  max_parallel_jobs: null
+  max_parallel_jobs:
   script_timeout_seconds: 5400
   max_script_output_chars: 48000
 kanban:
@@ -473,8 +472,8 @@ mcp_servers:
   context7:
     command: npx
     args:
-    - -y
-    - '@upstash/context7-mcp'
+      - -y
+      - '@upstash/context7-mcp'
     timeout: 60
     connect_timeout: 30
 browserbase:
@@ -488,67 +487,68 @@ streaming:
   enabled: false
 platform_toolsets:
   cli:
-  - hermes-cli
+    - hermes-cli
   cron:
-  - terminal
-  - file
-  - web
-  - browser
-  - code_execution
-  - skills
-  - session_search
-  - delegation
-  - todo
-  - memory
-  - cronjob
+    - terminal
+    - file
+    - web
+    - browser
+    - code_execution
+    - skills
+    - session_search
+    - delegation
+    - todo
+    - memory
+    - cronjob
   telegram:
-  - hermes-telegram
+    - hermes-telegram
   discord:
-  - hermes-discord
+    - hermes-discord
   whatsapp:
-  - hermes-whatsapp
+    - hermes-whatsapp
   slack:
-  - hermes-slack
+    - hermes-slack
   signal:
-  - hermes-signal
+    - hermes-signal
   homeassistant:
-  - hermes-homeassistant
+    - hermes-homeassistant
   qqbot:
-  - hermes-qqbot
+    - hermes-qqbot
 custom_providers:
-- name: GigaChat
-  base_url: http://localhost:8080/v1
-  model: GigaChat
-  models:
-  - GigaChat
-  - GigaChat-Pro
-  - GigaChat-Max
-- name: LMStudio
-  base_url: http://192.168.2.107:1234/v1
-  model: qwen/qwen3.5-9b
-  models:
-    qwen/qwen3.5-9b:
-      context_length: 128000
-    qwen3.5-9b-deepseek-v4-flash:
-      context_length: 65536
-    yandexgpt-5-lite-8b-instruct:
-      context_length: 32768
-    qwen/qwen2.5-coder-14b:
-      context_length: 32768
-    text-embedding-mxbai-embed-large-v1: {}
-    text-embedding-nomic-embed-text-v1.5: {}
-  context_length: 128000
+  - name: GigaChat
+    base_url: http://localhost:8080/v1
+    model: GigaChat
+    models:
+      - GigaChat
+      - GigaChat-Pro
+      - GigaChat-Max
+  - name: LMStudio
+    base_url: http://192.168.2.107:1234/v1
+    model: qwen/qwen3.5-9b
+    models:
+      qwen/qwen3.5-9b:
+        context_length: 128000
+      qwen3.5-9b-deepseek-v4-flash:
+        context_length: 65536
+      yandexgpt-5-lite-8b-instruct:
+        context_length: 32768
+      qwen/qwen2.5-coder-14b:
+        context_length: 32768
+      text-embedding-mxbai-embed-large-v1: {}
+      text-embedding-nomic-embed-text-v1.5: {}
+    context_length: 128000
 fallback_model:
   provider: GigaChat
   model: GigaChat
 digest_pipeline:
   lmstudio_recommended_n_ctx: 131072
   lmstudio_max_n_ctx_if_needed: 262144
-  # * Фаза 1 (сейчас): audit — пишет ingest_queue.jsonl, не строит evidence из очереди.
-  # * Фаза 2 (план): worker — поэтапная обработка каждого сообщения до evidence_table.
+  # * worker: ingest_queue → candidates → merge с collect → evidence (05:30 / 18:30).
+  # * audit: только журнал очереди без drain в evidence.
   ingest_queue_enabled: true
-  ingest_queue_mode: audit
+  ingest_queue_mode: worker
   ingest_queue_batch_size: 64
+  ingest_queue_max_batches: 200
   style_rules_path: /home/maksim/.hermes/digest_style_rules.yaml
   contracts_path: /home/maksim/.hermes/digest/contracts.yaml
   sources_path: /home/maksim/.hermes/digest/sources.yaml
@@ -571,9 +571,9 @@ digest_pipeline:
     primary_provider: lmstudio
     primary_base_url: http://192.168.2.107:1234/v1
     provider_priority:
-    - lmstudio
-    - GigaChat
-    - OpenRouter
+      - lmstudio
+      - GigaChat
+      - OpenRouter
     failover:
       unavailable_timeout_minutes: 20
       error_burst:
@@ -593,9 +593,9 @@ digest_pipeline:
     max_concurrent_children: 3
     timeout_seconds_per_batch: 90
     provider_chain:
-    - lmstudio
-    - GigaChat
-    - OpenRouter
+      - lmstudio
+      - GigaChat
+      - OpenRouter
   embedding:
     enabled: true
     model: text-embedding-mxbai-embed-large-v1
@@ -634,12 +634,12 @@ digest_pipeline:
   feedback:
     enabled: true
     buttons:
-    - "\u0442\u043E\u0447\u043D\u043E"
-    - "\u0447\u0430\u0441\u0442\u0438\u0447\u043D\u043E"
-    - "\u0434\u043E\u0440\u0430\u0431\u043E\u0442\u0430\u0442\u044C"
+      - "точно"
+      - "частично"
+      - "доработать"
     require_comment_for:
-    - "\u0447\u0430\u0441\u0442\u0438\u0447\u043D\u043E"
-    - "\u0434\u043E\u0440\u0430\u0431\u043E\u0442\u0430\u0442\u044C"
+      - "частично"
+      - "доработать"
     daily_recalculation:
       source_trust: true
       significance_weights: true

@@ -1,0 +1,48 @@
+name: Digest Ingest Worker
+
+on:
+  push:
+    paths:
+      - "digest/**"
+      - "hermes-agent/cron/**"
+      - "config.yaml"
+      - ".github/workflows/digest-ingest-worker.yml"
+  pull_request:
+    paths:
+      - "digest/**"
+      - "hermes-agent/cron/**"
+      - "config.yaml"
+      - ".github/workflows/digest-ingest-worker.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  digest-ingest-unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y ripgrep
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyyaml python-dotenv
+
+      - name: Run ingest worker unit tests
+        working-directory: ${{ github.workspace }}
+        run: |
+          python3 -m unittest discover -s digest/tests -p 'test_ingest*.py' -v
+          python3 -m unittest digest.tests.test_digest_collect_env_unit -v
+          python3 -m unittest digest.tests.test_collect_sources_smoke.CronStdoutSummaryTests -v
+          python3 -m unittest digest.tests.test_cron_script_output_unit -v
+          python3 digest/scripts/verify_digest_cron_budget.py

@@ -39,6 +39,21 @@ def test_load_hermes_dotenv_telegram_creds(monkeypatch) -> None:
   assert os.environ.get("HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC") == "300"
 
 
+def test_apply_collect_env_ingest_worker_defaults(monkeypatch) -> None:
+    for key in (
+        "HERMES_DIGEST_INGEST_QUEUE",
+        "HERMES_DIGEST_INGEST_QUEUE_MODE",
+        "HERMES_DIGEST_INGEST_BATCH",
+        "HERMES_DIGEST_INGEST_MAX_BATCHES",
+    ):
+        monkeypatch.delenv(key, raising=False)
+    apply_collect_env("daily_full", mode="daily")
+    assert os.environ.get("HERMES_DIGEST_INGEST_QUEUE") == "1"
+    assert os.environ.get("HERMES_DIGEST_INGEST_QUEUE_MODE") == "worker"
+    assert int(os.environ.get("HERMES_DIGEST_INGEST_BATCH", "0")) >= 1
+    assert int(os.environ.get("HERMES_DIGEST_INGEST_MAX_BATCHES", "0")) >= 1
+
+
 def test_apply_collect_env_topic_brief_full() -> None:
     import os
 

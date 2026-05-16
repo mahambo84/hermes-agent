@@ -2321,12 +2321,19 @@ def build_cron_stdout_summary(payload: dict) -> dict:
         "military_digest_prompt": str(PROMPT_FILE),
     }
     iq = payload.get("ingest_queue") if isinstance(payload.get("ingest_queue"), dict) else {}
-    ingest_note = (
-        "Ingest queue is audit-only unless HERMES_DIGEST_INGEST_QUEUE_MODE=worker (not implemented). "
-        "Evidence comes from this run's collect → hybrid → llm_selection, not from ingest_queue drain."
-    )
     if iq.get("phase") == "audit_only":
-        ingest_note = str(iq.get("note") or ingest_note)
+        ingest_note = str(
+            iq.get("note")
+            or "Ingest queue audit-only; set HERMES_DIGEST_INGEST_QUEUE_MODE=worker for full pipeline."
+        )
+    elif iq.get("phase") in {"candidates_ready", "ingest_worker"}:
+        ingest_note = (
+            f"Ingest worker: batches={iq.get('batches', 0)}, "
+            f"candidates={iq.get('candidates_total', 0)}, pending_left={iq.get('pending_left', 0)}. "
+            "Evidence = merged collect + queue candidates → vector → hybrid → LLM."
+        )
+    else:
+        ingest_note = "Evidence from collect → hybrid → llm_selection on merged candidates."
     summary["cron_stdout_note"] = (
         "Full source bodies are stored under digest/runtime/. "
         "Use read_file on runtime_artifacts paths when composing the digest. "
@@ -3057,25 +3064,15 @@ def compute_confidence(cluster_items: list[dict], window_hours: int) -> tuple[fl
     return round(max(0.05, min(0.99, confidence)), 2), components
 
 
-def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
-    cache = load_event_cache()
-    seen = cache.get("seen_fingerprints", {})
-    seen_semantic = cache.get("seen_semantic", {})
+def build_candidates_from_items(items: list[dict], run_profile: dict) -> tuple[list[dict], dict]:
+    """Фильтры окна/шума, hydrate fulltext — этап до vector/LLM/evidence."""
     now_dt = datetime.now(timezone.utc)
-    now_iso = now_dt.isoformat()
-    evidence_events: list[dict] = []
-    duplicates = 0
-    semantic_duplicates = 0
     filtered_irrelevant = 0
     filtered_out_of_window = 0
-    filtered_by_llm = 0
-    filtered_by_prefilter = 0
     window_hours = int(run_profile.get("window_hours", SOURCE_FRESHNESS_HOURS_DAILY))
     cutoff_dt = now_dt - timedelta(hours=window_hours)
-    dynamic_keywords = load_dynamic_keywords(now_dt)
-
     candidates: list[dict] = []
-    for item in rss_snapshot.get("items", []):
+    for item in items or []:
         if is_irrelevant_item(item):
             filtered_irrelevant += 1
             continue
@@ -3093,9 +3090,8 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
                 primary_url = resolved
                 clickthrough_verified = True
         semantic_key, semantic_strength = build_semantic_key(item.get("title", ""), item.get("body", ""))
-        candidate_id = build_fingerprint(item)
         enriched = {
-            "candidate_id": candidate_id,
+            "candidate_id": build_fingerprint(item),
             "title": item.get("title"),
             "body": item.get("body") or "",
             "source_url": primary_url,
@@ -3111,7 +3107,6 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
             "keyword_relevance_score": relevance_score(item),
         }
         candidates.append(enriched)
-
     candidates, fulltext_metrics = hydrate_candidates_full_text(candidates, STAGE_BUDGETS_SEC.get("fulltext", 60.0))
     for item in candidates:
         item["keyword_relevance_score"] = relevance_score(
@@ -3122,7 +3117,38 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
                 "link": item.get("source_url", ""),
             }
         )
+    filter_metrics = {
+        "filtered_irrelevant": filtered_irrelevant,
+        "filtered_out_of_window": filtered_out_of_window,
+        "fulltext_extraction": fulltext_metrics,
+        "candidates_after_filters": len(candidates),
+        "window_hours": window_hours,
+    }
+    return candidates, filter_metrics
 
+
+def build_evidence_table_from_candidates(
+    candidates: list[dict],
+    run_profile: dict,
+    *,
+    filter_metrics: dict | None = None,
+) -> dict:
+    """Vector → hybrid → LLM → events; запись evidence_table_latest.json."""
+    cache = load_event_cache()
+    seen = cache.get("seen_fingerprints", {})
+    seen_semantic = cache.get("seen_semantic", {})
+    now_dt = datetime.now(timezone.utc)
+    now_iso = now_dt.isoformat()
+    evidence_events: list[dict] = []
+    duplicates = 0
+    semantic_duplicates = 0
+    filtered_irrelevant = int((filter_metrics or {}).get("filtered_irrelevant", 0) or 0)
+    filtered_out_of_window = int((filter_metrics or {}).get("filtered_out_of_window", 0) or 0)
+    filtered_by_llm = 0
+    filtered_by_prefilter = 0
+    window_hours = int(run_profile.get("window_hours", SOURCE_FRESHNESS_HOURS_DAILY))
+    dynamic_keywords = load_dynamic_keywords(now_dt)
+    fulltext_metrics = (filter_metrics or {}).get("fulltext_extraction") or {}
     thresholds_state = load_vector_thresholds_state(EMBEDDING_MODEL)
     threshold_dup = float(thresholds_state.get("threshold_dup", VECTOR_DUP_THRESHOLD_DEFAULT))
     threshold_update = float(thresholds_state.get("threshold_update", VECTOR_UPDATE_THRESHOLD_DEFAULT))
@@ -3386,7 +3412,38 @@ def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
     }
     HYBRID_CANARY_FILE.write_text(json.dumps(canary_payload, ensure_ascii=False, indent=2), encoding="utf-8")
     save_event_cache({"seen_fingerprints": seen, "seen_semantic": seen_semantic, "updated_at": now_iso})
+    table["ingest_worker"] = (filter_metrics or {}).get("ingest_worker")
     return table
+
+
+def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
+    """Сбор кандидатов из rss items и финализация evidence (единый путь для collect и worker)."""
+    candidates, filter_metrics = build_candidates_from_items(rss_snapshot.get("items", []), run_profile)
+    return build_evidence_table_from_candidates(candidates, run_profile, filter_metrics=filter_metrics)
+
+
+def build_evidence_table_merged(
+    rss_snapshot: dict,
+    run_profile: dict,
+    extra_candidates: list[dict],
+    *,
+    worker_filter_metrics: dict | None = None,
+) -> dict:
+    """Collect + ingest_worker: объединённые кандидаты → один vector/LLM/evidence прогон."""
+    from ingest_worker import merge_candidates_dedup
+
+    collect_candidates, collect_fm = build_candidates_from_items(rss_snapshot.get("items", []), run_profile)
+    merged = merge_candidates_dedup(collect_candidates, extra_candidates)
+    filter_metrics = dict(collect_fm)
+    if worker_filter_metrics:
+        for key in ("filtered_irrelevant", "filtered_out_of_window"):
+            filter_metrics[key] = int(filter_metrics.get(key, 0) or 0) + int(worker_filter_metrics.get(key, 0) or 0)
+        filter_metrics["ingest_worker"] = {
+            "candidates_from_queue": len(extra_candidates),
+            "candidates_merged_total": len(merged),
+            **{k: worker_filter_metrics.get(k) for k in ("batches", "claimed_total", "dedup_skipped") if k in worker_filter_metrics},
+        }
+    return build_evidence_table_from_candidates(merged, run_profile, filter_metrics=filter_metrics)
 
 
 def load_vector_thresholds_state(embedding_model: str) -> dict:
@@ -4290,8 +4347,7 @@ def main() -> None:
         from ingest_queue import drain_pending_batch, ingest_queue_enabled, queue_stats
 
         if ingest_queue_enabled():
-            batch = int(os.getenv("HERMES_DIGEST_INGEST_BATCH", "64").strip() or "64")
-            ingest_drain_metrics = drain_pending_batch(max_items=max(1, batch))
+            ingest_drain_metrics = drain_pending_batch()
             ingest_drain_metrics["queue_stats_before"] = queue_stats()
     except Exception as exc:  # noqa: BLE001
         ingest_drain_metrics = {"enabled": False, "error": str(exc)}
@@ -4402,7 +4458,28 @@ def main() -> None:
         )
     newsnow_snapshot = run_newsnow_collector(timeout_sec=int(STAGE_BUDGETS_SEC["newsnow"]))
     fallback_snapshot = collect_newsnow_fallback(newsnow_snapshot, STAGE_BUDGETS_SEC["fallback"])
-    evidence_table = build_evidence_table(rss_snapshot, run_profile)
+    worker_candidates: list[dict] = []
+    worker_filter_metrics: dict = {}
+    try:
+        from ingest_worker import ingest_worker_enabled, run_ingest_worker_pass
+
+        if ingest_worker_enabled():
+            worker_result = run_ingest_worker_pass(run_profile)
+            ingest_drain_metrics.update(worker_result)
+            worker_candidates = worker_result.get("candidates") or []
+            worker_filter_metrics = worker_result.get("filter_metrics") or {}
+            ingest_drain_metrics["queue_stats_after_worker"] = worker_result.get("pending_left")
+    except Exception as exc:  # noqa: BLE001
+        ingest_drain_metrics["worker_error"] = str(exc)
+    if worker_candidates:
+        evidence_table = build_evidence_table_merged(
+            rss_snapshot,
+            run_profile,
+            worker_candidates,
+            worker_filter_metrics=worker_filter_metrics,
+        )
+    else:
+        evidence_table = build_evidence_table(rss_snapshot, run_profile)
     version_meta = build_prompt_skill_version_meta()
     access_note = build_access_note(rss_snapshot, websites_snapshot, newsnow_snapshot, fallback_snapshot)
     gpu_metrics = collect_gpu_degradation_metrics()
