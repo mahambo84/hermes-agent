@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 HERMES_HOME = Path(os.environ.get("HERMES_HOME", "/home/maksim/.hermes"))
@@ -14,6 +15,36 @@ JOBS_FILE = HERMES_HOME / "cron" / "jobs.json"
 MORNING_JOB_ID = "80e6e9a1e0ba"
 MAX_SCRIPT_CHARS = int(os.environ.get("HERMES_CRON_MAX_SCRIPT_OUTPUT_CHARS", "48000"))
 MAX_USER_MSG_CHARS = 48_000
+ARTIFACT_MAX_AGE_HOURS = float(os.environ.get("HERMES_DIGEST_ARTIFACT_MAX_AGE_HOURS", "3"))
+
+
+def _parse_utc_timestamp(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    text = str(value).strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _artifact_fresh(path: Path, reference: datetime | None, max_age_hours: float) -> tuple[bool, str]:
+    if not path.is_file():
+        return False, f"missing {path.name}"
+    mtime = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    if reference is None:
+        return True, f"mtime={mtime.isoformat()} (no reference)"
+    age = mtime - reference
+    limit = timedelta(hours=max_age_hours)
+    if age < timedelta(0):
+        return True, f"mtime={mtime.isoformat()} (before reference, ok)"
+    ok = age <= limit
+    return ok, f"mtime={mtime.isoformat()} age_vs_run={age} max={limit}"
 
 
 def _queue_stats() -> dict:
@@ -112,6 +143,14 @@ def main() -> int:
                 not delivery_err,
                 f"last_delivery_error={delivery_err}",
             )
+            last_run_at = _parse_utc_timestamp(job.get("last_run_at"))
+            if last_run_at:
+                for artifact_name in ("editorial_chain_latest.json", "digest_draft_latest.json"):
+                    artifact_path = RUNTIME / artifact_name
+                    fresh, detail = _artifact_fresh(
+                        artifact_path, last_run_at, ARTIFACT_MAX_AGE_HOURS
+                    )
+                    check(f"artifact_fresh_{artifact_name}", fresh, detail)
 
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["ok"] else 1

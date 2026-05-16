@@ -19,7 +19,17 @@ if __name__ == "__main__":
     apply_llm_selection_defaults()
     os.environ.setdefault("HERMES_HYBRID_REVIEW_THRESHOLD", "0.75")
     print(f"## DIGEST_SOURCES_CATALOG path={sources} profile=daily_full slot=05:30", flush=True)
-    runpy.run_path(str(_SCRIPTS / "collect_sources.py"), run_name="__main__")
+    collect_script = str(_SCRIPTS / "collect_sources.py")
+    try:
+        subprocess.run([sys.executable, collect_script], check=True)
+    except subprocess.CalledProcessError as exc:
+        print(f"collect_sources exited with code {exc.returncode}", file=sys.stderr, flush=True)
+        raise SystemExit(exc.returncode) from exc
+    except Exception:
+        import traceback
+
+        traceback.print_exc(file=sys.stderr)
+        raise SystemExit(1) from None
     mode = os.environ.get("HERMES_DIGEST_MODE", "daily")
     subprocess.run(
         [

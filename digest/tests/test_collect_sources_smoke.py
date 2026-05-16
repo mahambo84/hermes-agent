@@ -11,6 +11,7 @@ import json
 import unittest
 import urllib.error
 import urllib.request
+from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
@@ -323,6 +324,35 @@ class CronStdoutSummaryTests(unittest.TestCase):
         note = summary.get("cron_stdout_note", "")
         self.assertIn("candidates=42", note)
         self.assertLess(len(json.dumps(summary, ensure_ascii=False)), 50_000)
+
+    def test_cron_stdout_serializes_datetime_in_ingest_queue(self) -> None:
+        """Регрессия: candidates с _published_dt не должны ломать json.dumps cron summary."""
+        payload = {
+            "run_context": {"report_type": "daily", "source_window_hours": 48},
+            "ingest_queue": {
+                "phase": "candidates_ready",
+                "batches": 2,
+                "candidates_total": 1,
+                "pending_left": 0,
+                "candidates": [
+                    {
+                        "candidate_id": "regression",
+                        "_published_dt": datetime.now(timezone.utc),
+                    }
+                ],
+            },
+            "evidence_table": {"events_total": 1, "events_preview": []},
+        }
+        summary = collect_sources.build_cron_stdout_summary(payload)
+        self.assertNotIn("candidates", summary.get("ingest_queue", {}))
+        dumped = json.dumps(summary, ensure_ascii=False, default=collect_sources._json_default)
+        self.assertIn("candidates_ready", dumped)
+
+    def test_compact_ingest_queue_strips_candidates_key(self) -> None:
+        iq = {"phase": "candidates_ready", "candidates": [{"x": 1}], "batches": 1}
+        compact = collect_sources._compact_ingest_queue_for_cron(iq)
+        self.assertNotIn("candidates", compact)
+        self.assertEqual(compact.get("batches"), 1)
 
 
 class TgYurasumyLivePreviewTests(unittest.TestCase):

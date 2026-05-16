@@ -13,3 +13,15 @@
 7. Твой финальный ответ будет доставлен автоматически — не вызывай send_message.
 
 Script Output содержит только сводку метрик и пути к файлам; факты бери из артефактов runtime.
+
+## Защита от устаревшего выпуска (обязательно)
+
+Если в Script Output или stderr есть признаки сбоя сбора — **не публикуй** сводку только из старых артефактов:
+- `exited with code 1` / `exited with code 2`, `TypeError`, `Object of type datetime is not JSON serializable`
+- `fatal_error`, `source_inventory_validation_failed`, `worker_error` без успешного evidence
+
+Перед публикацией сверь свежесть:
+1. `editorial_chain_latest.json`: `status` = `ok`, `generated_at` / `generated_at_utc` не старше 3 часов от текущего UTC слота.
+2. `evidence_table_latest.json`: `generated_at_utc` не старше 3 часов; `events_total` > 0 для планового daily_full.
+3. Если editorial свежий, но collect упал — пометь выпуск **degraded**, укажи ограничения; не выдавай полный выпуск как будто прогон 05:30 завершился успешно.
+4. При невозможности подтвердить свежесть — краткое сообщение об ошибке конвейера вместо полной сводки из кэша.

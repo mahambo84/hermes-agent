@@ -94,15 +94,15 @@
       "schedule_display": "30 18 * * *",
       "repeat": {
         "times": null,
-        "completed": 20
+        "completed": 21
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.858914+03:00",
-      "next_run_at": "2026-05-16T18:30:00+03:00",
-      "last_run_at": "2026-05-15T18:45:39.782336+03:00",
+      "next_run_at": "2026-05-17T18:30:00+03:00",
+      "last_run_at": "2026-05-16T21:06:14.369692+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -245,15 +245,15 @@
       "schedule_display": "0 5,17 * * *",
       "repeat": {
         "times": null,
-        "completed": 20
+        "completed": 21
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-07T19:25:58.350190+03:00",
-      "next_run_at": "2026-05-16T17:00:00+03:00",
-      "last_run_at": "2026-05-15T17:27:35.415369+03:00",
+      "next_run_at": "2026-05-17T05:00:00+03:00",
+      "last_run_at": "2026-05-16T17:08:18.874525+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -266,81 +266,7 @@
       },
       "enabled_toolsets": null,
       "workdir": "/home/maksim/.hermes/skills/telegram-social-media-analysis"
-    },
-    {
-      "id": "f1d57f49c958",
-      "name": "Analyze",
-      "prompt": "Analyze",
-      "skills": [],
-      "skill": null,
-      "model": null,
-      "provider": null,
-      "base_url": null,
-      "script": "fake.py",
-      "no_agent": false,
-      "context_from": null,
-      "schedule": {
-        "kind": "interval",
-        "minutes": 60,
-        "display": "every 60m"
-      },
-      "schedule_display": "every 60m",
-      "repeat": {
-        "times": null,
-        "completed": 1
-      },
-      "enabled": true,
-      "state": "scheduled",
-      "paused_at": null,
-      "paused_reason": null,
-      "created_at": "2026-05-16T15:14:20.737717+03:00",
-      "next_run_at": "2026-05-16T17:18:10.958846+03:00",
-      "last_run_at": "2026-05-16T16:18:10.958846+03:00",
-      "last_status": "ok",
-      "last_error": null,
-      "last_delivery_error": null,
-      "deliver": "local",
-      "origin": null,
-      "enabled_toolsets": null,
-      "workdir": null
-    },
-    {
-      "id": "4424d866e000",
-      "name": "Analyze",
-      "prompt": "Analyze",
-      "skills": [],
-      "skill": null,
-      "model": null,
-      "provider": null,
-      "base_url": null,
-      "script": "fake.py",
-      "no_agent": false,
-      "context_from": null,
-      "schedule": {
-        "kind": "interval",
-        "minutes": 60,
-        "display": "every 60m"
-      },
-      "schedule_display": "every 60m",
-      "repeat": {
-        "times": null,
-        "completed": 1
-      },
-      "enabled": true,
-      "state": "scheduled",
-      "paused_at": null,
-      "paused_reason": null,
-      "created_at": "2026-05-16T15:16:51.932305+03:00",
-      "next_run_at": "2026-05-16T17:20:51.510821+03:00",
-      "last_run_at": "2026-05-16T16:20:51.510821+03:00",
-      "last_status": "ok",
-      "last_error": null,
-      "last_delivery_error": null,
-      "deliver": "local",
-      "origin": null,
-      "enabled_toolsets": null,
-      "workdir": null
     }
   ],
-  "updated_at": "2026-05-16T16:20:51.511783+03:00"
+  "updated_at": "2026-05-16T22:05:33.464299+03:00"
 }

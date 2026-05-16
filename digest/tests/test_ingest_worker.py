@@ -130,6 +130,23 @@ class IngestWorkerTests(unittest.TestCase):
         self.assertTrue(iq.INGEST_CANDIDATES_FILE.is_file())
         self.assertGreater(iq.INGEST_CANDIDATES_FILE.stat().st_size, 0)
 
+    def test_summarize_worker_result_omits_candidates(self) -> None:
+        from datetime import datetime, timezone
+
+        raw = {
+            "enabled": True,
+            "phase": "candidates_ready",
+            "batches": 1,
+            "candidates_total": 1,
+            "candidates": [{"candidate_id": "x", "_published_dt": datetime.now(timezone.utc)}],
+            "filter_metrics": {"filtered_irrelevant": 0},
+            "pending_left": 0,
+        }
+        summary = iw.summarize_worker_result(raw)
+        self.assertNotIn("candidates", summary)
+        self.assertEqual(summary.get("candidates_total"), 1)
+        self.assertEqual(summary.get("batches"), 1)
+
     def test_run_pass_skips_row_without_link_but_finalizes(self) -> None:
         iq.enqueue_items("rss", "f1", [{"title": "no", "link": ""}])
         self._patch_collect_sources()

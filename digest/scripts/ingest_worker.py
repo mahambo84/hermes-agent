@@ -128,6 +128,59 @@ def _reset_worker_artifacts() -> None:
         path.write_text("", encoding="utf-8")
 
 
+_CRON_SAFE_WORKER_KEYS = frozenset(
+    {
+        "enabled",
+        "mode",
+        "phase",
+        "batches",
+        "claimed_total",
+        "normalized_total",
+        "dedup_skipped",
+        "failed_batches",
+        "candidates_total",
+        "pending_left",
+        "staging_path",
+        "candidates_path",
+        "note",
+        "queue_stats_before",
+        "queue_stats_after",
+        "queue_stats_after_worker",
+        "enqueue_error",
+        "worker_error",
+        "error",
+    }
+)
+
+
+def _sanitize_json_value(value: Any) -> Any:
+    """Рекурсивно приводит значения к JSON-safe типам для cron stdout."""
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, dict):
+        return {str(k): _sanitize_json_value(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_sanitize_json_value(v) for v in value]
+    if isinstance(value, set):
+        return [_sanitize_json_value(v) for v in value]
+    return value
+
+
+def summarize_worker_result(result: dict[str, Any]) -> dict[str, Any]:
+    """Метрики воркера для cron payload без candidates и datetime."""
+    if not isinstance(result, dict):
+        return {}
+    out: dict[str, Any] = {}
+    for key in _CRON_SAFE_WORKER_KEYS:
+        if key in result:
+            out[key] = _sanitize_json_value(result[key])
+    if "filter_metrics" in result and isinstance(result["filter_metrics"], dict):
+        out["filter_metrics"] = _sanitize_json_value(result["filter_metrics"])
+    return out
+
+
 def _merge_filter_metrics(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
     out = dict(base)
     for key, val in extra.items():

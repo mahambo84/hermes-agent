@@ -149,9 +149,6 @@ GPU_QUEUE_WAIT_DEGRADED_MS = int(os.getenv("HERMES_GPU_QUEUE_WAIT_DEGRADED_MS", 
 GPU_VRAM_WARNING_PCT = float(os.getenv("HERMES_GPU_VRAM_WARNING_PCT", "85"))
 GPU_VRAM_DEGRADED_PCT = float(os.getenv("HERMES_GPU_VRAM_DEGRADED_PCT", "95"))
 PROFILES_TO_VALIDATE = (
-    "/home/maksim/.hermes/profiles/orchestrator/config.yaml",
-    "/home/maksim/.hermes/profiles/research/config.yaml",
-    "/home/maksim/.hermes/profiles/builder/config.yaml",
     "/home/maksim/.hermes/profiles/infocollector/config.yaml",
     "/home/maksim/.hermes/profiles/infoanalyst/config.yaml",
     "/home/maksim/.hermes/profiles/infobrief/config.yaml",
@@ -2283,6 +2280,54 @@ def compact_source_snapshots_for_cron(snapshots: dict) -> dict:
     return out
 
 
+_INGEST_QUEUE_CRON_KEYS = frozenset(
+    {
+        "enabled",
+        "mode",
+        "phase",
+        "batches",
+        "claimed_total",
+        "normalized_total",
+        "dedup_skipped",
+        "failed_batches",
+        "candidates_total",
+        "pending_left",
+        "drained",
+        "processing",
+        "processed",
+        "failed",
+        "queue_path",
+        "staging_path",
+        "candidates_path",
+        "note",
+        "queue_stats_before",
+        "queue_stats_after",
+        "queue_stats_after_worker",
+        "enqueue_error",
+        "worker_error",
+        "filter_metrics",
+        "error",
+    }
+)
+
+
+def _json_default(obj: object) -> object:
+    """Fallback для json.dumps: datetime, Path и прочие нестандартные типы."""
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    if isinstance(obj, Path):
+        return str(obj)
+    if isinstance(obj, set):
+        return list(obj)
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
+def _compact_ingest_queue_for_cron(iq: dict) -> dict:
+    if not isinstance(iq, dict):
+        return {}
+    return {k: iq[k] for k in _INGEST_QUEUE_CRON_KEYS if k in iq}
+
+
 def build_cron_stdout_summary(payload: dict) -> dict:
     """Сводка для cron: метрики и пути к артефактам без тяжёлых тел источников."""
     keep_keys = (
@@ -2309,6 +2354,8 @@ def build_cron_stdout_summary(payload: dict) -> dict:
         "instructions",
     )
     summary = {k: payload[k] for k in keep_keys if k in payload}
+    if "ingest_queue" in summary:
+        summary["ingest_queue"] = _compact_ingest_queue_for_cron(summary["ingest_queue"])
     if "source_snapshots" in payload:
         summary["source_snapshots"] = compact_source_snapshots_for_cron(payload["source_snapshots"])
     summary["runtime_artifacts"] = {
@@ -4387,8 +4434,11 @@ def main() -> None:
             "sources_file": str(get_sources_file()),
             "catalog_size": 0,
         }
-        SOURCE_COVERAGE_FILE.write_text(json.dumps(failure_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(json.dumps(failure_payload, ensure_ascii=False, indent=2))
+        SOURCE_COVERAGE_FILE.write_text(
+            json.dumps(failure_payload, ensure_ascii=False, indent=2, default=_json_default),
+            encoding="utf-8",
+        )
+        print(json.dumps(failure_payload, ensure_ascii=False, indent=2, default=_json_default))
         raise SystemExit(2)
     source_queue = build_source_queue(source_inventory)
 
@@ -4461,11 +4511,11 @@ def main() -> None:
     worker_candidates: list[dict] = []
     worker_filter_metrics: dict = {}
     try:
-        from ingest_worker import ingest_worker_enabled, run_ingest_worker_pass
+        from ingest_worker import ingest_worker_enabled, run_ingest_worker_pass, summarize_worker_result
 
         if ingest_worker_enabled():
             worker_result = run_ingest_worker_pass(run_profile)
-            ingest_drain_metrics.update(worker_result)
+            ingest_drain_metrics.update(summarize_worker_result(worker_result))
             worker_candidates = worker_result.get("candidates") or []
             worker_filter_metrics = worker_result.get("filter_metrics") or {}
             ingest_drain_metrics["queue_stats_after_worker"] = worker_result.get("pending_left")
@@ -4611,7 +4661,7 @@ def main() -> None:
     write_degradation_postmortem(payload)
     write_acceptance_report(source_snapshots, source_inventory, source_queue, gpu_metrics, source_coverage)
     cron_summary = build_cron_stdout_summary(payload)
-    stdout_json = json.dumps(cron_summary, ensure_ascii=False, indent=2)
+    stdout_json = json.dumps(cron_summary, ensure_ascii=False, indent=2, default=_json_default)
     print(_sanitize_json_stdout(stdout_json))
 
 
