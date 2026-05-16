@@ -529,8 +529,59 @@ def _enrich_bullets(assessments: dict) -> list[dict]:
     return out
 
 
-def build_email_text(draft: dict, assessments: dict, mode: str) -> tuple[str, str]:
-    """Строит plain + html версии письма."""
+def _editorial_final_text() -> str:
+    payload = load_json_safe(EDITORIAL_CHAIN_FILE, default={}) or {}
+    if not isinstance(payload, dict):
+        return ""
+    return (payload.get("final_text") or "").strip()
+
+
+def _build_email_text_from_editorial(editorial_text: str, draft: dict, mode: str) -> tuple[str, str]:
+    """Письмо из editorial_chain.final_text (редакционная сводка)."""
+    pub = draft.get("publication_date") or ""
+    title = draft.get("title") or "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА"
+    mode_label = "недельная" if mode == "weekly" else "дневная"
+
+    plain_lines = [
+        title,
+        f"Дата: {pub}",
+        f"Режим: {mode_label}",
+        "",
+        editorial_text,
+        "",
+        "—",
+        "Автоматическая отправка Hermes pipeline.",
+    ]
+    plain = "\n".join(plain_lines)
+
+    def _h(s: str) -> str:
+        return (s or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    body_paragraphs = [p.strip() for p in editorial_text.split("\n\n") if p.strip()]
+    if not body_paragraphs:
+        body_paragraphs = [editorial_text.strip()] if editorial_text.strip() else [""]
+    body_html = "".join(f"<p>{_h(p).replace(chr(10), '<br>')}</p>" for p in body_paragraphs)
+
+    html = f"""<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>{_h(title)}</title>
+<style>
+  body {{ font-family: -apple-system, Segoe UI, Roboto, sans-serif; color: #222; max-width: 720px; margin: auto; padding: 16px; }}
+  h1 {{ font-size: 18px; margin: 0 0 4px 0; }}
+  .meta {{ color: #777; font-size: 12px; margin-bottom: 12px; }}
+  p {{ margin: 0 0 12px 0; line-height: 1.45; }}
+  .footer {{ color: #999; font-size: 11px; margin-top: 18px; border-top: 1px solid #eee; padding-top: 8px; }}
+</style></head><body>
+<h1>{_h(title)}</h1>
+<div class="meta">{_h(pub)} · {mode_label} сводка</div>
+{body_html}
+<div class="footer">Автоматическая отправка Hermes pipeline. mode={mode}</div>
+</body></html>"""
+
+    return plain, html
+
+
+def _build_email_text_from_draft(draft: dict, assessments: dict, mode: str) -> tuple[str, str]:
+    """Письмо из draft + news_assessments (fallback без editorial_chain)."""
     bullets = _enrich_bullets(assessments)[:BODY_BULLETS_LIMIT]
     pub = draft.get("publication_date") or ""
     title = draft.get("title") or "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА"
@@ -604,6 +655,14 @@ def build_email_text(draft: dict, assessments: dict, mode: str) -> tuple[str, st
 </body></html>"""
 
     return plain, html
+
+
+def build_email_text(draft: dict, assessments: dict, mode: str) -> tuple[str, str]:
+    """Строит plain + html: editorial_chain.final_text при наличии, иначе draft."""
+    final_text = _editorial_final_text()
+    if final_text:
+        return _build_email_text_from_editorial(final_text, draft, mode)
+    return _build_email_text_from_draft(draft, assessments, mode)
 
 
 def build_mime(env: dict, draft: dict, assessments: dict, recipient: str, mode: str) -> EmailMessage:
