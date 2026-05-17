@@ -152,6 +152,22 @@ def main() -> int:
                     )
                     check(f"artifact_fresh_{artifact_name}", fresh, detail)
 
+    scripts_dir = HERMES_HOME / "digest" / "scripts"
+    if str(scripts_dir) not in sys.path:
+        sys.path.insert(0, str(scripts_dir))
+    try:
+        from digest_editorial_diagnostics import build_report as build_editorial_report
+
+        editorial = build_editorial_report()
+        for row in editorial.get("checks") or []:
+            check(
+                f"editorial_{row.get('name')}",
+                bool(row.get("ok")),
+                str(row.get("detail") or ""),
+            )
+    except Exception as exc:  # noqa: BLE001
+        check("editorial_diagnostics", False, str(exc)[:500])
+
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["ok"] else 1
 

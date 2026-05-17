@@ -26,6 +26,8 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
         "DIGEST_COLLECT_TIMEOUT_SEC": "5400",
         "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "3600",
         "DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC": "1500",
+        "DIGEST_EDITORIAL_CHAIN_TIMEOUT_SEC": "1800",
+        "DIGEST_EDITORIAL_STAGE_TIMEOUT_SEC": "1200",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "8",
         "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
@@ -42,6 +44,8 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
         "DIGEST_COLLECT_TIMEOUT_SEC": "3600",
         "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "3000",
         "DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC": "1200",
+        "DIGEST_EDITORIAL_CHAIN_TIMEOUT_SEC": "1800",
+        "DIGEST_EDITORIAL_STAGE_TIMEOUT_SEC": "1200",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "6",
         "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
@@ -58,6 +62,8 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
         "DIGEST_COLLECT_TIMEOUT_SEC": "5400",
         "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "4200",
         "DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC": "1500",
+        "DIGEST_EDITORIAL_CHAIN_TIMEOUT_SEC": "1800",
+        "DIGEST_EDITORIAL_STAGE_TIMEOUT_SEC": "1200",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "8",
         "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
@@ -175,6 +181,13 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
         os.environ.setdefault(key, value)
     os.environ.setdefault("HERMES_DIGEST_ENABLE_EMBEDDING", "1")
     os.environ.setdefault("HERMES_EMBEDDING_MODEL", "text-embedding-mxbai-embed-large-v1")
+    os.environ.setdefault("HERMES_EMBEDDING_BASE_URL", "http://127.0.0.1:8092/v1")
+    os.environ.setdefault("HERMES_EMBEDDING_TIMEOUT_SEC", "20")
+    os.environ.setdefault("HERMES_EMBEDDING_RETRIES", "2")
+    os.environ.setdefault("HERMES_EMBEDDING_BATCH_SIZE", "64")
+    os.environ.setdefault("HERMES_VPN_MANUAL_ONLY", "1")
+    os.environ.setdefault("HERMES_VPN_PROFILE", "germaniya_156_118")
+    os.environ.setdefault("HERMES_VPN_PROBE_URLS", "https://t.me,https://www.newsnow.co.uk")
     os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
     os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
     _apply_ingest_queue_from_config()
@@ -186,7 +199,7 @@ def apply_llm_selection_defaults() -> None:
     os.environ.setdefault("HERMES_LLM_SELECTION_ENABLED", "1")
     os.environ.setdefault("HERMES_LLM_SELECTION_MAX_STAGE_SEC", "1200")
     os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_SIZE", "8")
-    os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_TIMEOUT_SEC", "150")
+    os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_TIMEOUT_SEC", "180")
     os.environ.setdefault("HERMES_LLM_SELECTION_MAX_RETRIES", "3")
     os.environ.setdefault("HERMES_HYBRID_INCLUDE_THRESHOLD", "2.5")
     os.environ.setdefault("HERMES_HYBRID_REVIEW_THRESHOLD", "0.75")

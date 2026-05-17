@@ -103,7 +103,7 @@ STAGE_TIMEOUTS = {
         "multi_agent": 1800,
         "assemble": 60,
         "rescore": 600,
-        "editorial": 900,
+        "editorial": 1800,
         "drain": 120,
     },
     "weekly": {

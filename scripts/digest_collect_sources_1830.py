@@ -33,10 +33,6 @@ if __name__ == "__main__":
         check=False,
     )
     runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
-    if os.environ.get("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1").strip().lower() not in (
-        "0",
-        "false",
-        "no",
-        "off",
-    ):
-        subprocess.run([sys.executable, str(_SCRIPTS / "editorial_chain.py")], check=False)
+    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: E402
+
+    run_editorial_chain_subprocess()

@@ -112,6 +112,26 @@ python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py --re
 - `/cron pause f9218185064a`
 - `/cron resume f9218185064a`
 
+## Editorial chain (тройная редакция)
+
+После `assemble_digest` cron-обёртки вызывают [`digest/scripts/editorial_chain.py`](/home/maksim/.hermes/digest/scripts/editorial_chain.py) через [`digest_editorial_runner.py`](/home/maksim/.hermes/digest/scripts/digest_editorial_runner.py) (таймаут `DIGEST_EDITORIAL_CHAIN_TIMEOUT_SEC`, по умолчанию **1800** с).
+
+Артефакты:
+
+- `digest/runtime/editorial_chain_latest.json` — итог (`final_text`, `status`, `stages`)
+- `digest/runtime/editorial_chain_debug_latest.json` — превью ответов этапов (author через профиль **infobrief**)
+- `digest/runtime/editorial_chain_last_run.json` — rc, stderr tail, timeout последнего subprocess
+
+Ручная проверка:
+
+```bash
+python3 /home/maksim/.hermes/digest/scripts/digest_editorial_diagnostics.py
+python3 /home/maksim/.hermes/digest/scripts/editorial_chain.py
+jq '{status, stages, len: (.final_text|length)}' /home/maksim/.hermes/digest/runtime/editorial_chain_latest.json
+```
+
+Приёмка ingest rollout включает блок `editorial_*` из diagnostics: `python3 /home/maksim/.hermes/digest/scripts/verify_ingest_rollout.py`.
+
 ## Диагностические задачи
 
 - `Military Digest Model Dispatcher` — переключение провайдера, каждые 10 мин
@@ -143,10 +163,36 @@ python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py --re
 - `python3 /home/maksim/.hermes/digest/scripts/source_probe.py --id reliefweb_updates`
 - `python3 /home/maksim/.hermes/digest/scripts/source_probe.py --limit 10`
 
-X.com (сессия для cron 05:30):
+X.com (сессия для cron 05:30, в т.ч. `x_ecofinagency`, `x_africacdc`):
 
-- Закрыть Chromium, затем: `python3 /home/maksim/.hermes/digest/scripts/x_export_storage_state.py --from-chromium`
+- Обновить storage_state: `bash /home/maksim/.hermes/digest/scripts/refresh_x_com_storage_state.sh`
+- Вручную (если нет `auth_token`): войти на https://x.com в Chromium, закрыть браузер, снова запустить скрипт выше
+- Альтернатива: `python3 /home/maksim/.hermes/digest/scripts/x_export_storage_state.py --from-chromium ~/.config/chromium/Default`
+- Проверка: `python3 /home/maksim/.hermes/digest/scripts/agent_capability_audit.py` → `x_storage_state.auth_token: true`
 - Пакетный тест X: `python3 /home/maksim/.hermes/digest/scripts/x_social_browser_batch_test.py`
+
+ReliefWeb RSS (`reliefweb_updates`, [updates/rss.xml](https://reliefweb.int/updates/rss.xml)):
+
+- FlareSolverr: `docker compose -f ~/flaresolverr/docker-compose.yml ps` (порт 8191, healthy)
+- VPN перед сбором: `python3 /home/maksim/.hermes/digest/scripts/vpn_guard.py ensure_pipeline`
+- Проба ленты: `python3 /home/maksim/.hermes/digest/scripts/source_probe.py --id reliefweb_updates`
+- В каталоге для ленты задан `fetch_profile: flaresolverr` (цепочка static → playwright → flare в `collect_single_feed`)
+
+Embedding-стек (cron **05:30** / **18:30**, векторная кластеризация):
+
+- Прокси: `hermes-embedding-proxy.service` (user systemd), порт **8092**, health: `curl -s http://127.0.0.1:8092/healthz`
+- LMStudio на `192.168.2.107:1234` с моделью **`text-embedding-mxbai-embed-large-v1`** (загружена и отвечает на `/v1/embeddings`)
+- Preflight (автоматически в [`digest_collect_sources_0630.py`](/home/maksim/.hermes/scripts/digest_collect_sources_0630.py); при сбое collect не стартует, exit 2):
+
+```bash
+python3 /home/maksim/.hermes/digest/scripts/ensure_embedding_stack.py
+systemctl --user status hermes-embedding-proxy.service
+systemctl --user enable hermes-embedding-proxy.service   # автозапуск (ожидается enabled)
+```
+
+- Cron env: [`digest_collect_env.py`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py) → `HERMES_EMBEDDING_BASE_URL=http://127.0.0.1:8092/v1`, timeout 20, batch 64
+- Аудит: `python3 /home/maksim/.hermes/digest/scripts/agent_capability_audit.py` → `embedding_proxy` с `lmstudio_ok`, `embeddings_ok`, `model_in_catalog`
+- Если LMStudio недоступен: поднять сервер на хосте `192.168.2.107`, загрузить embedding-модель; прокси перезапуск: `systemctl --user restart hermes-embedding-proxy.service`
 
 Базовый прогон (все обёртки выставляют `HERMES_DIGEST_SOURCES_FILE` → полный `sources.yaml`):
 
@@ -160,11 +206,18 @@ X.com (сессия для cron 05:30):
 
 Переменная окружения **`HERMES_DIGEST_WINDOW_HOURS`** (целое число часов): окно включения публикаций в evidence для режима **daily** в [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py). Если не задана, используется **48 часов**, в соответствии с `policies.novelty.window_hours` в [`contracts.yaml`](/home/maksim/.hermes/digest/contracts.yaml). Режим **weekly** не затрагивается.
 
-VPN pre-check (обязателен для geo-restricted источников):
+VPN (только вручную через Amnezia GUI — **HERMES_VPN_MANUAL_ONLY=1** по умолчанию в cron/collect):
 
-- `python3 /home/maksim/.hermes/digest/scripts/vpn_guard.py ensure_pipeline`
-- `python3 /home/maksim/.hermes/digest/scripts/vpn_controller.py status`
-- `python3 /home/maksim/.hermes/digest/scripts/vpn_controller.py ensure`
+- Перед сбором: включите VPN в приложении Amnezia на хосте Hermes.
+- Опционально зарегистрировать для телеметрии (не поднимает второй VPN):
+  `python3 /home/maksim/.hermes/digest/scripts/vpn_controller.py connect --profile germaniya_156_118 --prefer external`
+- Pre-check пайплайна: `python3 /home/maksim/.hermes/digest/scripts/vpn_guard.py ensure_pipeline`
+- Статус: `python3 /home/maksim/.hermes/digest/scripts/vpn_controller.py status`
+- Hermes **не** вызывает `vpn_controller ensure` / self-managed xray при manual-only.
+- `HERMES_VPN_PROBE_URLS` (cron): `https://t.me,https://www.newsnow.co.uk` — **без** Reuters/BBC (antibot на curl).
+- **web_render** (обязателен для websites/X): `systemctl --user status hermes-web-render.service` → порт **8090**, `curl -s http://127.0.0.1:8090/healthz`
+- Reuters/BBC в дайджесте: `playwright_stealth_geo` + VPN; диагностика: `python3 .../source_probe.py --id bm_reuters_com` / `bm_bbc_com` (пробел после `.py`).
+- Legacy автоподъём (если когда-нибудь понадобится): `HERMES_VPN_MANUAL_ONLY=0` и `vpn_controller ensure`.
 
 Browser/Chromium fallback:
 

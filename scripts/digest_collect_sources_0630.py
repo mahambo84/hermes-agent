@@ -18,6 +18,15 @@ if __name__ == "__main__":
     sources = apply_collect_env("daily_full", mode="daily")
     apply_llm_selection_defaults()
     os.environ.setdefault("HERMES_HYBRID_REVIEW_THRESHOLD", "0.75")
+    from ensure_embedding_stack import ensure_embedding_stack  # noqa: E402
+
+    emb_preflight = ensure_embedding_stack()
+    print(f"## EMBEDDING_PREFLIGHT ok={emb_preflight.get('ok')} model={emb_preflight.get('model')}", flush=True)
+    if not emb_preflight.get("ok") and not emb_preflight.get("skipped"):
+        import json
+
+        print(json.dumps(emb_preflight, ensure_ascii=False, indent=2), file=sys.stderr)
+        raise SystemExit(2)
     print(f"## DIGEST_SOURCES_CATALOG path={sources} profile=daily_full slot=05:30", flush=True)
     collect_script = str(_SCRIPTS / "collect_sources.py")
     try:
@@ -43,10 +52,6 @@ if __name__ == "__main__":
         check=False,
     )
     runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
-    if os.environ.get("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1").strip().lower() not in (
-        "0",
-        "false",
-        "no",
-        "off",
-    ):
-        subprocess.run([sys.executable, str(_SCRIPTS / "editorial_chain.py")], check=False)
+    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: E402
+
+    run_editorial_chain_subprocess()

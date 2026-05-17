@@ -1,5 +1,5 @@
 context_lengths:
-  qwen/qwen3.5-9b@http://192.168.2.107:1234/v1: 64000
-  qwen/qwen3.5-9b@http://192.168.2.107:1234/v1/: 64000
+  qwen/qwen3.5-9b@http://192.168.2.107:1234/v1: 131072
+  qwen/qwen3.5-9b@http://192.168.2.107:1234/v1/: 131072
   qwen3.5-9b-deepseek-v4-flash@http://192.168.2.107:1234/v1: 65536
   qwen3.5-9b-deepseek-v4-flash@http://192.168.2.107:1234/v1/: 65536

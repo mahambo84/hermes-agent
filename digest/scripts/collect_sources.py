@@ -15,7 +15,8 @@ import urllib.error
 import urllib.request
 from urllib.parse import urljoin, urlparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 import time
@@ -369,6 +370,8 @@ def _build_sources_shim_from_catalog(catalog: list[dict]) -> dict:
     for entry in catalog or []:
         if not isinstance(entry, dict):
             continue
+        if entry.get("collect_enabled") is False:
+            continue
         etype = (entry.get("type") or "").lower()
         if etype == "rss":
             rss_feeds.append({
@@ -379,6 +382,8 @@ def _build_sources_shim_from_catalog(catalog: list[dict]) -> dict:
                 "class": entry.get("class"),
                 "collection_mode": entry.get("collection_mode", "rss"),
                 "fallback_mode": entry.get("fallback_mode"),
+                "fetch_profile": entry.get("fetch_profile", "static_http"),
+                "geo_profile": entry.get("geo_profile"),
                 "early_signal": bool(entry.get("early_signal")),
                 "access_profile": entry.get("access_profile", "open"),
             })
@@ -1551,12 +1556,25 @@ def parse_rss_bytes(data: bytes) -> list[dict]:
     return items
 
 
-def collect_single_feed(url: str, timeout_sec: int) -> dict:
+def collect_single_feed(url: str, timeout_sec: int, fetch_profile: str = "static_http") -> dict:
     """Загрузка одной RSS-ленты с коротким повтором при 502/503/504."""
     max_retries = max(0, int(os.environ.get("RSS_FEED_RETRY_COUNT", "3")))
     ok_response: dict | None = None
+    profile = normalize_text(fetch_profile) or "static_http"
+    render_timeout = max(timeout_sec, int(os.environ.get("RSS_RENDER_TIMEOUT_SEC", "35")))
     for attempt in range(max_retries + 1):
-        ok, response = http_get(url, timeout_sec=timeout_sec)
+        if profile == "static_http":
+            ok, response = http_get(url, timeout_sec=timeout_sec)
+        else:
+            ok, response = fetch_with_render(
+                url,
+                fetch_profile=profile,
+                timeout_sec=timeout_sec,
+                render_timeout_s=render_timeout,
+            )
+        if ok and not response.get("body"):
+            ok = False
+            response = {**response, "error": "empty_response_body"}
         if ok:
             ok_response = response
             break
@@ -1598,12 +1616,20 @@ def collect_rss_snapshot(feeds: list, budget_sec: float) -> dict:
             if not url:
                 continue
             source_id = normalize_text(feed.get("id", "")) or stable_hash(url)
+            fetch_profile = normalize_text(feed.get("fetch_profile", "static_http")) or "static_http"
         else:
             url = normalize_text(feed)
             if not url:
                 continue
             source_id = stable_hash(url)
-        normalized_feeds.append({"source_id": source_id, "url": url})
+            fetch_profile = "static_http"
+        normalized_feeds.append(
+            {
+                "source_id": source_id,
+                "url": url,
+                "fetch_profile": fetch_profile,
+            }
+        )
     snapshot = {
         "status": "ok",
         "feeds_total": len(normalized_feeds),
@@ -1626,7 +1652,12 @@ def collect_rss_snapshot(feeds: list, budget_sec: float) -> dict:
     per_request_timeout = max(2, int(min(RSS_HTTP_TIMEOUT, budget_sec / max(len(normalized_feeds), 1))))
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY["rss"]) as pool:
         futures = {
-            pool.submit(collect_single_feed, entry["url"], per_request_timeout): entry
+            pool.submit(
+                collect_single_feed,
+                entry["url"],
+                per_request_timeout,
+                entry.get("fetch_profile", "static_http"),
+            ): entry
             for entry in normalized_feeds
         }
         for future in as_completed(futures):
@@ -2313,13 +2344,48 @@ _INGEST_QUEUE_CRON_KEYS = frozenset(
 
 def _json_default(obj: object) -> object:
     """Fallback для json.dumps: datetime, Path и прочие нестандартные типы."""
-    if isinstance(obj, datetime):
+    if isinstance(obj, (datetime, date)):
         return obj.isoformat()
+    if isinstance(obj, Decimal):
+        return float(obj)
     if isinstance(obj, Path):
         return str(obj)
     if isinstance(obj, set):
         return list(obj)
+    isoformat = getattr(obj, "isoformat", None)
+    if callable(isoformat):
+        try:
+            return isoformat()
+        except Exception:  # noqa: BLE001
+            pass
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
+def sanitize_for_json(obj: object) -> object:
+    """Рекурсивно приводит структуру к JSON-сериализуемому виду (cron summary)."""
+    if obj is None or isinstance(obj, (bool, int, float, str)):
+        return obj
+    if isinstance(obj, (datetime, date)):
+        return obj.isoformat()
+    if isinstance(obj, Decimal):
+        return float(obj)
+    if isinstance(obj, Path):
+        return str(obj)
+    if isinstance(obj, set):
+        return [sanitize_for_json(x) for x in obj]
+    if isinstance(obj, tuple):
+        return [sanitize_for_json(x) for x in obj]
+    if isinstance(obj, list):
+        return [sanitize_for_json(x) for x in obj]
+    if isinstance(obj, dict):
+        return {str(k): sanitize_for_json(v) for k, v in obj.items()}
+    isoformat = getattr(obj, "isoformat", None)
+    if callable(isoformat):
+        try:
+            return isoformat()
+        except Exception:  # noqa: BLE001
+            pass
+    return str(obj)
 
 
 def _compact_ingest_queue_for_cron(iq: dict) -> dict:
@@ -3424,6 +3490,12 @@ def build_evidence_table_from_candidates(
                 "events_after_llm_gate": len(accepted_candidates),
                 "events_output": len(evidence_events),
                 "fallback_to_semantic_key": not bool(vector_stage.get("ok")),
+                "reason": vector_stage.get("reason") or vector_stage.get("embedding_error"),
+                "embedding_error": vector_stage.get("embedding_error"),
+                "embedding_batches": int(vector_stage.get("embedding_batches", 0) or 0),
+                "embedding_texts_total": int(
+                    vector_stage.get("embedding_texts_total", len(candidates)) or len(candidates)
+                ),
                 "embedding_stage_dispatch": stage_check,
             },
             ensure_ascii=False,
@@ -3772,6 +3844,85 @@ def extract_quote(article_text: str) -> str:
     return normalize_text(match.group(1))
 
 
+def _summarize_rss_failure_errors(rss: dict) -> str:
+    """Агрегирует коды ошибок RSS для editorial_notes (без фиксированного «503, тайм-аут»)."""
+    rss_failed = int(rss.get("feeds_failed", 0) or 0)
+    rss_total = int(rss.get("feeds_total", 0) or 0)
+    if rss_failed <= 0:
+        return ""
+    buckets: dict[str, int] = {}
+    for row in rss.get("errors") or []:
+        if not isinstance(row, dict):
+            continue
+        err = normalize_text(row.get("error") or "").lower()
+        if "http_error:404" in err or "404" in err:
+            key = "404"
+        elif "503" in err:
+            key = "503"
+        elif "502" in err:
+            key = "502"
+        elif "504" in err:
+            key = "504"
+        elif "timeout" in err or "timed out" in err:
+            key = "timeout"
+        elif "parse_error" in err or "empty_feed" in err:
+            key = "parse/empty"
+        else:
+            key = "other"
+        buckets[key] = buckets.get(key, 0) + 1
+    rss_failures_path = RUNTIME_DIR / "rss_feed_failures_latest.json"
+    if not buckets and rss_failures_path.exists():
+        try:
+            payload = json.loads(rss_failures_path.read_text(encoding="utf-8"))
+            for row in payload.get("errors") or []:
+                if not isinstance(row, dict):
+                    continue
+                err = normalize_text(row.get("error") or "").lower()
+                if "http_error:404" in err:
+                    key = "404"
+                elif "503" in err:
+                    key = "503"
+                elif "timeout" in err or "timed out" in err:
+                    key = "timeout"
+                elif "parse_error" in err or "empty_feed" in err:
+                    key = "parse/empty"
+                else:
+                    key = "other"
+                buckets[key] = buckets.get(key, 0) + 1
+        except Exception:  # noqa: BLE001
+            pass
+    if not buckets:
+        return f"RSS: {rss_failed}/{rss_total} каналов недоступны."
+    parts = [f"{k}: {v}" for k, v in sorted(buckets.items())]
+    return f"RSS: {rss_failed}/{rss_total} недоступны ({', '.join(parts)})."
+
+
+def _summarize_telegram_partial_channels(telegram: dict) -> str:
+    """Детализирует partial-каналы Telegram для editorial_notes."""
+    detail = _telegram_availability_detail(telegram)
+    partial_ids: list[str] = []
+    report_path = RUNTIME_DIR / "telegram_collect_report_latest.json"
+    if report_path.exists():
+        try:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            for row in report.get("per_channel") or []:
+                if not isinstance(row, dict):
+                    continue
+                if row.get("status") != "partial":
+                    continue
+                sid = str(row.get("source_id") or row.get("telegram_handle") or "").strip()
+                if sid:
+                    partial_ids.append(sid)
+        except Exception:  # noqa: BLE001
+            pass
+    if partial_ids:
+        shown = ", ".join(partial_ids[:12])
+        if len(partial_ids) > 12:
+            shown += f" (+{len(partial_ids) - 12})"
+        return f"{detail} Partial-каналы: {shown}."
+    return detail
+
+
 def build_source_availability_report(source_snapshots: dict) -> dict:
     rss = source_snapshots.get("rss", {})
     newsnow = source_snapshots.get("newsnow", {})
@@ -3830,10 +3981,9 @@ def build_source_availability_report(source_snapshots: dict) -> dict:
     fixed_note_parts = [
         "Данные могут быть неполными или требовать дополнительной верификации из-за частичной недоступности источников."
     ]
-    if rss_failed:
-        fixed_note_parts.append(
-            f"RSS-каналы {rss_failed} источников недоступны (ошибка 503, тайм-аут)."
-        )
+    rss_failure_note = _summarize_rss_failure_errors(rss)
+    if rss_failure_note:
+        fixed_note_parts.append(rss_failure_note)
     if newsnow.get("status") != "ok":
         if newsnow_missing_bs4:
             fixed_note_parts.append("NewsNow не работает из-за отсутствия модуля beautifulsoup4.")
@@ -3846,7 +3996,7 @@ def build_source_availability_report(source_snapshots: dict) -> dict:
             + "."
         )
     if telegram.get("status") != "ok" or telegram.get("budget_exhausted"):
-        fixed_note_parts.append(_telegram_availability_detail(telegram))
+        fixed_note_parts.append(_summarize_telegram_partial_channels(telegram))
     note = " ".join(fixed_note_parts) if overall != "ok" else "Ограничений доступности источников не выявлено."
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
@@ -4579,6 +4729,12 @@ def main() -> None:
     news_assessments_payload = build_news_assessments(evidence_table, source_snapshots)
     quality_gates = run_quality_gates(news_assessments_payload)
     source_coverage = build_source_coverage_report(source_inventory, source_snapshots, evidence_table, sources)
+    vector_metrics_summary: dict = {"enabled": ENABLE_EMBEDDING, "embedding_model": EMBEDDING_MODEL}
+    if VECTOR_METRICS_FILE.exists():
+        try:
+            vector_metrics_summary = json.loads(VECTOR_METRICS_FILE.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
 
     payload = {
         "ingest_queue": ingest_drain_metrics,
@@ -4625,8 +4781,12 @@ def main() -> None:
         },
         "vector_metrics": {
             "path": str(VECTOR_METRICS_FILE),
-            "enabled": ENABLE_EMBEDDING,
-            "embedding_model": EMBEDDING_MODEL,
+            "enabled": bool(vector_metrics_summary.get("enabled", ENABLE_EMBEDDING)),
+            "embedding_model": vector_metrics_summary.get("embedding_model", EMBEDDING_MODEL),
+            "ok": vector_metrics_summary.get("ok"),
+            "reason": vector_metrics_summary.get("reason") or vector_metrics_summary.get("embedding_error"),
+            "fallback_to_semantic_key": vector_metrics_summary.get("fallback_to_semantic_key"),
+            "embedding_batches": vector_metrics_summary.get("embedding_batches"),
         },
         "gpu_degradation_metrics": {
             "path": str(GPU_DEGRADATION_METRICS_FILE),
@@ -4656,11 +4816,12 @@ def main() -> None:
             "Do not include recommendations/countermeasures in the main digest body unless explicitly requested.",
             "If output_quality_linter thresholds are violated, produce a constrained factual bulletin with explicit limits.",
             "Apply ontology normalization policy for person names, titles and organizations.",
+            "If vector_metrics.ok is false, note vector clustering fallback (semantic_key) in EDITORIAL_NOTES; do not claim embedding_model is unavailable unless reason confirms it.",
         ],
     }
     write_degradation_postmortem(payload)
     write_acceptance_report(source_snapshots, source_inventory, source_queue, gpu_metrics, source_coverage)
-    cron_summary = build_cron_stdout_summary(payload)
+    cron_summary = build_cron_stdout_summary(sanitize_for_json(payload))
     stdout_json = json.dumps(cron_summary, ensure_ascii=False, indent=2, default=_json_default)
     print(_sanitize_json_stdout(stdout_json))
 

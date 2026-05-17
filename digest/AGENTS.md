@@ -19,7 +19,11 @@
 
 ## 2. Когда тригерить Amnezia VPN
 
-Hermes использует Amnezia VPN с тремя backend-ами (порядок auto-цепочки):
+**Политика хоста (по умолчанию):** `HERMES_VPN_MANUAL_ONLY=1` — оператор **всегда**
+включает Amnezia VPN в GUI вручную. Hermes только **регистрирует** GUI
+(`connect --prefer external`), **не** поднимает self-managed xray/awg в cron/collect.
+
+Hermes использует Amnezia VPN с тремя backend-ами (порядок auto-цепочки, если manual-only выключен):
 
 1. **`external_amnezia_gui`** — если на машине **уже запущен** AmneziaVPN
    GUI и держит SOCKS5 на `127.0.0.1:10808`, агент использует его как

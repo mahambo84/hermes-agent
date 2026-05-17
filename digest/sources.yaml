@@ -14,6 +14,54 @@ metadata:
   telegram_closed_channels: 3
   websites: 135
   metadata_changes:
+  - date: '2026-05-17'
+    action: removed_disabled_rss_feeds
+    removed_ids:
+    - aljazeera_mideast
+    - africacdc_main
+    reason: 'Удалены из каталога (404 / пустая лента); замены aljazeera_main, x_africacdc'
+  - date: '2026-05-17'
+    action: removed_disabled_telegram_channels
+    removed_ids:
+    - tg_afrikar
+    - tg_annan_news
+    - tg_austriatary
+    - tg_inasmchannel
+    - tg_instituteforgovernment
+    - tg_tovarisch_ai
+    - tg_turanar
+    - tg_bm_tumanglobal
+    reason: 'Удалены из каталога (были collect_enabled: false, partial/dead handles)'
+  - date: '2026-05-17'
+    action: added_telegram_navideovidno
+    added_ids:
+    - tg_navideovidno
+    reason: 'Видеоагрегатор «На видео видно» @navideovidno; сбор через MTProto (caption + ссылки)'
+  - date: '2026-05-17'
+    action: added_telegram_aiobor
+    added_ids:
+    - tg_aiobor
+    reason: 'Канал «Новости оборонного ИИ» @aiobor'
+  - date: '2026-05-17'
+    action: telegram_catalog_cleanup
+    disabled_ids:
+    - tg_afrikar
+    - tg_annan_news
+    - tg_austriatary
+    - tg_inasmchannel
+    - tg_instituteforgovernment
+    - tg_tovarisch_ai
+    - tg_turanar
+    - tg_bm_tumanglobal
+    updated_ids:
+    - tg_bbc_russian
+    - tg_rybar_africa
+    - tg_inosmichannel
+    - tg_tovarish_ii
+    - tg_bm_tumanukraine
+    added_ids:
+    - tg_bm_tumanmir
+    reason: 'Убраны partial/dead handles; BBC → @BBCRussian (id 1003921752); Tuman @TumanMir; верифицированы rybar_africa, inosmichannel, tovarish_ii'
   - date: '2026-05-15'
     action: added_african_sources_togo
     added_ids:
@@ -70,7 +118,7 @@ metadata:
     - bm_inosmi_ru
     - agg_bm_dahab_pro
     - bm_dzen_ru
-    - tg_bm_tumanglobal
+    - tg_bm_tumanmir
     - tg_bm_tumanukraine
     - tg_bm_orange_east
     - tg_bm_levant24_ru
@@ -127,7 +175,6 @@ source_roles:
   media_verified:
   - bbc_world
   - aljazeera_main
-  - aljazeera_mideast
   - nytimes_world
   - lemonde
   - japantimes
@@ -167,19 +214,6 @@ source_catalog:
   early_signal: true
   historical_usage: 0.5
   verification_success: 0.5
-- id: aljazeera_mideast
-  name: Al Jazeera Middle East
-  url: https://www.aljazeera.com/xml/rss/middle_east.xml
-  type: rss
-  region: MiddleEast
-  direction: media
-  class: C2
-  access_profile: open
-  collection_mode: rss
-  fallback_mode: vpn_first
-  early_signal: true
-  historical_usage: 0.5
-  verification_success: 0.5
 - id: rt_russian
   name: RT на русском
   url: https://russian.rt.com/rss
@@ -197,6 +231,7 @@ source_catalog:
   name: Japan Times
   url: https://www.japantimes.co.jp/feed/
   type: rss
+  notes: 'RSS проверен 2026-05-17 (HTTP 200, валидный XML)'
   region: Asia/Japan
   direction: media
   class: C2
@@ -453,19 +488,6 @@ source_catalog:
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
-- id: tg_annan_news
-  name: Anna News
-  url: https://t.me/annan_news
-  type: telegram
-  region: Global/International
-  direction: telegram_channel
-  class: C2
-  access_profile: open
-  collection_mode: telegram
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
 - id: tg_vpoanalytics
   name: VPO Analytics
   url: https://t.me/vpoanalytics
@@ -484,32 +506,6 @@ source_catalog:
   url: https://t.me/trtnarusskom
   type: telegram
   region: Global/International
-  direction: telegram_channel
-  class: C2
-  access_profile: open
-  collection_mode: telegram
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-- id: tg_austriatary
-  name: Austria Tary
-  url: https://t.me/austriatary
-  type: telegram
-  region: Europe/Austria
-  direction: telegram_channel
-  class: C3
-  access_profile: open
-  collection_mode: telegram
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-- id: tg_instituteforgovernment
-  name: Institute for Government
-  url: https://t.me/instituteforgovernment
-  type: telegram
-  region: Europe/UK
   direction: telegram_channel
   class: C2
   access_profile: open
@@ -648,45 +644,6 @@ source_catalog:
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
-- id: tg_tovarisch_ai
-  name: Tovarisch AI
-  url: https://t.me/tovarisch_ai
-  type: telegram
-  region: Global/Technology
-  direction: telegram_channel
-  class: C4
-  access_profile: open
-  collection_mode: telegram
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-- id: tg_turanar
-  name: Turan AR
-  url: https://t.me/turanar
-  type: telegram
-  region: Asia/CentralAsia
-  direction: telegram_channel
-  class: C3
-  access_profile: open
-  collection_mode: telegram
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-- id: tg_afrikar
-  name: Afrika R
-  url: https://t.me/afrikar
-  type: telegram
-  region: Africa
-  direction: telegram_channel
-  class: C3
-  access_profile: open
-  collection_mode: telegram
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
 - id: tg_tass_agency
   name: TASS Agency
   url: https://t.me/tass_agency
@@ -701,8 +658,10 @@ source_catalog:
   historical_usage: 0.5
   verification_success: 0.5
 - id: tg_bbc_russian
-  name: BBC Russian
-  url: https://t.me/bbc_russian
+  name: BBC News | Русская служба
+  url: https://t.me/BBCRussian
+  telegram_handle: '@BBCRussian'
+  notes: 'Официальный канал; сайт https://www.bbc.com/russian; telegram_channel_id 1003921752'
   type: telegram
   region: Europe/UK
   direction: telegram_channel
@@ -710,6 +669,7 @@ source_catalog:
   access_profile: open
   collection_mode: telegram
   fallback_mode: vpn_first
+  fetch_profile: mtproto
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
@@ -753,19 +713,6 @@ source_catalog:
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
-- id: tg_inasmchannel
-  name: INAS M Channel
-  url: https://t.me/inasmchannel
-  type: telegram
-  region: MiddleEast/Israel
-  direction: telegram_channel
-  class: C2
-  access_profile: open
-  collection_mode: telegram
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
 - id: tg_semenovkirill
   name: Semenov Kirill
   url: https://t.me/semenovkirill
@@ -793,42 +740,83 @@ source_catalog:
   historical_usage: 0.5
   verification_success: 0.5
 - id: tg_rybar_africa
-  name: Rybar Africa
+  name: АФРИКАРЬ (Rybar Africa)
   url: https://t.me/rybar_africa
+  telegram_handle: '@rybar_africa'
+  notes: 'Верифицирован 2026-05-17; ~23k подписчиков'
   type: telegram
   region: Africa
   direction: telegram_channel
   class: C3
-  access_profile: auth_required
+  access_profile: open
   collection_mode: telegram
   fallback_mode: vpn_first
+  fetch_profile: mtproto
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
 - id: tg_tovarish_ii
-  name: Tovarish II
+  name: Товарищ ИИ
   url: https://t.me/tovarish_ii
+  telegram_handle: '@tovarish_ii'
+  notes: 'Верифицирован 2026-05-17; замена @tovarisch_ai'
   type: telegram
   region: Russia/RU
   direction: telegram_channel
   class: C3
-  access_profile: auth_required
+  access_profile: open
   collection_mode: telegram
   fallback_mode: vpn_first
+  fetch_profile: mtproto
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
 - id: tg_inosmichannel
-  name: InoSMI Channel
+  name: ИноСМИ
   url: https://t.me/inosmichannel
+  telegram_handle: '@inosmichannel'
+  notes: 'Верифицирован 2026-05-17; inosmi.ru / МГ «Россия сегодня»'
   type: telegram
   region: Global/International
   direction: telegram_channel
   class: C2
-  access_profile: auth_required
+  access_profile: open
   collection_mode: telegram
   fallback_mode: vpn_first
+  fetch_profile: mtproto
   early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_aiobor
+  name: Новости оборонного ИИ
+  url: https://t.me/aiobor
+  telegram_handle: '@aiobor'
+  notes: 'Добавлен 2026-05-17; ~1.6k подписчиков'
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C4
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_navideovidno
+  name: На видео видно
+  url: https://t.me/navideovidno
+  telegram_handle: '@navideovidno'
+  notes: 'Видеоагрегатор (~110k); MTProto: caption+ссылка t.me/navideovidno/N; без скачивания/транскрипции видео; fallback t.me/s/'
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C4
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: true
   historical_usage: 0.5
   verification_success: 0.5
 - id: manual_52
@@ -884,23 +872,40 @@ source_catalog:
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
-  notes: Политические новости Того
+  notes: 'Политические новости Того; RSS проверен 2026-05-17 (~10 items)'
 - id: ecofinagency_main
   name: Ecofin Agency
-  url: https://www.ecofinagency.com/component/obrss/agency
+  url: https://www.ecofinagency.com/
   base_url: https://www.ecofinagency.com
-  type: rss
+  type: website
   region: Africa/West/Togo
   direction: media
   class: C3
   access_profile: open
-  collection_mode: rss
+  collection_mode: http
   fallback_mode: browser_first
-  fetch_profile: static_http
+  fetch_profile: playwright_stealth
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
-  notes: Финансово-экономические новости Того
+  notes: 'Основной сайт; X — x_ecofinagency'
+- id: x_ecofinagency
+  name: Ecofin Agency (X)
+  url: https://x.com/ecofinagency
+  type: social_browser
+  region: Africa/West/Togo
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: http
+  fallback_mode: browser_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  notes: 'Официальный X Ecofin Agency; требует x_com storage_state'
 - id: icilome_main
   name: Icilome
   url: https://icilome.com/feed/
@@ -916,39 +921,42 @@ source_catalog:
   historical_usage: 0.5
   verification_success: 0.5
   notes: Информационный портал Того
-- id: africacdc_main
-  name: Africa CDC
-  url: https://africacdc.org/feed/
-  type: rss
+- id: x_africacdc
+  name: Africa CDC (X)
+  url: https://x.com/AfricaCDC
+  type: social_browser
   region: Global/Africa
   direction: official
   class: C2
   access_profile: open
-  collection_mode: rss
+  collection_mode: http
   fallback_mode: vpn_first
-  fetch_profile: static_http
   early_signal: true
   historical_usage: 0.5
   verification_success: 0.5
-  notes: Африканский центр по контролю заболеваний
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  notes: 'Официальный X Africa CDC; требует x_com storage_state'
 - id: impulsradioafrica_main
   name: Impuls Radio Africa
-  url: https://impulsradioafrica.online/feed/
-  type: rss
+  url: https://impulsradioafrica.online/
+  type: website
   region: Global/Africa
   direction: media
   class: C3
   access_profile: open
-  collection_mode: rss
+  collection_mode: http
   fallback_mode: browser_first
-  fetch_profile: static_http
+  fetch_profile: playwright_stealth
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
-  notes: Пан-африканская радио-медиа платформа
+  notes: 'RSS /feed/ без items; сбор через главную сайта (Pan-African Media Platform)'
 - id: imnews_main
   name: ImNews
   url: https://imnews.impulsradioafrica.online/feed/
+  notes: 'RSS проверен 2026-05-17 (~10 items); Pan-African Breaking News'
   type: rss
   region: Global/Africa
   direction: media
@@ -1390,9 +1398,11 @@ source_catalog:
   verification_success: 0.5
   fetch_profile: playwright_stealth
   collection_mode: http
-- id: tg_bm_tumanglobal
-  name: TumanGlobal
-  url: https://t.me/s/TumanGlobal
+- id: tg_bm_tumanmir
+  name: TumanGlobal (TumanMir)
+  url: https://t.me/TumanMir
+  telegram_handle: '@TumanMir'
+  notes: 'Верифицирован 2026-05-17; канал TumanGlobal на handle TumanMir'
   type: telegram
   region: MiddleEast
   direction: media
@@ -1403,11 +1413,12 @@ source_catalog:
   historical_usage: 0.5
   verification_success: 0.5
   fetch_profile: mtproto
-  telegram_handle: '@TumanGlobal'
   collection_mode: telegram
 - id: tg_bm_tumanukraine
   name: TumanUkraine
-  url: https://t.me/s/TumanUkraine
+  url: https://t.me/TumanUkraine
+  telegram_handle: '@TumanUkraine'
+  notes: 'Верифицирован 2026-05-17; новости Tuman по Украине'
   type: telegram
   region: MiddleEast
   direction: media
@@ -1418,7 +1429,6 @@ source_catalog:
   historical_usage: 0.5
   verification_success: 0.5
   fetch_profile: mtproto
-  telegram_handle: '@TumanUkraine'
   collection_mode: telegram
 - id: tg_bm_orange_east
   name: Orange East
@@ -2504,7 +2514,9 @@ source_catalog:
   collection_mode: http
 - id: bm_reuters_com
   name: Рейтер
-  url: https://www.reuters.com/site-search/?query=Syria
+  url: https://www.reuters.com
+  base_url: https://www.reuters.com
+  notes: 'Главная; playwright_stealth_geo+VPN; Datadome 401 в probe — низкий приоритет website, дубли TG/RSS'
   type: website
   region: MiddleEast
   direction: media
@@ -2514,7 +2526,7 @@ source_catalog:
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
-  fetch_profile: playwright_stealth
+  fetch_profile: playwright_stealth_geo
   collection_mode: http
 - id: bm_thetimes_com
   name: The Times
@@ -2561,6 +2573,8 @@ source_catalog:
 - id: bm_bbc_com
   name: BBC News
   url: https://www.bbc.com/news/world/middle_east
+  base_url: https://www.bbc.com
+  notes: 'Секция Middle East; playwright_stealth_geo + VPN; TG — tg_bbc_russian @BBCRussian'
   type: website
   region: MiddleEast
   direction: media
@@ -2570,7 +2584,7 @@ source_catalog:
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
-  fetch_profile: playwright_stealth
+  fetch_profile: playwright_stealth_geo
   collection_mode: http
 - id: bm_spectator_co_uk
   name: The Spectator
@@ -3898,6 +3912,7 @@ source_catalog:
   name: ReliefWeb Updates
   url: https://reliefweb.int/updates/rss.xml
   base_url: https://reliefweb.int
+  notes: 'RSS проверен вручную 2026-05-17; сбор через flaresolverr при блокировке прямого HTTP'
   type: rss
   region: Global/Humanitarian
   direction: official
@@ -3910,7 +3925,6 @@ source_catalog:
   early_signal: true
   historical_usage: 0.5
   verification_success: 0.5
-  notes: OCHA ReliefWeb RSS; geo/VPN when blocked
 - id: tg_yurasumy
   name: Yurasumy
   url: https://t.me/yurasumy

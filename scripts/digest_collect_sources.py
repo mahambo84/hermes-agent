@@ -18,11 +18,6 @@ sys.path.insert(0, str(_SCRIPTS))
 from digest_collect_env import apply_collect_env, apply_llm_selection_defaults  # noqa: E402
 
 
-def _editorial_chain_runs() -> bool:
-    v = os.environ.get("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1").strip().lower()
-    return v not in ("0", "false", "no", "off")
-
-
 if __name__ == "__main__":
     sources = apply_collect_env("daily_ondemand", mode="daily")
     apply_llm_selection_defaults()
@@ -41,5 +36,6 @@ if __name__ == "__main__":
         check=True,
     )
     runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
-    if _editorial_chain_runs():
-        subprocess.run([sys.executable, str(_SCRIPTS / "editorial_chain.py")], check=False)
+    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: E402
+
+    run_editorial_chain_subprocess()

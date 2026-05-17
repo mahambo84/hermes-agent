@@ -65,7 +65,49 @@ def check_web_render() -> dict:
 
 
 def check_flaresolverr() -> dict:
-    return {"name": "flaresolverr", **_check_url("http://127.0.0.1:8191/")}
+    base = {"name": "flaresolverr", **_check_url("http://127.0.0.1:8191/")}
+    if not base.get("ok"):
+        return base
+    try:
+        import json as _json
+        import urllib.request
+
+        payload = _json.dumps({"cmd": "sessions.list"}).encode("utf-8")
+        req = urllib.request.Request(
+            "http://127.0.0.1:8191/v1",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310
+            data = _json.loads(resp.read().decode("utf-8", errors="ignore"))
+        base["api_status"] = data.get("status")
+        base["ok"] = data.get("status") == "ok"
+    except Exception as exc:  # noqa: BLE001
+        base["ok"] = False
+        base["api_error"] = str(exc)
+    return base
+
+
+def check_x_storage_state() -> dict:
+    state_path = HERMES_HOME / "digest/runtime/browser_sessions/x_com_storage_state.json"
+    if not state_path.is_file():
+        return {"name": "x_storage_state", "ok": False, "path": str(state_path), "auth_token": False}
+    try:
+        import json as _json
+
+        data = _json.loads(state_path.read_text(encoding="utf-8"))
+        names = {c.get("name") for c in data.get("cookies", []) if isinstance(c, dict)}
+        has_auth = "auth_token" in names
+        return {
+            "name": "x_storage_state",
+            "ok": has_auth,
+            "path": str(state_path),
+            "auth_token": has_auth,
+            "cookie_count": len(data.get("cookies", [])),
+        }
+    except Exception as exc:  # noqa: BLE001
+        return {"name": "x_storage_state", "ok": False, "path": str(state_path), "error": str(exc)}
 
 
 def check_honcho() -> dict:
@@ -81,7 +123,34 @@ def check_embedding_proxy() -> dict:
     base = os.environ.get(
         "HERMES_EMBEDDING_PROXY_HEALTHZ", "http://127.0.0.1:8092/healthz"
     )
-    return {"name": "embedding_proxy", **_check_url(base)}
+    out: dict = {"name": "embedding_proxy", **_check_url(base)}
+    if not out.get("ok"):
+        return out
+    try:
+        import json as _json
+
+        req = urllib.request.Request(base, headers={"Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310
+            payload = _json.loads(resp.read().decode("utf-8", errors="ignore"))
+        runtime = payload.get("primary_runtime") or {}
+        primary = payload.get("primary") or {}
+        out["model"] = primary.get("model")
+        out["primary_base"] = primary.get("base")
+        out["lmstudio_ok"] = bool(runtime.get("ok"))
+        out["embeddings_ok"] = bool(runtime.get("embeddings_ok"))
+        out["model_in_catalog"] = bool(runtime.get("model_in_catalog"))
+        out["ok"] = (
+            payload.get("status") == "ok"
+            and out["lmstudio_ok"]
+            and out["embeddings_ok"]
+            and out["model_in_catalog"]
+        )
+        if runtime.get("error"):
+            out["runtime_error"] = runtime.get("error")
+    except Exception as exc:  # noqa: BLE001
+        out["ok"] = False
+        out["parse_error"] = str(exc)
+    return out
 
 
 def check_mtproto_session() -> dict:
@@ -192,6 +261,7 @@ def main() -> int:
     capabilities = [
         check_web_render(),
         check_flaresolverr(),
+        check_x_storage_state(),
         check_honcho(),
         check_lmstudio(),
         check_embedding_proxy(),

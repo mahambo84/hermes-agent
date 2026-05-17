@@ -27,9 +27,17 @@ cs = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(cs)
 
 
+def _resolve_probe_url(entry: dict) -> str:
+    raw = cs.normalize_text(entry.get("url", ""))
+    base = cs.normalize_text(entry.get("base_url", ""))
+    if hasattr(cs, "resolve_source_url"):
+        return cs.resolve_source_url(raw, base)
+    return raw
+
+
 def _probe_entry(entry: dict) -> dict:
     etype = (entry.get("type") or "").lower()
-    url = cs.resolve_source_url(entry) if hasattr(cs, "resolve_source_url") else entry.get("url", "")
+    url = _resolve_probe_url(entry)
     sid = entry.get("id", "")
     result = {
         "id": sid,
@@ -88,11 +96,31 @@ def _probe_entry(entry: dict) -> dict:
                 result["sample_title"] = items[0].get("title", "")[:200]
                 result["sample_url"] = items[0].get("link", url)
         elif etype in {"website", "aggregator"}:
-            snap = cs.probe_websites([entry], 45.0)
+            snap = cs.probe_websites([entry], 90.0)
             row = (snap.get("per_source") or [{}])[0]
             result["reachable"] = row.get("status") == "ok"
             result["items_found"] = row.get("items_count", 0)
             result["error"] = row.get("error")
+            result["fetch_profile"] = entry.get("fetch_profile")
+            for r in snap.get("results") or []:
+                if r.get("source_id") == sid:
+                    items = r.get("items") or []
+                    if items:
+                        result["sample_title"] = (items[0].get("title") or "")[:200]
+                        result["sample_url"] = items[0].get("link", url)
+                    result["status_code"] = r.get("status_code")
+                    break
+            if not result["items_found"]:
+                sc = result.get("status_code")
+                if sc and int(sc) >= 400:
+                    result["note"] = (
+                        f"HTTP {sc}: antibot/WAF (часто Datadome на Reuters) — "
+                        "контент через TG @BBCRussian или RSS bbc_world; после collect см. coverage"
+                    )
+                elif result["reachable"]:
+                    result["note"] = (
+                        "Страница открылась, но ссылки на статьи не извлечены (JS-homepage)"
+                    )
         else:
             ok, resp = cs.http_get(url, timeout_sec=5)
             result["reachable"] = ok

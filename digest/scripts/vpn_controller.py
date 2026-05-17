@@ -30,6 +30,8 @@ import signal
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -49,11 +51,19 @@ AWG_QUICK_BIN = os.environ.get("HERMES_AWG_QUICK_BIN", "awg-quick")
 XRAY_SOCKS = "socks5://127.0.0.1:10808"
 XRAY_HTTP = "http://127.0.0.1:10809"
 
+# * Без antibot-сайтов (Reuters/BBC дают 401/403 на curl — не индикатор VPN).
 DEFAULT_PROBES = [
     "https://t.me",
     "https://www.newsnow.co.uk",
-    "https://www.reuters.com",
 ]
+
+# * HTTP-статусы antibot-доменов: для probe считаем «доступен» (VPN/сеть ок, wall на curl).
+PROBE_ANTIBOT_HTTP_OK = {401, 403}
+PROBE_ANTIBOT_HOST_SUFFIXES = (
+    "reuters.com",
+    "bbc.com",
+    "bbci.co.uk",
+)
 
 
 @dataclass
@@ -68,6 +78,12 @@ class VpnConfig:
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def vpn_manual_only() -> bool:
+    """Оператор поднимает Amnezia VPN вручную; Hermes не стартует xray/awg сам."""
+    raw = os.environ.get("HERMES_VPN_MANUAL_ONLY", "1").strip().lower()
+    return raw not in {"0", "false", "no", "off"}
 
 
 def _read_int_env(name: str, default: int, *, lo: int, hi: int) -> int:
@@ -113,18 +129,55 @@ def _run_command(command: str, timeout: int = 25) -> dict:
         return {"ok": False, "error": str(exc)}
 
 
+def _probe_antibot_host(url: str) -> bool:
+    try:
+        host = (urllib.parse.urlparse(url).hostname or "").lower()
+    except Exception:  # noqa: BLE001
+        return False
+    return any(host == sfx or host.endswith(f".{sfx}") for sfx in PROBE_ANTIBOT_HOST_SUFFIXES)
+
+
 def probe_url(url: str, timeout_sec: int = 5, *, proxy_http: str | None = None) -> dict:
     """Проверка доступности URL. Если задан proxy_http — через него."""
+    via_proxy = bool(proxy_http)
     try:
         if proxy_http:
             handler = urllib.request.ProxyHandler({"http": proxy_http, "https": proxy_http})
             opener = urllib.request.build_opener(handler)
             req = urllib.request.Request(url, method="GET")
             with opener.open(req, timeout=timeout_sec) as resp:
-                return {"url": url, "reachable": True, "status": int(resp.status), "via_proxy": True}
+                status = int(resp.status)
+                antibot_ok = _probe_antibot_host(url) and status in PROBE_ANTIBOT_HTTP_OK
+                return {
+                    "url": url,
+                    "reachable": True,
+                    "status": status,
+                    "via_proxy": True,
+                    "antibot_wall": antibot_ok,
+                }
         req = urllib.request.Request(url, method="GET")
         with urllib.request.urlopen(req, timeout=timeout_sec) as resp:  # noqa: S310
-            return {"url": url, "reachable": True, "status": int(resp.status), "via_proxy": False}
+            status = int(resp.status)
+            antibot_ok = _probe_antibot_host(url) and status in PROBE_ANTIBOT_HTTP_OK
+            return {
+                "url": url,
+                "reachable": True,
+                "status": status,
+                "via_proxy": False,
+                "antibot_wall": antibot_ok,
+            }
+    except urllib.error.HTTPError as exc:
+        status = int(getattr(exc, "code", 0) or 0)
+        if _probe_antibot_host(url) and status in PROBE_ANTIBOT_HTTP_OK:
+            return {
+                "url": url,
+                "reachable": True,
+                "status": status,
+                "via_proxy": via_proxy,
+                "antibot_wall": True,
+                "note": "antibot_http_ok_for_vpn_probe",
+            }
+        return {"url": url, "reachable": False, "status": status, "error": str(exc)[:200]}
     except Exception as exc:  # noqa: BLE001
         return {"url": url, "reachable": False, "error": str(exc)[:200]}
 
@@ -427,8 +480,12 @@ def status_snapshot(cfg: VpnConfig) -> dict:
     proxy_http = proxy.get("http") if proxy and proxy.get("backend") == "xray" else None
     probe = probe_resources(cfg, proxy_http=proxy_http)
     idx = load_index()
+    manual = vpn_manual_only()
     return {
         "checked_at": _now(),
+        "mode": "manual" if manual else "cli",
+        "vpn_manual_only": manual,
+        "external_socks_listening": _socks_port_listening("127.0.0.1", 10808),
         "active_proxy": proxy,
         "resource_probe": probe,
         "available_profiles": list((idx.get("profiles") or {}).keys()),
@@ -602,8 +659,19 @@ def switch_profile(cfg: VpnConfig, slug: str, *, prefer: str = "auto") -> dict:
     return out
 
 
+def register_external_gui(cfg: VpnConfig, slug: str | None = None) -> dict:
+    """Регистрирует уже запущенный Amnezia GUI (SOCKS :10808), без подъёма xray/awg."""
+    idx = load_index().get("profiles", {})
+    if not idx:
+        return {"ok": False, "error": "no_profiles", "available": []}
+    use_slug = slug or next(iter(idx))
+    if use_slug not in idx:
+        return {"ok": False, "error": f"profile_not_found:{use_slug}", "available": sorted(idx.keys())}
+    return connect_profile(cfg, use_slug, prefer="external")
+
+
 def ensure_connected(cfg: VpnConfig) -> dict:
-    """Проверяем доступность; если ок — ничего не делаем; иначе берём первый профиль."""
+    """Проверяем доступность; при manual-only — только регистрация GUI, без автоподъёма VPN."""
     snap = status_snapshot(cfg)
     if snap["resource_probe"]["all_reachable"]:
         return {"action": "noop", "reason": "resources_reachable", "snapshot": snap}
@@ -611,6 +679,21 @@ def ensure_connected(cfg: VpnConfig) -> dict:
     if not idx:
         return {"action": "noop", "reason": "no_profiles", "snapshot": snap}
     slug = next(iter(idx))
+    if vpn_manual_only():
+        if snap.get("external_socks_listening"):
+            reg = register_external_gui(cfg, slug)
+            return {
+                "action": "register_external",
+                "reason": "vpn_manual_only",
+                "snapshot": snap,
+                "register": reg,
+            }
+        return {
+            "action": "manual_required",
+            "reason": "vpn_manual_only_no_gui_socks",
+            "snapshot": snap,
+            "operator_instruction": "Включите Amnezia VPN в GUI (SOCKS 127.0.0.1:10808), затем повторите.",
+        }
     return connect_profile(cfg, slug, prefer="auto")
 
 

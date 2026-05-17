@@ -3,6 +3,7 @@ model:
   provider: lmstudio
   base_url: http://192.168.2.107:1234/v1
   api_mode: chat_completions
+  context_length: 131072
 providers: {}
 fallback_providers: []
 credential_pool_strategies: {}
@@ -385,7 +386,7 @@ custom_providers:
   model: qwen/qwen3.5-9b
   models:
     qwen/qwen3.5-9b:
-      context_length: 128000
+      context_length: 131072
     qwen3.5-9b-deepseek-v4-flash:
       context_length: 65536
     yandexgpt-5-lite-8b-instruct:
@@ -394,7 +395,7 @@ custom_providers:
       context_length: 32768
     text-embedding-mxbai-embed-large-v1: {}
     text-embedding-nomic-embed-text-v1.5: {}
-  context_length: 128000
+  context_length: 131072
 TELEGRAM_HOME_CHANNEL: '607040221'
 fallback_model:
   provider: GigaChat

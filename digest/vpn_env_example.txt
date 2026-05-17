@@ -19,7 +19,8 @@ HERMES_VPN_CONNECT_TIMEOUT_SEC=30
 HERMES_VPN_PROBE_TIMEOUT_SEC=5
 
 # Список URL для проверки доступности через запятую
-HERMES_VPN_PROBE_URLS=https://t.me,https://www.newsnow.co.uk,https://www.reuters.com
+# Без reuters.com/bbc.com — antibot 401/403 на curl не означает отсутствие VPN
+HERMES_VPN_PROBE_URLS=https://t.me,https://www.newsnow.co.uk
 
 # Пример SSH-обертки для сервера Amnezia (замените PLACEHOLDER-значения):
 # HERMES_VPN_STATUS_CMD=ssh YOUR_USER@YOUR_AMNEZIA_HOST "amneziactl status"

@@ -14,6 +14,7 @@ from vector_store import VectorStore
 
 VECTOR_FULLTEXT_MAX_CHARS = int(os.getenv("HERMES_VECTOR_FULLTEXT_MAX_CHARS", "1400").strip() or "1400")
 VECTOR_FULLTEXT_MIN_CHARS = int(os.getenv("HERMES_VECTOR_FULLTEXT_MIN_CHARS", "120").strip() or "120")
+EMBEDDING_BATCH_SIZE = int(os.getenv("HERMES_EMBEDDING_BATCH_SIZE", "64").strip() or "64")
 
 
 def _normalize_text(value: Any) -> str:
@@ -31,6 +32,15 @@ def _build_embedding_text(event: dict[str, Any]) -> tuple[str, str]:
         return f"{title}. {clipped}".strip(), "full_text"
     # * Fallback на прежний режим, если полный текст недоступен.
     return f"{title}. {source_feed}".strip(), "title_feed"
+
+
+def _embedding_input_metrics(fulltext_count: int, fallback_count: int) -> dict[str, Any]:
+    return {
+        "embedding_input_mode": "title_plus_fulltext",
+        "embedding_input_fulltext_count": fulltext_count,
+        "embedding_input_fallback_count": fallback_count,
+        "embedding_input_fulltext_max_chars": VECTOR_FULLTEXT_MAX_CHARS,
+    }
 
 
 def run_vector_stage(
@@ -55,12 +65,14 @@ def run_vector_stage(
             fulltext_count += 1
         else:
             fallback_count += 1
+    input_metrics = _embedding_input_metrics(fulltext_count, fallback_count)
     emb = embed_texts(
         texts=texts,
         base_url=lmstudio_base_url,
         model=embedding_model,
         timeout_sec=timeout_sec,
         retries=retries,
+        batch_size=EMBEDDING_BATCH_SIZE,
     )
     if not emb.get("ok"):
         return {
@@ -68,6 +80,11 @@ def run_vector_stage(
             "ok": False,
             "reason": emb.get("error") or "embedding_failed",
             "latency_ms": emb.get("latency_ms", 0),
+            "embedding_error": emb.get("error"),
+            "embedding_batches": int(emb.get("embedding_batches", 0) or 0),
+            "embedding_texts_total": int(emb.get("embedding_texts_total", len(texts)) or len(texts)),
+            "embedding_failed_at_offset": emb.get("embedding_failed_at_offset"),
+            **input_metrics,
         }
     event_ids = [str(e.get("event_id")) for e in events]
     vectors = emb.get("vectors", [])
@@ -96,12 +113,11 @@ def run_vector_stage(
         "embedding_model": embedding_model,
         "embedding_timeout_sec": timeout_sec,
         "embedding_retries": retries,
+        "embedding_batches": int(emb.get("embedding_batches", 0) or 0),
+        "embedding_texts_total": int(emb.get("embedding_texts_total", len(texts)) or len(texts)),
         "threshold_dup": threshold_dup,
         "threshold_update": threshold_update,
-        "embedding_input_mode": "title_plus_fulltext",
-        "embedding_input_fulltext_count": fulltext_count,
-        "embedding_input_fallback_count": fallback_count,
-        "embedding_input_fulltext_max_chars": VECTOR_FULLTEXT_MAX_CHARS,
+        **input_metrics,
         "clustering": clustering,
         "store": store_result,
     }
