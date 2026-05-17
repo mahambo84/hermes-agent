@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -31,6 +32,8 @@ PIPELINE_ROOT = RUNTIME_DIR / "pipeline"
 EVIDENCE_FILE = RUNTIME_DIR / "evidence_table_latest.json"
 ASSESSMENTS_FILE = RUNTIME_DIR / "news_assessments_latest.json"
 ORCHESTRATOR_DIAGNOSTICS_FILE = RUNTIME_DIR / "pipeline_diagnostics_latest.json"
+AUTHOR_RETRY_MAX = int(os.getenv("DIGEST_ORCHESTRATOR_AUTHOR_RETRIES", "2").strip() or "2")
+AUTHOR_RETRY_BACKOFF_SEC = float(os.getenv("DIGEST_ORCHESTRATOR_AUTHOR_RETRY_BACKOFF_SEC", "3").strip() or "3")
 
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
@@ -107,12 +110,32 @@ def _resolve_effective_backend(manifest: dict[str, Any], cli_backend: str) -> st
     return "stub"
 
 
+def _orchestrator_fail_fast() -> bool:
+    return os.getenv("DIGEST_ORCHESTRATOR_FAIL_FAST", "0").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _author_failure(exc: BaseException | None, stages_out: dict[str, dict[str, Any]] | None) -> bool:
+    if exc is not None:
+        msg = str(exc).lower()
+        if "event_author" in msg or "author_payload" in msg:
+            return True
+    if not stages_out:
+        return False
+    author = stages_out.get("event_author") or {}
+    if author.get("status") in {"error", "skipped"}:
+        return True
+    payload = author.get("payload")
+    return not isinstance(payload, dict) or not payload
+
+
 def process_one_event(
     run_dir: Path,
     event: dict[str, Any],
     manifest: dict[str, Any],
     max_critique: int,
     backend: str,
+    *,
+    author_retry: bool = False,
 ) -> dict[str, Any]:
     """Strict-каскад события без fallback."""
     eid = str(event.get("event_id") or "")
@@ -125,7 +148,7 @@ def process_one_event(
     if backend != "hermes_delegate":
         raise RuntimeError("strict mode requires backend=hermes_delegate")
 
-    stages_out = run_pipeline_stages_delegate(event, item_dir)
+    stages_out = run_pipeline_stages_delegate(event, item_dir, author_retry=author_retry)
     role_order = ("event_author", "event_editor", "event_critic", "event_analyst")
     for role in role_order:
         out = stages_out.get(role) or {}
@@ -292,6 +315,7 @@ def run_pipeline(
     manifest["backend"] = effective_backend
     _save_manifest(run_dir, manifest)
 
+    error_count = sum(1 for st in manifest.get("item_status", {}).values() if st == "error")
     for eid in manifest["event_ids"]:
         if manifest["item_status"].get(eid) == "done":
             final_path = run_dir / "items" / eid / "final_assessment.json"
@@ -301,24 +325,45 @@ def run_pipeline(
         if eid not in events_by_id:
             manifest["item_status"][eid] = "error"
             manifest["last_error"] = f"missing_event:{eid}"
+            error_count += 1
             _save_manifest(run_dir, manifest)
             _append_queue(run_dir, {"event_id": eid, "action": "error", "reason": "missing_event"})
             continue
-        try:
-            fa = process_one_event(
-                run_dir,
-                events_by_id[eid],
-                manifest,
-                max_critique,
-                effective_backend,
-            )
-            finals.append(fa)
-        except Exception as exc:
+        event_failed = False
+        last_exc: Exception | None = None
+        for attempt in range(max(1, AUTHOR_RETRY_MAX + 1)):
+            try:
+                fa = process_one_event(
+                    run_dir,
+                    events_by_id[eid],
+                    manifest,
+                    max_critique,
+                    effective_backend,
+                    author_retry=attempt > 0,
+                )
+                finals.append(fa)
+                event_failed = False
+                break
+            except Exception as exc:
+                last_exc = exc
+                if attempt < AUTHOR_RETRY_MAX and _author_failure(exc, None):
+                    time.sleep(AUTHOR_RETRY_BACKOFF_SEC * (attempt + 1))
+                    _append_queue(
+                        run_dir,
+                        {"event_id": eid, "action": "author_retry", "attempt": attempt + 1, "reason": str(exc)},
+                    )
+                    continue
+                event_failed = True
+                break
+        if event_failed:
             manifest["item_status"][eid] = "error"
-            manifest["last_error"] = str(exc)
+            manifest["last_error"] = str(last_exc) if last_exc else "unknown"
+            error_count += 1
             _save_manifest(run_dir, manifest)
-            _append_queue(run_dir, {"event_id": eid, "action": "error", "reason": str(exc)})
-            raise
+            _append_queue(run_dir, {"event_id": eid, "action": "error", "reason": manifest["last_error"]})
+            if _orchestrator_fail_fast():
+                raise last_exc  # type: ignore[misc]
+            continue
 
     if not finals:
         _append_queue(run_dir, {"action": "merge_skipped", "reason": "no_completed_items"})
@@ -342,10 +387,28 @@ def run_pipeline(
     _append_queue(run_dir, {"action": "merge_done", "assessments_path": str(ASSESSMENTS_FILE)})
     manifest["finished_at_utc"] = _utc_now_iso()
     _save_manifest(run_dir, manifest)
+    total_events = len(manifest.get("event_ids") or [])
+    done_count = sum(1 for st in manifest.get("item_status", {}).values() if st == "done")
     diagnostics["contracts"].append({"name": "final_items_non_empty", "ok": len(finals) > 0, "details": f"count={len(finals)}"})
+    diagnostics["events_done"] = done_count
+    diagnostics["events_error"] = error_count
+    diagnostics["events_total"] = total_events
+    if error_count > 0 or done_count < total_events:
+        diagnostics["status_label"] = "DEGRADED"
+        diagnostics["alerts"].append(f"orchestrator_partial:{done_count}/{total_events}_done")
+    else:
+        diagnostics["status_label"] = "SUCCESS"
     diagnostics["finished_at_utc"] = _utc_now_iso()
     ORCHESTRATOR_DIAGNOSTICS_FILE.write_text(json.dumps(diagnostics, ensure_ascii=False, indent=2), encoding="utf-8")
-    return {"run_dir": str(run_dir), "count": len(finals), "manifest": manifest, "status_label": diagnostics["status_label"], "alerts": diagnostics["alerts"]}
+    return {
+        "run_dir": str(run_dir),
+        "count": len(finals),
+        "manifest": manifest,
+        "status_label": diagnostics["status_label"],
+        "alerts": diagnostics["alerts"],
+        "events_done": done_count,
+        "events_error": error_count,
+    }
 
 
 def main() -> int:

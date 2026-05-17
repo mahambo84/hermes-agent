@@ -44,24 +44,6 @@ def _load_candidates(path: Path) -> list[dict]:
     return out
 
 
-def _parse_json_from_summary(summary: str | None) -> dict:
-    if not summary:
-        return {}
-    text = summary.strip()
-    for line in reversed(text.splitlines()):
-        line = line.strip()
-        if not line.startswith("{"):
-            continue
-        try:
-            return json.loads(line)
-        except json.JSONDecodeError:
-            continue
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        return {}
-
-
 def _normalize_decisions(rows: list[dict], candidate_ids: set[str]) -> list[dict]:
     out: list[dict] = []
     for row in rows:
@@ -147,8 +129,10 @@ def select_candidates(candidates: list[dict], *, topic_query: str | None = None,
     results = data.get("results") or []
     if not results:
         return {"status": "degraded", "decisions": [], "error": "empty_results"}
+    from digest_delegate_parse import parse_json_from_summary
+
     summary = results[0].get("summary") or ""
-    parsed = _parse_json_from_summary(summary)
+    parsed = parse_json_from_summary(summary)
     payload = parsed.get("payload") if isinstance(parsed, dict) else {}
     rows = payload.get("decisions") if isinstance(payload, dict) else []
     decisions = _normalize_decisions(rows if isinstance(rows, list) else [], {str(c.get("candidate_id") or "") for c in candidates})

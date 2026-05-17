@@ -87,6 +87,7 @@ LLM_SELECTION_QUEUE_FILE = RUNTIME_DIR / "llm_selection_queue.jsonl"
 LLM_SELECTION_RESULTS_FILE = RUNTIME_DIR / "llm_selection_results.jsonl"
 LLM_SELECTION_STATE_FILE = RUNTIME_DIR / "llm_selection_state.json"
 LLM_SELECTION_DIAGNOSTICS_FILE = RUNTIME_DIR / "llm_selection_diagnostics_latest.json"
+LLM_SELECTION_ERRORS_FILE = RUNTIME_DIR / "llm_selection_errors_latest.json"
 DYNAMIC_KEYWORDS_FILE = RUNTIME_DIR / "dynamic_keywords_latest.json"
 HYBRID_CANARY_FILE = RUNTIME_DIR / "hybrid_canary_latest.json"
 BASELINE_METRICS_FILE = RUNTIME_DIR / "baseline_metrics_latest.json"
@@ -128,7 +129,19 @@ MAX_CONCURRENCY = {
     "social_browser": int(os.getenv("HERMES_SOCIAL_BROWSER_MAX_WORKERS", "2").strip() or "2"),
 }
 X_STORAGE_STATE_FILE = RUNTIME_DIR / "browser_sessions" / "x_com_storage_state.json"
-WEB_RENDER_X_WAIT_SELECTOR = 'article[data-testid="tweet"]'
+WEB_RENDER_X_WAIT_SELECTOR = os.getenv(
+    "HERMES_WEB_RENDER_X_WAIT_SELECTOR",
+    'article[data-testid="tweet"]',
+).strip() or 'article[data-testid="tweet"]'
+WEB_RENDER_X_WAIT_SELECTORS = [
+    s.strip()
+    for s in os.getenv(
+        "HERMES_WEB_RENDER_X_WAIT_SELECTORS",
+        'article[data-testid="tweet"],[data-testid="primaryColumn"] article',
+    ).split(",")
+    if s.strip()
+]
+WEBSITES_PER_URL_TIMEOUT_SEC = int(os.getenv("HERMES_WEBSITES_PER_URL_TIMEOUT_SEC", "12").strip() or "12")
 SOCIAL_BROWSER_ITEMS_PER_SOURCE = int(os.getenv("HERMES_SOCIAL_BROWSER_ITEMS_PER_SOURCE", "6").strip() or "6")
 MONITORING_INTERVALS_BY_CLASS = {
     "C1": 30,
@@ -1333,6 +1346,7 @@ def run_llm_selection_queue(candidates: list[dict]) -> dict:
         return {"status": "disabled", "decisions": {}, "metrics": state}
 
     selector_script = BASE_DIR / "scripts" / "llm_candidate_selector.py"
+    selection_errors: list[dict] = []
     decisions: dict[str, dict] = {}
     pending = list(queue_rows)
     stage_deadline = time.time() + max(30, LLM_SELECTION_MAX_STAGE_SEC)
@@ -1355,17 +1369,36 @@ def run_llm_selection_queue(candidates: list[dict]) -> dict:
             if attempt > 1:
                 state["retries_total"] += 1
             try:
-                proc = subprocess.run(
-                    [sys.executable, str(selector_script), "--input", tmp_path],
-                    capture_output=True,
-                    text=True,
-                    timeout=max(20, LLM_SELECTION_BATCH_TIMEOUT_SEC),
-                    cwd=str(BASE_DIR),
-                )
-                raw = (proc.stdout or "").strip()
-                parsed = json.loads(raw) if raw else {}
-                rows = parsed.get("decisions") if isinstance(parsed, dict) else []
-                if proc.returncode == 0 and isinstance(rows, list):
+                batch_candidates = _llm_selector_payload([r.get("candidate") or {} for r in batch])
+                parsed: dict = {}
+                rows: list = []
+                try:
+                    from llm_candidate_selector import select_candidates
+
+                    parsed = select_candidates(batch_candidates)
+                    rows = parsed.get("decisions") if isinstance(parsed, dict) else []
+                except Exception as inproc_exc:  # noqa: BLE001
+                    proc = subprocess.run(
+                        [sys.executable, str(selector_script), "--input", tmp_path],
+                        capture_output=True,
+                        text=True,
+                        timeout=max(20, LLM_SELECTION_BATCH_TIMEOUT_SEC),
+                        cwd=str(BASE_DIR.parent),
+                    )
+                    raw = (proc.stdout or "").strip()
+                    parsed = json.loads(raw) if raw else {}
+                    rows = parsed.get("decisions") if isinstance(parsed, dict) else []
+                    if proc.returncode != 0:
+                        selection_errors.append(
+                            {
+                                "batch_size": len(batch),
+                                "returncode": proc.returncode,
+                                "stderr": (proc.stderr or "")[:500],
+                                "stdout": raw[:500],
+                                "inproc_error": str(inproc_exc)[:300],
+                            }
+                        )
+                if str(parsed.get("status", "")) == "ok" and isinstance(rows, list) and rows:
                     for row in rows:
                         if not isinstance(row, dict):
                             continue
@@ -1387,8 +1420,16 @@ def run_llm_selection_queue(candidates: list[dict]) -> dict:
                     batch_ok = True
                     break
                 state["llm_errors"] += 1
-            except Exception:  # noqa: BLE001
+                selection_errors.append(
+                    {
+                        "batch_size": len(batch),
+                        "error": str(parsed.get("error") or "batch_not_ok"),
+                        "status": parsed.get("status"),
+                    }
+                )
+            except Exception as batch_exc:  # noqa: BLE001
                 state["llm_errors"] += 1
+                selection_errors.append({"batch_size": len(batch), "error": f"{type(batch_exc).__name__}: {batch_exc}"})
         Path(tmp_path).unlink(missing_ok=True)
         if not batch_ok:
             state["fallback_used"] = True
@@ -1434,6 +1475,19 @@ def run_llm_selection_queue(candidates: list[dict]) -> dict:
         ),
         encoding="utf-8",
     )
+    if selection_errors:
+        LLM_SELECTION_ERRORS_FILE.write_text(
+            json.dumps(
+                {
+                    "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+                    "errors": selection_errors[:20],
+                    "errors_total": len(selection_errors),
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
     return {"status": state["status"], "decisions": decisions, "metrics": state}
 
 
@@ -1765,26 +1819,59 @@ def probe_websites(urls: list, budget_sec: float) -> dict:
             "cutoff_reason": None,
         }
 
-    timeout_sec = max(2, int(min(10, budget_sec / max(len(normalized_urls), 1))))
+    per_url_budget = max(8, int(budget_sec / max(len(normalized_urls), 1)))
+    timeout_sec = max(
+        WEBSITES_PER_URL_TIMEOUT_SEC,
+        8,
+        int(min(25, per_url_budget)),
+    )
 
-    def _probe_one(entry: dict) -> tuple[bool, dict]:
-        # ! I4: учитываем fetch_profile из каталога — он мог быть проставлен
-        # ! apply_source_health_routing.py для геозаблокированных/JS-сайтов.
-        prof = entry.get("fetch_profile") or "auto"
-        return fetch_with_render(
-            entry["url"], fetch_profile=prof, timeout_sec=timeout_sec, render_timeout_s=20,
-        )
-
-    # * Восстанавливаем fetch_profile в normalized_urls для роутинга.
-    # * urls на входе могут быть list[dict|str]; copy fetch_profile если есть.
-    fetch_profile_map = {}
+    fetch_profile_map: dict[str, str] = {}
+    fallback_mode_map: dict[str, str] = {}
     for raw in urls or []:
         if isinstance(raw, dict) and raw.get("url"):
-            fetch_profile_map[raw["url"]] = raw.get("fetch_profile")
+            fetch_profile_map[raw["url"]] = raw.get("fetch_profile") or ""
+            fallback_mode_map[raw["url"]] = raw.get("fallback_mode") or ""
     for entry in normalized_urls:
-        prof = fetch_profile_map.get(entry["url"])
+        url = entry["url"]
+        prof = fetch_profile_map.get(url)
         if prof:
             entry["fetch_profile"] = prof
+        fb = fallback_mode_map.get(url)
+        if fb:
+            entry["fallback_mode"] = fb
+
+    needs_vpn = any(
+        (fetch_profile_map.get(e["url"]) in {"playwright_stealth_geo"})
+        or (fallback_mode_map.get(e["url"]) == "vpn_first")
+        for e in normalized_urls
+    )
+    if needs_vpn:
+        try:
+            run_vpn_guard_precheck()
+        except Exception:  # noqa: BLE001
+            pass
+
+    def _probe_one(entry: dict) -> tuple[bool, dict]:
+        prof = entry.get("fetch_profile") or "auto"
+        url = entry["url"]
+        ok, response = fetch_with_render(
+            url, fetch_profile=prof, timeout_sec=timeout_sec, render_timeout_s=20,
+        )
+        err = str(response.get("error") or "")
+        if not ok and err.startswith("http_error:403") and prof in {
+            "auto",
+            "playwright_stealth",
+            "playwright_stealth_geo",
+            "static_http",
+        }:
+            ok, response = fetch_with_render(
+                url,
+                fetch_profile="flaresolverr",
+                timeout_sec=max(timeout_sec, 15),
+                render_timeout_s=30,
+            )
+        return ok, response
 
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY["websites"]) as pool:
         futures = {pool.submit(_probe_one, entry): entry for entry in normalized_urls}
@@ -1854,6 +1941,27 @@ def _resolve_x_storage_state_path(entry: dict) -> str | None:
     if wr.is_file():
         return str(wr)
     return None
+
+
+def normalize_x_profile_url(url: str) -> str:
+    """Нормализует URL профиля X к ленте https://x.com/{handle}."""
+    raw = normalize_text(url)
+    if not raw:
+        return raw
+    for pattern in (
+        r"https?://(?:mobile\.)?x\.com/([^/?#]+)",
+        r"https?://twitter\.com/([^/?#]+)",
+    ):
+        m = re.match(pattern, raw, re.IGNORECASE)
+        if not m:
+            continue
+        handle = m.group(1).strip()
+        if handle.lower() in {"home", "search", "i", "intent", "share", "hashtag"}:
+            continue
+        if "/status/" in raw.lower():
+            return raw
+        return f"https://x.com/{handle}"
+    return raw
 
 
 def parse_x_timeline_html_items(
@@ -1957,29 +2065,40 @@ def collect_social_browser_snapshot(urls: list[dict], budget_sec: float) -> dict
     per_source_timeout = max(15, int(min(45, budget_sec / max(len(urls), 1))))
 
     def _fetch_one(entry: dict) -> tuple[dict, bool, list[dict], str | None]:
-        url = normalize_text(entry.get("url", ""))
+        raw_url = normalize_text(entry.get("url", ""))
+        url = normalize_x_profile_url(raw_url) or raw_url
         sid = normalize_text(entry.get("id", "")) or stable_hash(url)
         state = _resolve_x_storage_state_path(entry) or session_path
         if not state:
             return entry, False, [], "x_storage_state_missing"
-        ok, response = render_via_service(
-            url,
-            fetch_profile=normalize_text(entry.get("fetch_profile", "playwright_stealth")) or "playwright_stealth",
-            timeout_s=per_source_timeout,
-            persistent=False,
-            simulate_human=True,
-            wait_for_selector=WEB_RENDER_X_WAIT_SELECTOR,
-            storage_state_path=state,
-        )
-        if not ok:
-            return entry, False, [], response.get("error", "render_failed")
-        items = parse_x_timeline_html_items(
-            response.get("body", b""),
-            url,
-            source_id=sid,
-            limit=SOCIAL_BROWSER_ITEMS_PER_SOURCE,
-        )
-        return entry, True, items, None
+        items: list[dict] = []
+        last_err: str | None = None
+        wait_selectors = WEB_RENDER_X_WAIT_SELECTORS or [WEB_RENDER_X_WAIT_SELECTOR]
+        for wait_sel in wait_selectors + [None]:
+            ok, response = render_via_service(
+                url,
+                fetch_profile=normalize_text(entry.get("fetch_profile", "playwright_stealth")) or "playwright_stealth",
+                timeout_s=per_source_timeout,
+                persistent=False,
+                simulate_human=True,
+                wait_for_selector=wait_sel,
+                storage_state_path=state,
+            )
+            if not ok:
+                last_err = str(response.get("error", "render_failed"))
+                continue
+            items = parse_x_timeline_html_items(
+                response.get("body", b""),
+                url,
+                source_id=sid,
+                limit=SOCIAL_BROWSER_ITEMS_PER_SOURCE,
+            )
+            if items:
+                return entry, True, items, None
+            last_err = "no_tweets_in_dom"
+        if last_err == "no_tweets_in_dom":
+            return entry, True, [], "no_tweets_in_dom"
+        return entry, False, [], last_err or "render_failed"
 
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY["social_browser"]) as pool:
         futures = {pool.submit(_fetch_one, e): e for e in urls if isinstance(e, dict) and e.get("url")}
@@ -1993,6 +2112,17 @@ def collect_social_browser_snapshot(urls: list[dict], budget_sec: float) -> dict
             sid = entry.get("id", "")
             if ok and items:
                 results.append({"source_id": sid, "url": url, "reachable": True, "items": items})
+            elif ok and not items and err == "no_tweets_in_dom":
+                results.append(
+                    {
+                        "source_id": sid,
+                        "url": url,
+                        "reachable": True,
+                        "items": [],
+                        "error": "no_tweets_in_dom",
+                        "status_note": "ok_empty",
+                    }
+                )
             else:
                 failed += 1
                 results.append(
@@ -2021,7 +2151,11 @@ def collect_social_browser_snapshot(urls: list[dict], budget_sec: float) -> dict
                 "source_id": r.get("source_id"),
                 "url": r.get("url"),
                 "attempted": True,
-                "status": "ok" if r.get("items") else ("partial" if r.get("reachable") else "error"),
+                "status": (
+                    "ok"
+                    if r.get("items")
+                    else ("ok_empty" if r.get("status_note") == "ok_empty" else ("partial" if r.get("reachable") else "error"))
+                ),
                 "items_count": len(r.get("items") or []),
                 "error": r.get("error"),
                 "session_used": session_available,
@@ -3695,10 +3829,13 @@ def build_prompt_skill_version_meta() -> dict:
 
 def build_anti_hallucination_guard(snapshots: dict, evidence_table: dict) -> dict:
     partial_or_error = []
-    for key in ("rss", "newsnow", "websites"):
-        status = (snapshots.get(key) or {}).get("status")
+    for key in ("rss", "newsnow", "websites", "social_browser"):
+        snap = snapshots.get(key) or {}
+        status = snap.get("status")
         if status in {"partial", "error", "missing"}:
             partial_or_error.append({"source": key, "status": status})
+        elif key == "social_browser" and int(snap.get("failed", 0) or 0) > 0:
+            partial_or_error.append({"source": key, "status": "partial", "failed": snap.get("failed")})
     return {
         "enabled": True,
         "required_evidence_for_key_claims": True,

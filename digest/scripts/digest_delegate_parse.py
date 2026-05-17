@@ -28,6 +28,11 @@ def parse_delegate_raw(raw: str | dict[str, Any] | None) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
+def parse_json_from_summary(summary: str | None) -> dict[str, Any]:
+    """Публичный парсер JSON из summary delegate (включая markdown fences)."""
+    return _parse_json_from_summary(summary)
+
+
 def _parse_json_from_summary(summary: str | None) -> dict[str, Any]:
     if not summary:
         return {}
@@ -125,7 +130,7 @@ def extract_narrative_from_delegate(
     summary = str(first.get("summary") or "").strip()
     meta["summary_preview"] = summary[:500]
 
-    parsed = _parse_json_from_summary(summary)
+    parsed = parse_json_from_summary(summary)
     text = _text_from_payload_dict(parsed)
     if text:
         return text, meta

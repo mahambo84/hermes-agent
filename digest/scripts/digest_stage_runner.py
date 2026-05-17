@@ -44,11 +44,16 @@ def _citation_from_event(ev: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def run_pipeline_stages_delegate(event: dict[str, Any], item_dir: Path) -> dict[str, dict[str, Any]]:
+def run_pipeline_stages_delegate(
+    event: dict[str, Any],
+    item_dir: Path,
+    *,
+    author_retry: bool = False,
+) -> dict[str, dict[str, Any]]:
     """Три Hermes leaf-субагента (delegate_task); при ошибке — исключение наверх."""
     from digest_hermes_delegation import run_event_full_cascade
 
-    return run_event_full_cascade(event, item_dir)
+    return run_event_full_cascade(event, item_dir, author_retry=author_retry)
 
 
 def run_pipeline_critique_delegate(

@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import re
 import subprocess
 import sys
 import tempfile
@@ -63,28 +62,70 @@ def _compact_event(event: dict[str, Any], max_chars: int = 12000) -> dict[str, A
     return slim
 
 
-def _parse_json_from_summary(summary: str | None) -> dict[str, Any]:
-    if not summary:
+from digest_delegate_parse import parse_json_from_summary  # noqa: E402
+
+
+def _payload_from_parsed(parsed: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(parsed, dict):
         return {}
-    text = summary.strip()
-    for line in reversed(text.splitlines()):
-        line = line.strip()
-        if not line.startswith("{"):
+    payload = parsed.get("payload")
+    return payload if isinstance(payload, dict) else {}
+
+
+def _read_payload_from_item_files(item_dir: Path | None, role: str) -> dict[str, Any]:
+    """Fallback: delegate иногда пишет JSON в event_out.json вместо summary."""
+    if item_dir is None or not item_dir.is_dir():
+        return {}
+    candidates: list[Path] = []
+    if role == "event_author":
+        candidates = [
+            item_dir / "stage_event_author.json",
+            item_dir / "event_out.json",
+        ]
+    else:
+        candidates = [item_dir / f"stage_{role}.json", item_dir / "event_out.json"]
+    for path in candidates:
+        if not path.is_file():
             continue
         try:
-            return json.loads(line)
-        except json.JSONDecodeError:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
             continue
-    m = re.search(r"\{[\s\S]*\}\s*$", text)
-    if m:
+        if isinstance(data, dict) and data.get("stage") == role and isinstance(data.get("payload"), dict):
+            return data["payload"]
+        payload = _payload_from_parsed(data if isinstance(data, dict) else {})
+        if payload and _validate_role_payload(role, payload):
+            return payload
+    return {}
+
+
+def _validate_role_payload(role: str, payload: dict[str, Any]) -> bool:
+    if not isinstance(payload, dict) or not payload:
+        return False
+    if role == "event_author":
+        citations = payload.get("citations")
+        return bool(str(payload.get("title") or "").strip()) and isinstance(citations, list) and len(citations) > 0
+    if role == "event_editor":
+        return bool(str(payload.get("cleaned_text") or "").strip()) and bool(str(payload.get("style_profile") or "").strip())
+    if role == "event_critic":
+        return "approved" in payload
+    if role == "event_analyst":
         try:
-            return json.loads(m.group(0))
-        except json.JSONDecodeError:
-            pass
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError:
-        return {}
+            sig = int(payload.get("significance_1_10", 0) or 0)
+        except (TypeError, ValueError):
+            return False
+        try:
+            conf = float(payload.get("confidence", -1) or -1)
+        except (TypeError, ValueError):
+            return False
+        return 1 <= sig <= 10 and 0.0 <= conf <= 1.0 and bool(str(payload.get("novelty") or "").strip())
+    return bool(payload)
+
+
+def _role_stage_status(role: str, payload: dict[str, Any], delegate_status: str | None) -> str:
+    if delegate_status in ("failed", "error"):
+        return "error"
+    return "ok" if _validate_role_payload(role, payload) else "error"
 
 
 def reset_parent_agent() -> None:
@@ -424,7 +465,7 @@ def _run_critique_profile_subprocess(event: dict[str, Any], stages: dict[str, di
                 "payload": {"approved": False, "notes": ["no_results"]},
             }
         summary = results[0].get("summary") or ""
-        parsed = _parse_json_from_summary(summary)
+        parsed = parse_json_from_summary(summary)
         payload = parsed.get("payload") if isinstance(parsed, dict) else parsed
         if not isinstance(payload, dict):
             payload = {"approved": False, "notes": ["parse_error"]}
@@ -478,7 +519,7 @@ def run_critique_delegation(
     if not results:
         return {"stage": "critique", "status": "error", "profile": "infovalidator", "payload": {"approved": False, "notes": ["no_results"]}}
     summary = results[0].get("summary") or ""
-    parsed = _parse_json_from_summary(summary)
+    parsed = parse_json_from_summary(summary)
     payload = parsed.get("payload") if isinstance(parsed, dict) else parsed
     if not isinstance(payload, dict):
         payload = {"approved": False, "notes": ["parse_error"]}
@@ -497,7 +538,7 @@ def _map_stage_entries(results: list[dict[str, Any]], stage_names: tuple[str, ..
         entry = results[i] if i < len(results) else {}
         status = entry.get("status", "")
         summary = entry.get("summary") or ""
-        parsed = _parse_json_from_summary(summary)
+        parsed = parse_json_from_summary(summary)
         payload = parsed.get("payload") if isinstance(parsed, dict) else {}
         if not isinstance(payload, dict):
             payload = {}
@@ -515,7 +556,15 @@ def _map_stage_entries(results: list[dict[str, Any]], stage_names: tuple[str, ..
     return out
 
 
-def _run_single_delegate(goal: str, context: str, toolsets: list[str], role: str = "leaf") -> dict[str, Any]:
+def _run_single_delegate(
+    goal: str,
+    context: str,
+    toolsets: list[str],
+    role: str = "leaf",
+    *,
+    item_dir: Path | None = None,
+    pipeline_role: str | None = None,
+) -> dict[str, Any]:
     _ensure_sys_path()
     from tools.delegate_tool import delegate_task
 
@@ -535,8 +584,12 @@ def _run_single_delegate(goal: str, context: str, toolsets: list[str], role: str
         raise RuntimeError("delegate_task returned empty results")
     first = results[0]
     summary = first.get("summary") or ""
-    parsed = _parse_json_from_summary(summary)
-    payload = parsed.get("payload") if isinstance(parsed, dict) else {}
+    parsed = parse_json_from_summary(summary)
+    payload = _payload_from_parsed(parsed)
+    if pipeline_role and not _validate_role_payload(pipeline_role, payload):
+        file_payload = _read_payload_from_item_files(item_dir, pipeline_role)
+        if file_payload:
+            payload = file_payload
     if not isinstance(payload, dict):
         payload = {}
     return {
@@ -547,54 +600,98 @@ def _run_single_delegate(goal: str, context: str, toolsets: list[str], role: str
     }
 
 
-def run_event_full_cascade(event: dict[str, Any], item_dir: Path) -> dict[str, dict[str, Any]]:
+def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retry: bool = False) -> dict[str, dict[str, Any]]:
     """Полный strict-каскад события: author -> editor -> critic -> analyst."""
     compact = json.dumps(_compact_event(event), ensure_ascii=False)
     source_ref = str(item_dir / "event_in.json")
     base_ctx = f"Событие: {compact}\nФайл события: {source_ref}\n"
+    author_goal = (
+        "Ты eventAuthorAgent. Сформируй событие как JSON одной строкой: "
+        '{"payload":{"title":"...","thesis":"...","source_url":"...","published_at":"...","citations":[{"source_url":"..."}]}}'
+    )
+    if author_retry:
+        author_goal += (
+            " ВАЖНО: верни ТОЛЬКО одну строку JSON в summary (без write_file). "
+            "Обязательны непустые title и citations."
+        )
 
     author = _run_single_delegate(
-        goal=(
-            "Ты eventAuthorAgent. Сформируй событие как JSON одной строкой: "
-            "{\"payload\":{\"title\":\"...\",\"thesis\":\"...\",\"source_url\":\"...\",\"published_at\":\"...\",\"citations\":[{\"source_url\":\"...\"}]}}"
-        ),
+        goal=author_goal,
         context=base_ctx + "Правило: каждый факт должен иметь citation.",
         toolsets=["web", "file"],
+        item_dir=item_dir,
+        pipeline_role="event_author",
     )
+    author_status = _role_stage_status("event_author", author["payload"], author.get("delegate_status"))
+    author_out = {
+        "stage": "event_author",
+        "status": author_status,
+        "profile": "AuthorAgent",
+        **author,
+    }
+    if author_status != "ok":
+        author_out["error_reason"] = "author_payload_invalid_or_empty"
+        return {
+            "event_author": author_out,
+            "event_editor": {"stage": "event_editor", "status": "skipped", "profile": "StyleEditor", "payload": {}},
+            "event_critic": {"stage": "event_critic", "status": "skipped", "profile": "ChiefEditor", "payload": {}},
+            "event_analyst": {"stage": "event_analyst", "status": "skipped", "profile": "ScenarioAgent", "payload": {}},
+        }
+
     editor = _run_single_delegate(
         goal=(
             "Ты eventEditorAgent. Отредактируй payload автора по style rules и верни JSON одной строкой "
-            "{\"payload\":{\"cleaned_text\":\"...\",\"style_profile\":\"official_statement|media_analytic\"}}"
+            '{"payload":{"cleaned_text":"...","style_profile":"official_statement|media_analytic"}}'
         ),
         context=base_ctx + f"Вход автора: {json.dumps(author['payload'], ensure_ascii=False)}",
         toolsets=["file"],
+        item_dir=item_dir,
+        pipeline_role="event_editor",
     )
     critic = _run_single_delegate(
         goal=(
             "Ты eventCriticAgent. Проверь согласованность автора+редактора. Ответ JSON одной строкой "
-            "{\"payload\":{\"approved\":true|false,\"notes\":[\"...\"]}}"
+            '{"payload":{"approved":true|false,"notes":["..."]}}'
         ),
         context=base_ctx + f"Автор: {json.dumps(author['payload'], ensure_ascii=False)}\nРедактор: {json.dumps(editor['payload'], ensure_ascii=False)}",
         toolsets=["file", "web"],
+        item_dir=item_dir,
+        pipeline_role="event_critic",
     )
     analyst = _run_single_delegate(
         goal=(
             "Ты eventAnalystAgent. Оцени significance_1_10, novelty, confidence и требует ли событие верификации. "
             "Ответ JSON одной строкой "
-            "{\"payload\":{\"significance_1_10\":1-10,\"novelty\":\"new_event|significant_update|no_novelty\",\"confidence\":0.0-1.0,\"requires_verification\":true|false}}"
+            '{"payload":{"significance_1_10":1-10,"novelty":"new_event|significant_update|no_novelty","confidence":0.0-1.0,"requires_verification":true|false}}'
         ),
         context=base_ctx + f"Критика: {json.dumps(critic['payload'], ensure_ascii=False)}\nСоседи embedding: {json.dumps((event.get('vector') or {}).get('nearest_neighbors') or [], ensure_ascii=False)}",
         toolsets=["file", "web"],
+        item_dir=item_dir,
+        pipeline_role="event_analyst",
     )
 
     out = {
-        "event_author": {"stage": "event_author", "status": "ok", "profile": "AuthorAgent", **author},
-        "event_editor": {"stage": "event_editor", "status": "ok", "profile": "StyleEditor", **editor},
-        "event_critic": {"stage": "event_critic", "status": "ok", "profile": "ChiefEditor", **critic},
-        "event_analyst": {"stage": "event_analyst", "status": "ok", "profile": "ScenarioAgent", **analyst},
+        "event_author": author_out,
+        "event_editor": {
+            "stage": "event_editor",
+            "status": _role_stage_status("event_editor", editor["payload"], editor.get("delegate_status")),
+            "profile": "StyleEditor",
+            **editor,
+        },
+        "event_critic": {
+            "stage": "event_critic",
+            "status": _role_stage_status("event_critic", critic["payload"], critic.get("delegate_status")),
+            "profile": "ChiefEditor",
+            **critic,
+        },
+        "event_analyst": {
+            "stage": "event_analyst",
+            "status": _role_stage_status("event_analyst", analyst["payload"], analyst.get("delegate_status")),
+            "profile": "ScenarioAgent",
+            **analyst,
+        },
     }
-    # strict режим: любое неутверждённое событие — ошибка этапа.
-    if not bool(critic["payload"].get("approved")):
+    if out["event_critic"]["status"] == "ok" and not bool(critic["payload"].get("approved")):
         raise RuntimeError("event_critic rejected payload in strict mode")
     return out
 

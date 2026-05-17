@@ -16,7 +16,8 @@ Profile = Literal["daily_full", "daily_ondemand", "weekly_full", "topic_brief_fu
 _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
     "daily_full": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "120",
-        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "300",
+        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "420",
+        "HERMES_WEBSITES_PER_URL_TIMEOUT_SEC": "12",
         "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "300",
         "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "900",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "120",
