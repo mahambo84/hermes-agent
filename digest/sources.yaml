@@ -2,18 +2,32 @@ version: 4
 description: Полная база источников для военно-политического дайджеста (обновлённая
   версия с верифицированными URL и закрытыми каналами)
 metadata:
-  last_updated: '2026-05-16 12:00:00+03:00'
-  total_sources: 262
-  c1_official: 5
-  c2_verified: 7
-  c3_analytics: 5
-  c4_specialized: 2
-  c5_tracking: 2
-  rss_feeds: 24
-  telegram_open_channels: 43
-  telegram_closed_channels: 3
-  websites: 135
+  last_updated: '2026-05-17 12:00:00+03:00'
+  total_sources: 256
+  c1_official: 13
+  c2_verified: 24
+  c3_analytics: 216
+  c4_specialized: 3
+  c5_tracking: 0
+  rss_feeds: 20
+  telegram_open_channels: 53
+  telegram_closed_channels: 0
+  websites: 136
+  social_browser: 41
+  aggregators: 3
+  manual_intake: 3
   metadata_changes:
+  - date: '2026-05-17'
+    action: metadata_recount
+    totals:
+      total_sources: 256
+      rss: 20
+      website: 136
+      telegram: 53
+      social_browser: 41
+      aggregator: 3
+      manual: 3
+    reason: 'Пересчёт после удаления partial TG/RSS, добавления tg_aiobor/tg_navideovidno/tg_bm_tumanmir, удаления bm_reuters_com'
   - date: '2026-05-17'
     action: removed_disabled_rss_feeds
     removed_ids:
@@ -32,6 +46,11 @@ metadata:
     - tg_turanar
     - tg_bm_tumanglobal
     reason: 'Удалены из каталога (были collect_enabled: false, partial/dead handles)'
+  - date: '2026-05-17'
+    action: removed_bm_reuters_com
+    removed_ids:
+    - bm_reuters_com
+    reason: 'Datadome 401 на www.reuters.com; website-источник удалён из каталога'
   - date: '2026-05-17'
     action: added_telegram_navideovidno
     added_ids:
@@ -136,12 +155,12 @@ metadata:
     reason: Merged digest-ready bookmarks (~188) into source_catalog for full pipeline
       coverage
   by_type:
-    rss: 24
-    website: 135
-    telegram: 58
+    rss: 20
+    website: 136
+    telegram: 53
     manual: 3
     aggregator: 3
-    social_browser: 39
+    social_browser: 41
 priorities:
   language:
     ru: 1.1
@@ -2511,22 +2530,6 @@ source_catalog:
   historical_usage: 0.5
   verification_success: 0.5
   fetch_profile: playwright_stealth
-  collection_mode: http
-- id: bm_reuters_com
-  name: Рейтер
-  url: https://www.reuters.com
-  base_url: https://www.reuters.com
-  notes: 'Главная; playwright_stealth_geo+VPN; Datadome 401 в probe — низкий приоритет website, дубли TG/RSS'
-  type: website
-  region: MiddleEast
-  direction: media
-  class: C3
-  access_profile: open
-  fallback_mode: vpn_first
-  early_signal: false
-  historical_usage: 0.5
-  verification_success: 0.5
-  fetch_profile: playwright_stealth_geo
   collection_mode: http
 - id: bm_thetimes_com
   name: The Times

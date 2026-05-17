@@ -216,7 +216,7 @@ VPN (только вручную через Amnezia GUI — **HERMES_VPN_MANUAL_
 - Hermes **не** вызывает `vpn_controller ensure` / self-managed xray при manual-only.
 - `HERMES_VPN_PROBE_URLS` (cron): `https://t.me,https://www.newsnow.co.uk` — **без** Reuters/BBC (antibot на curl).
 - **web_render** (обязателен для websites/X): `systemctl --user status hermes-web-render.service` → порт **8090**, `curl -s http://127.0.0.1:8090/healthz`
-- Reuters/BBC в дайджесте: `playwright_stealth_geo` + VPN; диагностика: `python3 .../source_probe.py --id bm_reuters_com` / `bm_bbc_com` (пробел после `.py`).
+- BBC website в дайджесте: `playwright_stealth_geo` + VPN; диагностика: `python3 .../source_probe.py --id bm_bbc_com` (пробел после `.py`).
 - Legacy автоподъём (если когда-нибудь понадобится): `HERMES_VPN_MANUAL_ONLY=0` и `vpn_controller ensure`.
 
 Browser/Chromium fallback:
