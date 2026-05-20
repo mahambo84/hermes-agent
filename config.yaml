@@ -573,7 +573,7 @@ digest_pipeline:
   ingest_queue_max_batches: 200
   style_rules_path: /home/maksim/.hermes/digest_style_rules.yaml
   contracts_path: /home/maksim/.hermes/digest/contracts.yaml
-  sources_path: /home/maksim/.hermes/digest/sources.yaml
+  sources_path: /home/maksim/.hermes/digest/sources_operational_full.yaml
   schedule:
     morning: 30 5 * * *
     evening: 30 18 * * *
@@ -608,6 +608,10 @@ digest_pipeline:
     fulltext:
       priority_by_class: true
       include_telegram: true
+      # * RUN7 X-only: 1200s fulltext + 1800s social_browser → embedding_fulltext_ratio ~0.19 (было ~0.01)
+      budget_sec: 1200
+      social_browser_budget_sec: 1800
+      strict_fulltext_workers: 6
       embedding_fallback_warn_ratio: 0.4
   relevance:
     hybrid_include_threshold: 2.5

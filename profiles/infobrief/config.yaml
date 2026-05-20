@@ -404,7 +404,7 @@ digest_pipeline:
   role: AuthorAgent_ChiefEditor_Publisher
   style_rules_path: /home/maksim/.hermes/digest_style_rules.yaml
   contracts_path: /home/maksim/.hermes/digest/contracts.yaml
-  sources_path: /home/maksim/.hermes/digest/sources.yaml
+  sources_path: /home/maksim/.hermes/digest/sources_operational_full.yaml
   publication:
     max_chars: 10000
     include_global_trends: true

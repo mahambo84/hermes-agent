@@ -1,4 +1,4 @@
-"""Все точки входа дайджеста используют полный sources.yaml."""
+"""Все точки входа дайджеста используют operational sources_operational_full.yaml."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 HERMES = Path("/home/maksim/.hermes")
-SOURCES = HERMES / "digest" / "sources.yaml"
+SOURCES = HERMES / "digest" / "sources_operational_full.yaml"
 
 
 class DigestEntrypointsCatalogTests(unittest.TestCase):
@@ -35,7 +35,9 @@ class DigestEntrypointsCatalogTests(unittest.TestCase):
         os.environ["HERMES_DIGEST_SOURCES_FILE"] = str(SOURCES)
         loaded = cs.load_sources()
         self.assertEqual(loaded["status"], "ok")
-        self.assertGreaterEqual(len(loaded["catalog"]), 190)
+        self.assertGreaterEqual(len(loaded["catalog"]), 110)
+        types = {(e.get("type") or "").lower() for e in loaded["catalog"]}
+        self.assertNotIn("website", types)
 
 
 if __name__ == "__main__":

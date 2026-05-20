@@ -66,11 +66,11 @@ def _float_env(name: str, default: float) -> float:
 
 
 BASE_DIR = Path("/home/maksim/.hermes/digest")
-DEFAULT_SOURCES_FILE = BASE_DIR / "sources.yaml"
+DEFAULT_SOURCES_FILE = BASE_DIR / "sources_operational_full.yaml"
 
 
 def get_sources_file() -> Path:
-    """Боевой каталог: HERMES_DIGEST_SOURCES_FILE или digest/sources.yaml."""
+    """Боевой каталог: HERMES_DIGEST_SOURCES_FILE или digest/sources_operational_full.yaml."""
     override = (os.environ.get("HERMES_DIGEST_SOURCES_FILE") or "").strip()
     if override:
         return Path(override)

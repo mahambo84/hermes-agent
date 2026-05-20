@@ -118,7 +118,7 @@ STAGE_TIMEOUTS = {
 
 
 def _apply_full_catalog_env_to_dict(env: dict, mode: str) -> Path:
-    """Подмешивает env полного каталога (sources.yaml 200+) в dict для subprocess."""
+    """Подмешивает env operational-каталога (sources_operational_full.yaml) в dict для subprocess."""
     if str(SCRIPTS_DIR) not in sys.path:
         sys.path.insert(0, str(SCRIPTS_DIR))
     from digest_collect_env import apply_collect_env  # noqa: WPS433

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Недельная сводка: полный каталог sources.yaml (200+)."""
+"""Недельная сводка: operational catalog (без websites)."""
 
 from __future__ import annotations
 

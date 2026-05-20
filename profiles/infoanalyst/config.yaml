@@ -404,7 +404,7 @@ digest_pipeline:
   role: SignificanceRanker_ScenarioAgent
   style_rules_path: /home/maksim/.hermes/digest_style_rules.yaml
   contracts_path: /home/maksim/.hermes/digest/contracts.yaml
-  sources_path: /home/maksim/.hermes/digest/sources.yaml
+  sources_path: /home/maksim/.hermes/digest/sources_operational_full.yaml
   publication:
     significance_scale_min: 1
     significance_scale_max: 10

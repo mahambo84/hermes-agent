@@ -11,7 +11,7 @@ metadata:
       aggregator: 3
       total_sources: 3
     reason: 'Прогон 2.4 диагностики: type=aggregator параллельно с RUN7 (X)'
-sources:
+source_catalog:
 - id: agg_bm_newsnow_co_uk
   name: Новости о войне в Сирии | Война в Сирии сегодня - NewsNow » Последние новости
   url: https://www.newsnow.co.uk/h/World+News/Middle+East/Syria/War+in+Syria?type=ln

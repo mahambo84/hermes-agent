@@ -191,7 +191,9 @@ jq '{status, stages, len: (.final_text|length)}' /home/maksim/.hermes/digest/run
 
 Каталог **256** источников в [`digest/sources.yaml`](/home/maksim/.hermes/digest/sources.yaml) (`source_catalog`: RSS, websites, Telegram, X/social_browser, aggregators).
 
-**Операционный полный каталог (прогон 3, с 2026-05-20):** RSS + Telegram + X + aggregators (**без** `type: website`, ~117 источников). Файл `digest/sources_operational_full.yaml` — после приёмки прогонов 2.5 и 2.4. Websites (136) — отдельная фаза по решению Architect, не блокирует cron.
+**Операционный полный каталог (прогон 3, с 2026-05-20):** RSS + Telegram + X + aggregators (**без** `type: website`, ~117 источников). Файл [`digest/sources_operational_full.yaml`](/home/maksim/.hermes/digest/sources_operational_full.yaml) — пересборка: `python3 digest/scripts/build_sources_operational_full.py`. Websites (136) — отдельная фаза, не блокирует cron.
+
+**LM Studio `qwen/qwen3.5-9b`:** Context Length **n_ctx = 131072** (синхронизировано с `config.yaml` → `digest_pipeline.lmstudio_recommended_n_ctx`). При OOM — не поднимать n_ctx; при `context length exceeded` — урезать промпты, не откатывать Hermes на 262144 без смены настроек в LM Studio.
 
 Импорт/аудит закладок:
 
@@ -234,7 +236,11 @@ systemctl --user enable hermes-embedding-proxy.service   # автозапуск 
 - Аудит: `python3 /home/maksim/.hermes/digest/scripts/agent_capability_audit.py` → `embedding_proxy` с `lmstudio_ok`, `embeddings_ok`, `model_in_catalog`
 - Если LMStudio недоступен: поднять сервер на хосте `192.168.2.107`, загрузить embedding-модель; прокси перезапуск: `systemctl --user restart hermes-embedding-proxy.service`
 
-Базовый прогон (все обёртки выставляют `HERMES_DIGEST_SOURCES_FILE` → полный `sources.yaml`):
+### Базовый прогон (cron / pipeline)
+
+Дефолт: [`digest/sources_operational_full.yaml`](/home/maksim/.hermes/digest/sources_operational_full.yaml) (~117, **без websites**). Мастер с websites: [`digest/sources.yaml`](/home/maksim/.hermes/digest/sources.yaml). Пересборка: `python3 digest/scripts/build_sources_operational_full.py`. Диагностика — явный `HERMES_DIGEST_SOURCES_FILE` (`sources_rss_only.yaml`, `sources_x_only.yaml`, …).
+
+Обёртки (без override env):
 
 - `python3 /home/maksim/.hermes/scripts/digest_collect_sources.py` — on-demand (профиль `daily_ondemand`)
 - `python3 /home/maksim/.hermes/scripts/digest_collect_sources_0630.py` — cron 05:30 (`daily_full`)

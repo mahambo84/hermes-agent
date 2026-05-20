@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Профиль 05:30: полный каталог sources.yaml (200+), максимальная полнота."""
+"""Профиль 05:30: operational catalog (без websites) (200+), максимальная полнота."""
 
 from __future__ import annotations
 

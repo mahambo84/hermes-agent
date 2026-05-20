@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Профиль 17:30: полный каталог sources.yaml (200+)."""
+"""Профиль 17:30: operational catalog (RSS+TG+X+agg, без websites)."""
 
 from __future__ import annotations
 

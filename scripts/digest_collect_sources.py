@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Обертка для cron / ручной on-demand сводки: полный каталог sources.yaml (200+).
+Обертка для cron / ручной on-demand сводки: operational catalog (без websites).
 
 Вызывает collect_sources → orchestrator → assemble → editorial_chain.
 """

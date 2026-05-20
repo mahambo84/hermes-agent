@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Единые env-дефолты сбора дайджеста для каталога 200+ источников (sources.yaml)."""
+"""Единые env-дефолты сбора дайджеста (operational catalog без websites)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,10 @@ from pathlib import Path
 from typing import Literal
 
 HERMES_HOME = Path(os.environ.get("HERMES_HOME", "/home/maksim/.hermes"))
-DEFAULT_SOURCES_FILE = HERMES_HOME / "digest" / "sources.yaml"
+# * Полный мастер-каталог (256, incl. websites) — только для миграций и build_sources_operational_full.
+MASTER_SOURCES_FILE = HERMES_HOME / "digest" / "sources.yaml"
+# * Боевой каталог по умолчанию: RSS + TG + X + aggregators (~117).
+DEFAULT_SOURCES_FILE = HERMES_HOME / "digest" / "sources_operational_full.yaml"
 
 Profile = Literal["daily_full", "daily_ondemand", "weekly_full", "topic_brief_full"]
 
@@ -17,12 +20,12 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
     "daily_full": {
         "HERMES_DIGEST_WINDOW_HOURS": "12",
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "120",
-        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "420",
+        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "0",
         "HERMES_WEBSITES_PER_URL_TIMEOUT_SEC": "12",
         "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "300",
-        "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "900",
+        "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "1800",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "120",
-        "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "240",
+        "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "1200",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "30",
         "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
         "HERMES_STRICT_FULLTEXT_WORKERS": "6",
@@ -39,7 +42,7 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
     },
     "daily_ondemand": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "90",
-        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "180",
+        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "0",
         "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "240",
         "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "600",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "90",
@@ -57,11 +60,11 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
     },
     "weekly_full": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "150",
-        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "360",
+        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "0",
         "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "360",
-        "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "1200",
+        "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "1800",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "150",
-        "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "300",
+        "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "1200",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "45",
         "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
         "HERMES_STRICT_FULLTEXT_WORKERS": "6",
@@ -78,7 +81,7 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
     },
     "topic_brief_full": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "180",
-        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "432",
+        "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "0",
         "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "432",
         "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "1500",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "180",
@@ -190,6 +193,21 @@ def _apply_ingress_and_relevance_from_config(profile: Profile) -> None:
             "HERMES_EMBEDDING_FALLBACK_WARN_RATIO",
             str(float(ft["embedding_fallback_warn_ratio"])),
         )
+    if ft.get("budget_sec") is not None:
+        os.environ.setdefault(
+            "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC",
+            str(int(ft["budget_sec"])),
+        )
+    if ft.get("social_browser_budget_sec") is not None:
+        os.environ.setdefault(
+            "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC",
+            str(int(ft["social_browser_budget_sec"])),
+        )
+    if ft.get("strict_fulltext_workers") is not None:
+        os.environ.setdefault(
+            "HERMES_STRICT_FULLTEXT_WORKERS",
+            str(int(ft["strict_fulltext_workers"])),
+        )
     emb = dp.get("embedding") if isinstance(dp.get("embedding"), dict) else {}
     if emb.get("batch_size") is not None:
         os.environ.setdefault("HERMES_EMBEDDING_BATCH_SIZE", str(int(emb["batch_size"])))
@@ -298,7 +316,7 @@ def resolve_sources_file() -> Path:
 
 
 def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = None) -> Path:
-    """Выставляет env для полного каталога; возвращает путь к sources.yaml."""
+    """Выставляет env для operational-каталога; возвращает путь к sources_operational_full.yaml."""
     _load_hermes_dotenv()
     sources = resolve_sources_file()
     os.environ["HERMES_DIGEST_SOURCES_FILE"] = str(sources)

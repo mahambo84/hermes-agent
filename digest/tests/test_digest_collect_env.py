@@ -17,6 +17,7 @@ def test_daily_full_quality_timeouts() -> None:
     assert int(budgets["DIGEST_COLLECT_TIMEOUT_SEC"]) >= 5400
     assert int(budgets["DIGEST_MULTI_AGENT_TIMEOUT_SEC"]) >= 3600
     assert budgets.get("HERMES_DIGEST_WINDOW_HOURS") == "12"
+    assert budgets.get("HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC") == "0"
 
 
 def test_topic_brief_full_profile_exists() -> None:
@@ -60,6 +61,7 @@ def test_apply_collect_env_topic_brief_full() -> None:
 
     os.environ.pop("HERMES_DIGEST_SOURCES_FILE", None)
     path = apply_collect_env("topic_brief_full", mode="topic_brief")
-    assert path.name == "sources.yaml"
+    assert path.name == "sources_operational_full.yaml"
+    assert os.environ.get("HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC") == "0"
     assert os.environ.get("HERMES_DIGEST_MODE") == "topic_brief"
     assert int(os.environ.get("DIGEST_COLLECT_TIMEOUT_SEC", "0")) >= 5400
