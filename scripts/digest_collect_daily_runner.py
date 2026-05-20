@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Shared daily Military Digest collect → orchestrator → assemble → editorial."""
+
+from __future__ import annotations
+
+import json
+import os
+import runpy
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+_SCRIPTS = Path(__file__).resolve().parent.parent / "digest" / "scripts"
+_RUNTIME = Path(__file__).resolve().parent.parent / "digest" / "runtime"
+
+
+def _find_resumable_run_id() -> str | None:
+    """Return latest pipeline run_id with unfinished item_status entries."""
+    explicit = os.environ.get("DIGEST_PIPELINE_RESUME_RUN_ID", "").strip()
+    if explicit:
+        return explicit
+    if os.environ.get("HERMES_DIGEST_ORCHESTRATOR_RESUME", "0").strip().lower() not in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }:
+        return None
+    pipe = _RUNTIME / "pipeline"
+    if not pipe.is_dir():
+        return None
+    run_dirs = sorted(
+        (p for p in pipe.iterdir() if p.is_dir() and p.name[:1].isdigit()),
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+    for run_dir in run_dirs[:8]:
+        manifest_path = run_dir / "manifest.json"
+        if not manifest_path.is_file():
+            continue
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        statuses = manifest.get("item_status") or {}
+        if not statuses:
+            continue
+        if any(str(st) not in {"done", "error"} for st in statuses.values()):
+            return run_dir.name
+    return None
+
+
+def orchestrator_completed_ok(*, since_epoch: float | None = None) -> bool:
+    """True if orchestrator finished with at least one processed event.
+
+    When ``since_epoch`` is set (``time.time()`` captured before the orchestrator
+    subprocess), ignore stale diagnostics left from a previous run.
+    """
+    diag_path = _RUNTIME / "pipeline_diagnostics_latest.json"
+    if not diag_path.is_file():
+        return since_epoch is None
+    if since_epoch is not None:
+        try:
+            if diag_path.stat().st_mtime < since_epoch:
+                return False
+        except OSError:
+            return False
+    try:
+        diag = json.loads(diag_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return since_epoch is None
+    alerts = diag.get("alerts") or []
+    if any("merge_skipped" in str(a) for a in alerts):
+        return False
+    done = int(diag.get("events_done", 0) or 0)
+    return done > 0
+
+
+def run_daily_slot(slot_label: str) -> int:
+    sys.path.insert(0, str(_SCRIPTS))
+    from digest_pipeline_lock import (  # noqa: WPS433
+        EXIT_LOCKED,
+        acquire_pipeline_lock,
+        format_locked_message,
+    )
+
+    digest_mode = os.environ.get("HERMES_DIGEST_MODE", "daily")
+    with acquire_pipeline_lock(digest_mode) as lock_acquired:
+        if not lock_acquired:
+            print(format_locked_message(slot_label=slot_label, mode=digest_mode), flush=True)
+            return EXIT_LOCKED
+        return _run_daily_slot_locked(slot_label)
+
+
+def _run_daily_slot_locked(slot_label: str) -> int:
+    sys.path.insert(0, str(_SCRIPTS))
+    from digest_collect_env import apply_collect_env, apply_llm_selection_defaults  # noqa: WPS433
+
+    sources = apply_collect_env("daily_full", mode="daily")
+    apply_llm_selection_defaults()
+    os.environ.setdefault("HERMES_HYBRID_REVIEW_THRESHOLD", "0.75")
+    from ensure_embedding_stack import ensure_embedding_stack  # noqa: WPS433
+
+    emb_preflight = ensure_embedding_stack()
+    print(
+        f"## EMBEDDING_PREFLIGHT ok={emb_preflight.get('ok')} model={emb_preflight.get('model')}",
+        flush=True,
+    )
+    if not emb_preflight.get("ok") and not emb_preflight.get("skipped"):
+        print(json.dumps(emb_preflight, ensure_ascii=False, indent=2), file=sys.stderr)
+        return 2
+    print(
+        f"## DIGEST_SOURCES_CATALOG path={sources} profile=daily_full slot={slot_label}",
+        flush=True,
+    )
+    print(f"## DIGEST_WINDOW_HOURS {os.environ.get('HERMES_DIGEST_WINDOW_HOURS', 'default')}", flush=True)
+
+    collect_script = str(_SCRIPTS / "collect_sources.py")
+    try:
+        subprocess.run([sys.executable, collect_script], check=True)
+    except subprocess.CalledProcessError as exc:
+        print(f"collect_sources exited with code {exc.returncode}", file=sys.stderr, flush=True)
+        return int(exc.returncode)
+    except Exception:
+        import traceback
+
+        traceback.print_exc(file=sys.stderr)
+        return 1
+
+    mode = os.environ.get("HERMES_DIGEST_MODE", "daily")
+    orch_argv = [
+        sys.executable,
+        str(_SCRIPTS / "digest_pipeline_orchestrator.py"),
+        "--mode",
+        mode,
+        "--backend",
+        os.environ.get("DIGEST_PIPELINE_BACKEND", "hermes_delegate"),
+    ]
+    resume_run_id = _find_resumable_run_id()
+    if resume_run_id:
+        print(f"## DIGEST_ORCHESTRATOR_RESUME run_id={resume_run_id}", flush=True)
+        orch_argv.extend(["--resume", resume_run_id])
+    orch_started = time.time()
+    orch_proc = subprocess.run(orch_argv, check=False)
+    print(f"## DIGEST_ORCHESTRATOR rc={orch_proc.returncode}", flush=True)
+    if orch_proc.returncode != 0:
+        print("## DIGEST_ORCHESTRATOR_DEGRADED orchestrator non-zero exit", flush=True)
+    if not orchestrator_completed_ok(since_epoch=orch_started):
+        print(
+            "## DIGEST_ASSEMBLE_SKIPPED no orchestrator events completed; "
+            "fix pipeline or resume before assemble/editorial",
+            flush=True,
+        )
+        return 2
+
+    runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
+    from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433
+    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: WPS433
+
+    run_assembly_cascade_subprocess(mode=os.environ.get("HERMES_DIGEST_MODE", "daily"))
+    run_editorial_chain_subprocess()
+    print("## DIGEST_PIPELINE_COMPLETE slot={}".format(slot_label), flush=True)
+    return 0

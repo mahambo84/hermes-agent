@@ -10,10 +10,13 @@ fi
 
 OUT="${HERMES_HOME}/digest/runtime/browser_sessions/x_com_storage_state.json"
 WEB_RENDER_OUT="${HERMES_HOME}/services/web_render/profiles/x.com.state.json"
-CHROMIUM_PROFILE="${CHROMIUM_PROFILE:-${HOME}/.config/chromium/Default}"
+CHROMIUM_PROFILE="${CHROMIUM_PROFILE:-${HOME}/.config/chromium}"
+X_HERMES_PROFILE="${HERMES_HOME}/digest/runtime/browser_sessions/chromium_x_profile"
+EXPORT_PY="${HERMES_HOME}/digest/scripts/x_export_storage_state.py"
 
 echo "## refresh_x_com_storage_state"
 echo "Chromium profile: ${CHROMIUM_PROFILE}"
+echo "Hermes X profile: ${X_HERMES_PROFILE}"
 echo "Output: ${OUT}"
 
 if [[ -f "${WEB_RENDER_OUT}" ]] && [[ ! -f "${OUT}" || "${WEB_RENDER_OUT}" -nt "${OUT}" ]]; then
@@ -21,13 +24,31 @@ if [[ -f "${WEB_RENDER_OUT}" ]] && [[ ! -f "${OUT}" || "${WEB_RENDER_OUT}" -nt "
   echo "Copied newer web_render profile -> digest runtime"
 fi
 
-if [[ -d "${CHROMIUM_PROFILE}" ]]; then
-  if ! "${PY}" "${HERMES_HOME}/digest/scripts/x_export_storage_state.py" \
-    --from-chromium "${CHROMIUM_PROFILE}" --copy-web-render; then
-    echo "WARN: export from Chromium failed (profile locked or no DISPLAY). Close Chromium and retry." >&2
-  fi
-else
-  echo "WARN: Chromium profile not found: ${CHROMIUM_PROFILE}" >&2
+chromium_logged_in=$("${PY}" -c "
+from pathlib import Path
+import sys
+sys.path.insert(0, '${HERMES_HOME}/digest/scripts')
+from x_export_storage_state import chromium_profile_has_auth_token
+print('true' if chromium_profile_has_auth_token(Path('${CHROMIUM_PROFILE}')) else 'false')
+")
+echo "chromium_x_logged_in: ${chromium_logged_in}"
+
+export_rc=0
+if [[ "${chromium_logged_in}" == "true" ]] && [[ -d "${CHROMIUM_PROFILE}" ]]; then
+  echo "Export from system Chromium (logged in)..."
+  "${PY}" "${EXPORT_PY}" --from-chromium "${CHROMIUM_PROFILE}" --copy-web-render || export_rc=$?
+elif [[ -d "${X_HERMES_PROFILE}" ]]; then
+  echo "Export from Hermes X profile..."
+  "${PY}" "${EXPORT_PY}" --from-chromium "${X_HERMES_PROFILE}" --copy-web-render || export_rc=$?
+elif [[ -d "${CHROMIUM_PROFILE}" ]]; then
+  echo "Export from system Chromium (guest session; auth_token likely missing)..."
+  "${PY}" "${EXPORT_PY}" --from-chromium "${CHROMIUM_PROFILE}" --copy-web-render || export_rc=$?
+fi
+
+if [[ "${export_rc}" -eq 1 ]]; then
+  echo "WARN: Playwright export error (Chromium running? Close all windows and retry)." >&2
+elif [[ "${export_rc}" -eq 2 ]]; then
+  echo "NOTE: export finished but auth_token is missing." >&2
 fi
 
 AUTH_OK=$("${PY}" -c "
@@ -42,7 +63,12 @@ sys.exit(0 if 'auth_token' in names else 2)
 
 echo "auth_token_present: ${AUTH_OK}"
 if [[ "${AUTH_OK}" != "true" ]]; then
-  echo "MANUAL: log in to https://x.com in Chromium (${CHROMIUM_PROFILE}), close browser, rerun this script." >&2
+  echo "" >&2
+  echo "NOT LOGGED IN TO X.COM." >&2
+  echo "Option A — Hermes profile (run in terminal, press Enter when done):" >&2
+  echo "  DISPLAY=:0 ${PY} ${EXPORT_PY} --login" >&2
+  echo "Option B — your Chromium: log in at https://x.com, close browser, then:" >&2
+  echo "  bash ${HERMES_HOME}/digest/scripts/refresh_x_com_storage_state.sh" >&2
   exit 2
 fi
 

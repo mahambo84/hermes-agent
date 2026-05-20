@@ -19,6 +19,7 @@ class DigestCollectEnvUnitTests(unittest.TestCase):
         budgets = _PROFILE_BUDGETS["daily_full"]
         self.assertGreaterEqual(int(budgets["DIGEST_COLLECT_TIMEOUT_SEC"]), 5400)
         self.assertGreaterEqual(int(budgets["DIGEST_MULTI_AGENT_TIMEOUT_SEC"]), 3600)
+        self.assertEqual(budgets.get("HERMES_DIGEST_WINDOW_HOURS"), "12")
 
     def test_apply_collect_env_ingest_worker_defaults(self) -> None:
         for key in (

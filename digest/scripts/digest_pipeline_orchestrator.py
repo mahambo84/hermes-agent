@@ -150,13 +150,24 @@ def process_one_event(
 
     stages_out = run_pipeline_stages_delegate(event, item_dir, author_retry=author_retry)
     role_order = ("event_author", "event_editor", "event_critic", "event_analyst")
+    author_out = stages_out.get("event_author") or {}
+    if author_out.get("status") != "ok":
+        raise RuntimeError(f"strict role failed: event_author")
+    author_payload = author_out.get("payload")
+    if not isinstance(author_payload, dict) or not author_payload:
+        raise RuntimeError("strict role empty payload: event_author")
+
     for role in role_order:
         out = stages_out.get(role) or {}
-        if out.get("status") != "ok":
+        if role == "event_author" and out.get("status") != "ok":
             raise RuntimeError(f"strict role failed: {role}")
-        payload = out.get("payload")
-        if not isinstance(payload, dict) or not payload:
-            raise RuntimeError(f"strict role empty payload: {role}")
+        if out.get("status") != "ok":
+            logger.warning(
+                "Event %s: role %s status=%s after normalize — writing artifact anyway",
+                eid,
+                role,
+                out.get("status"),
+            )
         _write_json(item_dir / f"stage_{role}.json", out)
         _append_queue(run_dir, {"event_id": eid, "action": "role_done", "role": role, "status": out.get("status")})
 

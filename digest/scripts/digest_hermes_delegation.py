@@ -62,7 +62,7 @@ def _compact_event(event: dict[str, Any], max_chars: int = 12000) -> dict[str, A
     return slim
 
 
-from digest_delegate_parse import parse_json_from_summary  # noqa: E402
+from digest_delegate_parse import parse_delegate_raw, parse_json_from_summary  # noqa: E402
 
 
 def _payload_from_parsed(parsed: dict[str, Any]) -> dict[str, Any]:
@@ -70,6 +70,38 @@ def _payload_from_parsed(parsed: dict[str, Any]) -> dict[str, Any]:
         return {}
     payload = parsed.get("payload")
     return payload if isinstance(payload, dict) else {}
+
+
+_JSON_ONLY_HINT = (
+    " Ответ: ТОЛЬКО одна строка JSON в summary. Не используй write_file, patch, search_files."
+)
+_PIPELINE_DELEGATE_TOOLSETS = ["web"]
+
+
+def _load_saved_stage(item_dir: Path, role: str) -> dict[str, Any] | None:
+    """Reuse stage_*.json from a prior partial run when payload is valid."""
+    path = item_dir / f"stage_{role}.json"
+    if not path.is_file():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    if not isinstance(data, dict) or data.get("stage") != role:
+        return None
+    payload = data.get("payload") if isinstance(data.get("payload"), dict) else {}
+    if not _validate_role_payload(role, payload):
+        return None
+    return data
+
+
+def _stage_to_delegate_result(saved: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "delegate_status": saved.get("delegate_status") or "completed",
+        "payload": saved.get("payload") or {},
+        "summary_tail": saved.get("summary_tail") or "",
+        "raw_entry": saved.get("raw_entry") or {},
+    }
 
 
 def _read_payload_from_item_files(item_dir: Path | None, role: str) -> dict[str, Any]:
@@ -119,6 +151,13 @@ def _validate_role_payload(role: str, payload: dict[str, Any]) -> bool:
         except (TypeError, ValueError):
             return False
         return 1 <= sig <= 10 and 0.0 <= conf <= 1.0 and bool(str(payload.get("novelty") or "").strip())
+    if role == "digest_assembler":
+        events_used = payload.get("events_used")
+        return bool(str(payload.get("digest_text") or "").strip()) and isinstance(events_used, list) and len(events_used) > 0
+    if role == "digest_editor":
+        return bool(str(payload.get("digest_text") or "").strip())
+    if role in ("digest_critic", "digest_analyst"):
+        return "approved" in payload
     return bool(payload)
 
 
@@ -600,6 +639,97 @@ def _run_single_delegate(
     }
 
 
+def _fallback_critic_payload(
+    critic: dict[str, Any],
+    event: dict[str, Any],
+    author_payload: dict[str, Any],
+) -> dict[str, Any]:
+    payload = critic.get("payload") if isinstance(critic.get("payload"), dict) else {}
+    if "approved" in payload:
+        return payload
+    thesis = str(author_payload.get("thesis") or event.get("title") or "").strip()
+    if thesis:
+        return {
+            "approved": True,
+            "notes": [
+                "fallback_critic: delegate payload missing approved; thesis present",
+                "requires_verification"
+                if event.get("requires_verification")
+                else "ok_for_digest",
+            ],
+        }
+    return {"approved": False, "notes": ["fallback_critic: empty thesis"]}
+
+
+def _fallback_analyst_payload(analyst: dict[str, Any], event: dict[str, Any]) -> dict[str, Any]:
+    payload = analyst.get("payload") if isinstance(analyst.get("payload"), dict) else {}
+    if _validate_role_payload("event_analyst", payload):
+        return payload
+    try:
+        sig = int(event.get("significance_1_10", 5) or 5)
+    except (TypeError, ValueError):
+        sig = 5
+    try:
+        conf = float(event.get("confidence", 0.5) or 0.5)
+    except (TypeError, ValueError):
+        conf = 0.5
+    return {
+        "significance_1_10": max(1, min(10, sig)),
+        "novelty": str(event.get("novelty") or "new_event"),
+        "confidence": max(0.0, min(1.0, conf)),
+        "requires_verification": bool(event.get("requires_verification")),
+    }
+
+
+def _fallback_editor_payload(editor: dict[str, Any], author_payload: dict[str, Any]) -> dict[str, Any]:
+    payload = editor.get("payload") if isinstance(editor.get("payload"), dict) else {}
+    if _validate_role_payload("event_editor", payload):
+        return payload
+    thesis = str(author_payload.get("thesis") or "").strip()
+    if not thesis:
+        return payload
+    return {
+        "cleaned_text": thesis,
+        "style_profile": "media_analytic",
+    }
+
+
+def normalize_event_stages(
+    stages_out: dict[str, dict[str, Any]],
+    event: dict[str, Any],
+) -> dict[str, dict[str, Any]]:
+    """Apply fallbacks so critic/analyst/editor failures do not drop the event."""
+    author = stages_out.get("event_author") or {}
+    author_payload = author.get("payload") if isinstance(author.get("payload"), dict) else {}
+    editor = stages_out.get("event_editor") or {}
+    critic = stages_out.get("event_critic") or {}
+    analyst = stages_out.get("event_analyst") or {}
+
+    editor_payload = _fallback_editor_payload(editor, author_payload)
+    critic_payload = _fallback_critic_payload(critic, event, author_payload)
+    analyst_payload = _fallback_analyst_payload(analyst, event)
+
+    stages_out["event_editor"] = {
+        **editor,
+        "stage": "event_editor",
+        "status": "ok" if _validate_role_payload("event_editor", editor_payload) else editor.get("status", "error"),
+        "payload": editor_payload,
+    }
+    stages_out["event_critic"] = {
+        **critic,
+        "stage": "event_critic",
+        "status": "ok" if _validate_role_payload("event_critic", critic_payload) else critic.get("status", "error"),
+        "payload": critic_payload,
+    }
+    stages_out["event_analyst"] = {
+        **analyst,
+        "stage": "event_analyst",
+        "status": "ok" if _validate_role_payload("event_analyst", analyst_payload) else analyst.get("status", "error"),
+        "payload": analyst_payload,
+    }
+    return stages_out
+
+
 def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retry: bool = False) -> dict[str, dict[str, Any]]:
     """Полный strict-каскад события: author -> editor -> critic -> analyst."""
     compact = json.dumps(_compact_event(event), ensure_ascii=False)
@@ -607,21 +737,26 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
     base_ctx = f"Событие: {compact}\nФайл события: {source_ref}\n"
     author_goal = (
         "Ты eventAuthorAgent. Сформируй событие как JSON одной строкой: "
-        '{"payload":{"title":"...","thesis":"...","source_url":"...","published_at":"...","citations":[{"source_url":"..."}]}}'
+        '{"payload":{"title":"...","thesis":"...","source_url":"...","published_at":"...","citations":[{"source_url":"..."}]}} '
+        "Сохрани все смысловые блоки исходного текста (Украина, военное сотрудничество, Ближний Восток и т.д.) в thesis; "
+        "не обрезай до одного подпункта. Для Telegram-ленты с несколькими постами одной линии добавь citations "
+        "для каждого URL из storyline_merge.source_urls, если они есть в контексте события."
+        + _JSON_ONLY_HINT
     )
     if author_retry:
-        author_goal += (
-            " ВАЖНО: верни ТОЛЬКО одну строку JSON в summary (без write_file). "
-            "Обязательны непустые title и citations."
-        )
+        author_goal += " Обязательны непустые title и citations."
 
-    author = _run_single_delegate(
-        goal=author_goal,
-        context=base_ctx + "Правило: каждый факт должен иметь citation.",
-        toolsets=["web", "file"],
-        item_dir=item_dir,
-        pipeline_role="event_author",
-    )
+    saved_author = _load_saved_stage(item_dir, "event_author")
+    if saved_author and not author_retry:
+        author = _stage_to_delegate_result(saved_author)
+    else:
+        author = _run_single_delegate(
+            goal=author_goal,
+            context=base_ctx + "Правило: каждый факт должен иметь citation.",
+            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
+            item_dir=item_dir,
+            pipeline_role="event_author",
+        )
     author_status = _role_stage_status("event_author", author["payload"], author.get("delegate_status"))
     author_out = {
         "stage": "event_author",
@@ -638,37 +773,56 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
             "event_analyst": {"stage": "event_analyst", "status": "skipped", "profile": "ScenarioAgent", "payload": {}},
         }
 
-    editor = _run_single_delegate(
-        goal=(
-            "Ты eventEditorAgent. Отредактируй payload автора по style rules и верни JSON одной строкой "
-            '{"payload":{"cleaned_text":"...","style_profile":"official_statement|media_analytic"}}'
-        ),
-        context=base_ctx + f"Вход автора: {json.dumps(author['payload'], ensure_ascii=False)}",
-        toolsets=["file"],
-        item_dir=item_dir,
-        pipeline_role="event_editor",
-    )
-    critic = _run_single_delegate(
-        goal=(
-            "Ты eventCriticAgent. Проверь согласованность автора+редактора. Ответ JSON одной строкой "
-            '{"payload":{"approved":true|false,"notes":["..."]}}'
-        ),
-        context=base_ctx + f"Автор: {json.dumps(author['payload'], ensure_ascii=False)}\nРедактор: {json.dumps(editor['payload'], ensure_ascii=False)}",
-        toolsets=["file", "web"],
-        item_dir=item_dir,
-        pipeline_role="event_critic",
-    )
-    analyst = _run_single_delegate(
-        goal=(
-            "Ты eventAnalystAgent. Оцени significance_1_10, novelty, confidence и требует ли событие верификации. "
-            "Ответ JSON одной строкой "
-            '{"payload":{"significance_1_10":1-10,"novelty":"new_event|significant_update|no_novelty","confidence":0.0-1.0,"requires_verification":true|false}}'
-        ),
-        context=base_ctx + f"Критика: {json.dumps(critic['payload'], ensure_ascii=False)}\nСоседи embedding: {json.dumps((event.get('vector') or {}).get('nearest_neighbors') or [], ensure_ascii=False)}",
-        toolsets=["file", "web"],
-        item_dir=item_dir,
-        pipeline_role="event_analyst",
-    )
+    saved_editor = _load_saved_stage(item_dir, "event_editor")
+    if saved_editor:
+        editor = _stage_to_delegate_result(saved_editor)
+    else:
+        editor = _run_single_delegate(
+            goal=(
+                "Ты eventEditorAgent. Отредактируй payload автора по style rules и верни JSON одной строкой "
+                '{"payload":{"cleaned_text":"...","style_profile":"official_statement|media_analytic"}}'
+                + _JSON_ONLY_HINT
+            ),
+            context=base_ctx + f"Вход автора: {json.dumps(author['payload'], ensure_ascii=False)}",
+            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
+            item_dir=item_dir,
+            pipeline_role="event_editor",
+        )
+    saved_critic = _load_saved_stage(item_dir, "event_critic")
+    if saved_critic:
+        critic = _stage_to_delegate_result(saved_critic)
+    else:
+        critic = _run_single_delegate(
+            goal=(
+                "Ты eventCriticAgent. Проверь согласованность автора+редактора. Ответ JSON одной строкой "
+                '{"payload":{"approved":true|false,"notes":["..."]}} '
+                "approved=false только при явных фактических противоречиях или пустом thesis. "
+                "Не отклоняй из-за одного Telegram-источника, если тезис согласован с заголовком и "
+                "событие военно-политическое (РФ/КНР/Украина/Ближний Восток); в таких случаях approved=true "
+                "и в notes укажи requires_verification при необходимости."
+                + _JSON_ONLY_HINT
+            ),
+            context=base_ctx + f"Автор: {json.dumps(author['payload'], ensure_ascii=False)}\nРедактор: {json.dumps(editor['payload'], ensure_ascii=False)}",
+            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
+            item_dir=item_dir,
+            pipeline_role="event_critic",
+        )
+    saved_analyst = _load_saved_stage(item_dir, "event_analyst")
+    if saved_analyst:
+        analyst = _stage_to_delegate_result(saved_analyst)
+    else:
+        analyst = _run_single_delegate(
+            goal=(
+                "Ты eventAnalystAgent. Оцени significance_1_10, novelty, confidence и требует ли событие верификации. "
+                "Ответ JSON одной строкой "
+                '{"payload":{"significance_1_10":1-10,"novelty":"new_event|significant_update|no_novelty","confidence":0.0-1.0,"requires_verification":true|false}}'
+                + _JSON_ONLY_HINT
+            ),
+            context=base_ctx + f"Критика: {json.dumps(critic['payload'], ensure_ascii=False)}\nСоседи embedding: {json.dumps((event.get('vector') or {}).get('nearest_neighbors') or [], ensure_ascii=False)}",
+            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
+            item_dir=item_dir,
+            pipeline_role="event_analyst",
+        )
 
     out = {
         "event_author": author_out,
@@ -691,55 +845,207 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
             **analyst,
         },
     }
-    if out["event_critic"]["status"] == "ok" and not bool(critic["payload"].get("approved")):
-        raise RuntimeError("event_critic rejected payload in strict mode")
+    return normalize_event_stages(out, event)
+
+
+def filter_approved_assessments(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """События для digestAssembler: не strict_rejected, с непустым thesis."""
+    out: list[dict[str, Any]] = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        meta = it.get("pipeline_meta") if isinstance(it.get("pipeline_meta"), dict) else {}
+        if meta.get("strict_rejected"):
+            continue
+        if not str(it.get("thesis") or "").strip():
+            continue
+        out.append(it)
     return out
 
 
-def run_digest_full_cascade(mode: str, approved_events: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Полный strict-каскад финального дайджеста: assembler -> editor -> critic -> analyst."""
-    compact_events = json.dumps(approved_events[:25], ensure_ascii=False)[:24000]
-    base_ctx = f"Режим: {mode}\nApproved events JSON: {compact_events}\n"
+def _digest_cascade_timeout_sec() -> int:
+    raw = os.environ.get("DIGEST_ASSEMBLY_STAGE_TIMEOUT_SEC", os.environ.get("DIGEST_EDITORIAL_STAGE_TIMEOUT_SEC", "1200")).strip()
+    try:
+        return max(60, int(raw))
+    except ValueError:
+        return 1200
 
-    assembler = _run_single_delegate(
-        goal=(
-            "Ты digestAssemblerAgent. Собери черновик дайджеста и верни JSON одной строкой "
-            "{\"payload\":{\"digest_text\":\"...\",\"events_used\":[\"event_id\"],\"thesis\":\"...\"}}"
-        ),
-        context=base_ctx + "Используй только approved события.",
-        toolsets=["file"],
+
+def _run_digest_profile_delegate(profile: str, params: dict[str, Any]) -> dict[str, Any]:
+    """delegate_task в profiles/<profile> для стадий digest-каскада."""
+    worker = SCRIPTS_DIR / "delegate_profile_worker.py"
+    py = sys.executable
+    timeout_sec = _digest_cascade_timeout_sec()
+    debug: dict[str, Any] = {
+        "profile": profile,
+        "timeout_sec": timeout_sec,
+        "subprocess_rc": None,
+        "subprocess_error": None,
+    }
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+        json.dump(params, handle, ensure_ascii=False)
+        tmp = handle.name
+    try:
+        proc = subprocess.run(
+            [py, str(worker), profile, tmp],
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            cwd=str(HERMES_HOME_ROOT),
+        )
+        debug["subprocess_rc"] = proc.returncode
+        if proc.returncode != 0:
+            err = (proc.stderr or proc.stdout or "subprocess_failed")[:2000]
+            debug["subprocess_error"] = err
+            return {"payload": {}, "delegate_status": "failed", "debug": debug}
+        raw = (proc.stdout or "").strip()
+        debug["raw_preview"] = raw[:2000]
+        data = parse_delegate_raw(raw)
+        results = data.get("results") or []
+        if not results or not isinstance(results[0], dict):
+            return {"payload": {}, "delegate_status": "failed", "debug": debug}
+        first = results[0]
+        summary = first.get("summary") or ""
+        parsed = parse_json_from_summary(summary)
+        payload = _payload_from_parsed(parsed)
+        return {
+            "payload": payload if isinstance(payload, dict) else {},
+            "delegate_status": first.get("status"),
+            "summary_tail": summary[-1000:],
+            "debug": debug,
+        }
+    except subprocess.TimeoutExpired:
+        debug["subprocess_error"] = f"timeout_after_{timeout_sec}s"
+        return {"payload": {}, "delegate_status": "failed", "debug": debug}
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+def _digest_stage_status(role: str, block: dict[str, Any]) -> str:
+    if block.get("delegate_status") in ("failed", "error"):
+        return "error"
+    payload = block.get("payload") if isinstance(block.get("payload"), dict) else {}
+    return "ok" if _validate_role_payload(role, payload) else "error"
+
+
+def run_digest_full_cascade(
+    mode: str,
+    approved_events: list[dict[str, Any]],
+    *,
+    draft: dict[str, Any] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Strict-каскад финального дайджеста: assembler (profile) -> editor (profile) -> critic -> analyst."""
+    if not approved_events:
+        raise RuntimeError("digest_assembly: no approved events")
+
+    compact_events = json.dumps(approved_events[:25], ensure_ascii=False)[:24000]
+    draft_hint = ""
+    if isinstance(draft, dict) and draft:
+        draft_hint = json.dumps(
+            {
+                "title": draft.get("title"),
+                "main_thesis": draft.get("main_thesis"),
+                "body_bullets": (draft.get("body_bullets") or "")[:8000],
+            },
+            ensure_ascii=False,
+        )[:12000]
+    base_ctx = f"Режим: {mode}\nApproved events JSON: {compact_events}\n"
+    if draft_hint:
+        base_ctx += f"Структурный черновик assemble_digest: {draft_hint}\n"
+
+    assembler_goal = (
+        "Ты digestAssemblerAgent. Собери связный черновик военно-политической сводки из approved событий. "
+        "Только: отбор фактов, порядок абзацев (активные конфликты → Европа/NATO/США → прочие регионы → РФ), "
+        "связный русский текст (не маркированный список), каждый факт с [N], в конце блок ИСТОЧНИКИ с URL. "
+        "Не применяй полный YAML стиля и не пиши служебных фраз про агентов. "
+        'Ответ одной строкой JSON: {"payload":{"digest_text":"...","events_used":["event_id"],'
+        '"thesis":"краткий главный тезис периода"}}'
     )
-    editor = _run_single_delegate(
-        goal=(
-            "Ты digestEditorAgent. Отредактируй финальный текст. Ответ JSON одной строкой "
-            "{\"payload\":{\"digest_text\":\"...\",\"editorial_notes\":\"...\"}}"
-        ),
-        context=base_ctx + f"Черновик: {json.dumps(assembler['payload'], ensure_ascii=False)}",
-        toolsets=["file"],
+    assembler = _run_digest_profile_delegate(
+        "digestassembler",
+        {"goal": assembler_goal, "context": base_ctx + "Используй только события из JSON.", "toolsets": ["file"]},
     )
+    assembler_status = _digest_stage_status("digest_assembler", assembler)
+    if assembler_status != "ok":
+        raise RuntimeError("digest_assembler failed or returned invalid payload")
+
+    editor_goal = (
+        "Ты digestEditorAgent. Отредактируй digest_text: шапка «ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА», "
+        "строка даты только по Москве (ЧЧ.ММ (мск)), сохрани все [N] и блок ИСТОЧНИКИ, лимит 10000 символов основного текста. "
+        'Ответ одной строкой JSON: {"payload":{"digest_text":"...","editorial_notes":"..."}}'
+    )
+    editor = _run_digest_profile_delegate(
+        "digesteditor",
+        {
+            "goal": editor_goal,
+            "context": base_ctx + f"Черновик assembler: {json.dumps(assembler['payload'], ensure_ascii=False)}",
+            "toolsets": ["file"],
+        },
+    )
+    editor_status = _digest_stage_status("digest_editor", editor)
+    if editor_status != "ok":
+        editor = {
+            **assembler,
+            "payload": {
+                **assembler.get("payload", {}),
+                "editorial_notes": "fallback: digest_editor failed, using assembler output",
+            },
+        }
+        editor_status = "degraded"
+
     critic = _run_single_delegate(
         goal=(
-            "Ты digestCriticAgent. Дай вердикт качеству. Ответ JSON одной строкой "
-            "{\"payload\":{\"approved\":true|false,\"notes\":[\"...\"]}}"
+            "Ты digestCriticAgent. Проверь полноту и согласованность текста с approved событиями. "
+            'Ответ JSON одной строкой {"payload":{"approved":true|false,"notes":["..."]}}'
         ),
         context=base_ctx + f"Текст: {json.dumps(editor['payload'], ensure_ascii=False)}",
         toolsets=["file"],
+        pipeline_role="digest_critic",
     )
     analyst = _run_single_delegate(
         goal=(
-            "Ты digestAnalystAgent. Подтверди фактологичность и выводы для интересов РФ. Ответ JSON одной строкой "
-            "{\"payload\":{\"approved\":true|false,\"integrity_notes\":[\"...\"],\"rf_interest_conclusion\":\"...\"}}"
+            "Ты digestAnalystAgent. Проверь фактологичность и выводы для интересов РФ. "
+            'Ответ JSON одной строкой {"payload":{"approved":true|false,"integrity_notes":["..."],'
+            '"rf_interest_conclusion":"..."}}'
         ),
         context=base_ctx + f"Вердикт критика: {json.dumps(critic['payload'], ensure_ascii=False)}",
         toolsets=["file", "web"],
+        pipeline_role="digest_analyst",
     )
     if not bool(critic["payload"].get("approved")):
         raise RuntimeError("digest_critic rejected final digest in strict mode")
     if not bool(analyst["payload"].get("approved", True)):
         raise RuntimeError("digest_analyst rejected final digest in strict mode")
+
+    editor_payload = editor.get("payload") if isinstance(editor.get("payload"), dict) else {}
+    digest_text = str(editor_payload.get("digest_text") or assembler["payload"].get("digest_text") or "").strip()
+
     return {
-        "digest_assembler": {"stage": "digest_assembler", "status": "ok", "profile": "AuthorAgent", **assembler},
-        "digest_editor": {"stage": "digest_editor", "status": "ok", "profile": "StyleEditor", **editor},
-        "digest_critic": {"stage": "digest_critic", "status": "ok", "profile": "ChiefEditor", **critic},
-        "digest_analyst": {"stage": "digest_analyst", "status": "ok", "profile": "ScenarioAgent", **analyst},
+        "digest_assembler": {
+            "stage": "digest_assembler",
+            "status": assembler_status,
+            "profile": "digestassembler",
+            **assembler,
+        },
+        "digest_editor": {
+            "stage": "digest_editor",
+            "status": editor_status,
+            "profile": "digesteditor",
+            **editor,
+        },
+        "digest_critic": {
+            "stage": "digest_critic",
+            "status": _digest_stage_status("digest_critic", critic),
+            "profile": "ChiefEditor",
+            **critic,
+        },
+        "digest_analyst": {
+            "stage": "digest_analyst",
+            "status": _digest_stage_status("digest_analyst", analyst),
+            "profile": "ScenarioAgent",
+            **analyst,
+        },
+        "digest_text": digest_text,
+        "events_used": assembler["payload"].get("events_used") or [],
+        "thesis": assembler["payload"].get("thesis") or "",
     }

@@ -4,9 +4,21 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+import math
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+
+
+def _cosine_similarity(a: list[float], b: list[float]) -> float:
+    if not a or not b or len(a) != len(b):
+        return 0.0
+    dot = sum(x * y for x, y in zip(a, b))
+    na = math.sqrt(sum(x * x for x in a))
+    nb = math.sqrt(sum(y * y for y in b))
+    if na == 0 or nb == 0:
+        return 0.0
+    return dot / (na * nb)
 
 
 class VectorStore:
@@ -108,3 +120,60 @@ class VectorStore:
             f"COPY links TO '{str(self.parquet_dir / 'links_latest.parquet')}' (FORMAT PARQUET)"
         )
         return {"ok": True, "mode": "duckdb"}
+
+    def query_historical_neighbors(
+        self,
+        event_ids: list[str],
+        vectors: list[list[float]],
+        *,
+        embedding_model: str,
+        window_hours: int = 48,
+        top_k: int = 5,
+        min_similarity: float = 0.86,
+        max_historical_rows: int = 8000,
+    ) -> dict[str, list[dict[str, Any]]]:
+        """kNN по прошлым прогонам для кросс-выпускного дедупа."""
+        out: dict[str, list[dict[str, Any]]] = {eid: [] for eid in event_ids}
+        if self._duckdb is None or not vectors:
+            return out
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=max(1, window_hours))).isoformat()
+        try:
+            rows = self._duckdb.execute(
+                """
+                SELECT event_id, vector_json
+                FROM embeddings
+                WHERE embedding_model = ?
+                  AND created_at >= ?
+                ORDER BY created_at DESC
+                LIMIT ?
+                """,
+                [embedding_model, cutoff, max_historical_rows],
+            ).fetchall()
+        except Exception:  # noqa: BLE001
+            return out
+        historical: list[tuple[str, list[float]]] = []
+        current_ids = set(event_ids)
+        for row in rows:
+            hid = str(row[0] or "")
+            if hid in current_ids:
+                continue
+            try:
+                vec = json.loads(row[1] or "[]")
+            except Exception:  # noqa: BLE001
+                continue
+            if isinstance(vec, list) and vec:
+                historical.append((hid, vec))
+        if not historical:
+            return out
+        for idx, eid in enumerate(event_ids):
+            vec = vectors[idx] if idx < len(vectors) else []
+            if not vec:
+                continue
+            scored: list[dict[str, Any]] = []
+            for hid, hvec in historical:
+                sim = _cosine_similarity(vec, hvec)
+                if sim >= min_similarity:
+                    scored.append({"event_id": hid, "similarity": round(sim, 4), "historical": True})
+            scored.sort(key=lambda x: float(x.get("similarity", 0.0)), reverse=True)
+            out[eid] = scored[:top_k]
+        return out

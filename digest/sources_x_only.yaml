@@ -1,0 +1,936 @@
+version: 4
+description: 'Диагностический каталог: только X (social_browser) для инкрементального
+  прогона'
+metadata:
+  last_updated: 2026-05-20T14:20:33+00:00 x_only
+  total_sources: 41
+  c1_official: 13
+  c2_verified: 24
+  c3_analytics: 216
+  c4_specialized: 3
+  c5_tracking: 0
+  rss_feeds: 0
+  telegram_open_channels: 0
+  telegram_closed_channels: 0
+  websites: 0
+  social_browser: 41
+  aggregators: 0
+  manual_intake: 0
+  metadata_changes:
+  - date: '2026-05-20'
+    action: x_only_diagnostic_subset
+    totals:
+      social_browser: 41
+      total_sources: 41
+    reason: 'Прогон 2.5 диагностики: только сеть X после RSS и RSS+TG'
+  - date: '2026-05-17'
+    action: metadata_recount
+    totals:
+      total_sources: 256
+      rss: 20
+      website: 136
+      telegram: 53
+      social_browser: 41
+      aggregator: 3
+      manual: 3
+    reason: Пересчёт после удаления partial TG/RSS, добавления tg_aiobor/tg_navideovidno/tg_bm_tumanmir,
+      удаления bm_reuters_com
+  - date: '2026-05-17'
+    action: removed_disabled_rss_feeds
+    removed_ids:
+    - aljazeera_mideast
+    - africacdc_main
+    reason: Удалены из каталога (404 / пустая лента); замены aljazeera_main, x_africacdc
+  - date: '2026-05-17'
+    action: removed_disabled_telegram_channels
+    removed_ids:
+    - tg_afrikar
+    - tg_annan_news
+    - tg_austriatary
+    - tg_inasmchannel
+    - tg_instituteforgovernment
+    - tg_tovarisch_ai
+    - tg_turanar
+    - tg_bm_tumanglobal
+    reason: 'Удалены из каталога (были collect_enabled: false, partial/dead handles)'
+  - date: '2026-05-17'
+    action: removed_bm_reuters_com
+    removed_ids:
+    - bm_reuters_com
+    reason: Datadome 401 на www.reuters.com; website-источник удалён из каталога
+  - date: '2026-05-17'
+    action: added_telegram_navideovidno
+    added_ids:
+    - tg_navideovidno
+    reason: Видеоагрегатор «На видео видно» @navideovidno; сбор через MTProto (caption
+      + ссылки)
+  - date: '2026-05-17'
+    action: added_telegram_aiobor
+    added_ids:
+    - tg_aiobor
+    reason: Канал «Новости оборонного ИИ» @aiobor
+  - date: '2026-05-17'
+    action: telegram_catalog_cleanup
+    disabled_ids:
+    - tg_afrikar
+    - tg_annan_news
+    - tg_austriatary
+    - tg_inasmchannel
+    - tg_instituteforgovernment
+    - tg_tovarisch_ai
+    - tg_turanar
+    - tg_bm_tumanglobal
+    updated_ids:
+    - tg_bbc_russian
+    - tg_rybar_africa
+    - tg_inosmichannel
+    - tg_tovarish_ii
+    - tg_bm_tumanukraine
+    added_ids:
+    - tg_bm_tumanmir
+    reason: Убраны partial/dead handles; BBC → @BBCRussian (id 1003921752); Tuman
+      @TumanMir; верифицированы rybar_africa, inosmichannel, tovarish_ii
+  - date: '2026-05-15'
+    action: added_african_sources_togo
+    added_ids:
+    - lenouveaureporter_politique
+    - ecofinagency_main
+    - icilome_main
+    - africacdc_main
+    - impulsradioafrica_main
+    - imnews_main
+    - republiquetogolaise_official
+    - togobreakingnews_main
+    - republiquetogo_main
+    - togofirst_main
+    - newsnow_us
+    reason: 'Добавлены 11 новых источников из Того и Африки: 7 RSS-каналов (Le Nouveau
+      Reporter, Ecofin Agency, Icilome, Africa CDC, Impuls Radio Africa, ImNews, République
+      Togolaise) и 4 веб-источника (Togo Breaking News, République Togolaise, Togo
+      First, NewsNow US) для улучшения географического покрытия Западной Африки'
+  - date: '2026-05-15'
+    action: added_arab_news
+    added_ids:
+    - arabnews_main
+    reason: Добавлен Arab News (C3, Middle East) для расширения географического покрытия
+      Ближнего Востока. Требует browser-fallback через playwright_stealth из-за защиты
+      от ботов
+  - date: '2026-05-15'
+    action: added_new_russian_telegram_channels
+    added_ids:
+    - tg_olegtsarov_new
+    - tg_rt_russian_new
+    - tg_dimsmirnov175_new
+    - tg_asupersharij_new
+    - tg_infantmilitario_new
+    - tg_ejdailyru_new
+    - tg_stranaua_new
+    - tg_milinfolive_new
+    - tg_novosti_ne_sakhar_new
+    - tg_rian_ru_new
+    - tg_boris_rozhin_new
+    - tg_solovievlive_new
+    - tg_rvvoenkor_new
+    - tg_presidentdonaldtrumptru_new
+    - tg_rusbri_new
+    reason: 'Добавлено 15 новых Telegram-каналов (РФ/Украина/Международный): @olegtsarov,
+      @rt_russian, @dimsmirnov175, @ASupersharij, @infantmilitario, @ejdailyru, @stranaua,
+      @milinfolive, @novosti_ne_sakhar, @rian_ru, @boris_rozhin, @SolovievLive, @RVvoenkor,
+      @PresidentDonaldTrumpRU, @rusbri'
+  - date: '2026-05-16'
+    action: merged_bookmarks_202605
+    added_count: 184
+    added_ids_sample:
+    - agg_bm_newsnow_co_uk
+    - agg_bm_newsnow_co_uk_2
+    - bm_inosmi_ru
+    - agg_bm_dahab_pro
+    - bm_dzen_ru
+    - tg_bm_tumanmir
+    - tg_bm_tumanukraine
+    - tg_bm_orange_east
+    - tg_bm_levant24_ru
+    - tg_bm_turknws
+    - tg_bm_oleg_blokhin
+    - tg_bm_protest_syria
+    - tg_bm_trtnarusskom
+    - tg_bm_voyna_syria
+    - tg_bm_syriaagency
+    - tg_bm_tass_agency
+    - tg_bm_bbbreaking
+    - tg_bm_halab_today
+    - tg_bm_halabtodaytv
+    - tg_bm_chalakani_v_reyan
+    reason: Merged digest-ready bookmarks (~188) into source_catalog for full pipeline
+      coverage
+  by_type:
+    rss: 20
+    website: 136
+    telegram: 53
+    manual: 3
+    aggregator: 3
+    social_browser: 41
+priorities:
+  language:
+    ru: 1.1
+    en: 1.1
+    other: 1.0
+quality:
+  minimum_sources_per_event: 2
+  novelty_window_hours: 12
+  scenario_probability_min: 50
+  significance_scale:
+  - 1
+  - 10
+  significance_baseline_threshold: 6
+  maximum_sources_to_display: 50
+source_roles:
+  aggregators:
+  - dahab_pro
+  - newsnow_us
+  official_government:
+  - us_dod
+  - us_centcom
+  - whitehouse
+  - un_main
+  - nato_main
+  - osce_main
+  - gov_uk
+  - bmas_germany
+  - ukrinform
+  - europarl
+  - rt_russian
+  media_verified:
+  - bbc_world
+  - aljazeera_main
+  - nytimes_world
+  - lemonde
+  - japantimes
+monitoring_policy:
+  quality_first: true
+  queue_mode: prioritized
+  target_focus:
+  - Ukraine
+  - MiddleEast
+  - US-Israel-Iran
+  - Russia
+  - NATO
+  - Europe/EU
+  class_intervals_min:
+    C1: 30
+    C2: 60
+    C3: 180
+    C4: 720
+    C5: 60
+  conservative_priority_bootstrap: true
+  gpu_degradation_thresholds:
+    queue_wait_warning_ms: 120000
+    queue_wait_degraded_ms: 300000
+    vram_warning_pct: 85
+    vram_degraded_pct: 95
+source_catalog:
+- id: x_ecofinagency
+  name: Ecofin Agency (X)
+  url: https://x.com/ecofinagency
+  type: social_browser
+  region: Africa/West/Togo
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: http
+  fallback_mode: browser_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  notes: Официальный X Ecofin Agency; требует x_com storage_state
+- id: x_africacdc
+  name: Africa CDC (X)
+  url: https://x.com/AfricaCDC
+  type: social_browser
+  region: Global/Africa
+  direction: official
+  class: C2
+  access_profile: open
+  collection_mode: http
+  fallback_mode: vpn_first
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  notes: Официальный X Africa CDC; требует x_com storage_state
+- id: x_bm_kajakallas
+  name: Кая Каллас
+  url: https://x.com/kajakallas
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_rterdogan
+  name: Эрдоган
+  url: https://x.com/RTErdogan
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_hakanfidan
+  name: Хакан Фидан
+  url: https://x.com/HakanFidan
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_unenvoysyria
+  name: Специальный посланник ООН по Сирии
+  url: https://x.com/UNEnvoySyria
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_tc_disisleri
+  name: МИД Турции
+  url: https://x.com/TC_Disisleri
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_ticaret
+  name: Минторг Турции
+  url: https://x.com/ticaret
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_statedept
+  name: Department of State
+  url: https://x.com/StateDept
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_syrianmofaex
+  name: МИД Сирии
+  url: https://x.com/syrianmofaex/
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_usembassysyria
+  name: Посольство США в Сирии
+  url: https://x.com/USEmbassySyria
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_levant_24_
+  name: Levant_24
+  url: https://mobile.x.com/Levant_24_/highlights
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_israelipm
+  name: Нетаняху
+  url: https://x.com/IsraeliPM
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_ciadirector
+  name: CIA Director John Ratcliffe
+  url: https://x.com/CIADirector
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_cia
+  name: CIA
+  url: https://x.com/cia
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_azerbaijanmfa
+  name: МИД Азербайджана
+  url: https://x.com/AzerbaijanMFA
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_mofaqatar_en
+  name: МИД Катар
+  url: https://x.com/MofaQatar_EN
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_tamimbinhamad
+  name: Эмир Катара
+  url: https://x.com/TamimBinHamad/status/1912162208357773358
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_khamenei_fa
+  name: Али Хамении
+  url: https://x.com/Khamenei_fa
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_araghchi
+  name: А.Арагчи
+  url: https://x.com/araghchi
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_gidonsaar
+  name: Г.Саар (глава МИД Израиля)
+  url: https://x.com/gidonsaar
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_secrubio
+  name: Рубио
+  url: https://x.com/SecRubio
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_potus
+  name: Трамп
+  url: https://x.com/POTUS
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_unhumanrights
+  name: Управление ООН по правам человека
+  url: https://x.com/UNHumanRights
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_keir_starmer
+  name: Кейр Стармер
+  url: https://x.com/keir_starmer
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_usambturkiye
+  name: Посол США в ТурцииТ.Баррак
+  url: https://x.com/usambturkiye
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_usabilaraby
+  name: Госдеп США
+  url: https://x.com/USAbilAraby
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_asaadhshaibani
+  name: Шибани
+  url: https://x.com/AsaadHShaibani
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_antonioguterres
+  name: António Guterres
+  url: https://x.com/antonioguterres
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_mazloumabdi
+  name: М.Абдо
+  url: https://x.com/MazloumAbdi
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_alexstubb
+  name: Александр Стабб
+  url: https://x.com/alexstubb
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_zelenskyyua
+  name: В.Зеленський
+  url: https://x.com/ZelenskyyUa
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_presssec
+  name: Кэролайн Ливитт
+  url: https://x.com/PressSec
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_friedrichmerz
+  name: Фридрих Мерц
+  url: https://x.com/_FriedrichMerz
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_emmanuelmacron
+  name: Эммануэль Макрон
+  url: https://x.com/EmmanuelMacron
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_centcom
+  name: CENTCOM
+  url: https://x.com/CENTCOM
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_centcomrussian
+  name: U.S. Central Command - Russian
+  url: https://x.com/CENTCOMRussian
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_murhaf_abuqasra
+  name: М.Касра МО САР
+  url: https://x.com/Murhaf_abuqasra
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_vonderleyen
+  name: Урсула фон дер Ляйен
+  url: https://x.com/vonderleyen
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_petehegseth
+  name: Пит Хегсет
+  url: https://x.com/PeteHegseth
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+- id: x_bm_iraqimofa
+  name: МИД Ирака
+  url: https://x.com/iraqimofa
+  type: social_browser
+  region: Global/Social
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  platform: x
+  storage_state_key: x_com
+  collection_mode: http
+monitoring_policy_extended:
+  priority_regions:
+  - MiddleEast
+  - Europe/Ukraine
+  - NorthAmerica/USA
+  - Russia/RU
+  - Africa/Sahel
+  - Asia/CentralAsia
+  minimum_sources_by_class:
+    C1: 2
+    C2: 3
+    C3: 5
+  fallback_strategy:
+    enabled: true
+    max_failures_before_degradation: 3
+    auto_switch_to_alternatives: true
+    report_missing_sources: true
+  source_status_check_interval: 3600
+  deprecated_sources: []
+  experimental_sources: []
+collection_settings:
+  max_concurrent_requests: 10
+  request_delay_ms: 500
+  max_retries_per_source: 3
+  timeout_seconds: 30
+  use_steady_state: true
+  rate_limit_headers: true
+verification_settings:
+  cross_reference_threshold: 0.7
+  confidence_minimum: 0.6
+  duplicate_detection_window_hours: 48
+  source_reputation_weight: 0.3
+  recency_weight: 0.2
+aggregators:
+  newsnow:
+    enabled: true
+    type: aggregator
+    script: /home/maksim/.hermes/skills/news/newsnow_reader/scripts/read.py
+    priority: high
+    fallback_enabled: true
+  dahab_pro:
+    enabled: true
+    type: aggregator
+    url: https://www.dahab.pro/
+    collection_mode: browser_chromium
+    access_profile: js_heavy,anti_bot
+    fallback_mode: manual_verification

@@ -12,7 +12,7 @@ skills:
     triggers:
       cron:
         - 80e6e9a1e0ba   # Military Digest 05:30
-        - 98f607388167   # Military Digest 18:30
+        - 98f607388167   # Military Digest 17:30
         - 7c4a1d9e2f30   # Military Digest Weekly
         - f9218185064a   # Military Digest OnDemand
       chat_command: ['/digest_run']

@@ -1,0 +1,1 @@
+{"payload":{"approved":true,"notes":["Автор и редактор согласованы: thesis автора точно совпадает с cleaned_text редактора. Все ключевые поля (title, source_url, published_at) идентичны в event_in.json, author и editor представлениях."]}}

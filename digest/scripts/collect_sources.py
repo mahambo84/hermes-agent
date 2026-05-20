@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from typing import Any, Callable
+
 import json
 import hashlib
 import logging
@@ -25,12 +27,28 @@ from xml.etree import ElementTree as ET
 
 try:
     from attribution_resolver import recover_actor_from_neighbors
+    from ingress_policy import (
+        build_catalog_index,
+        build_priority_scores_map,
+        cap_and_rank_merged_items,
+        load_ingress_policy,
+        source_class_for_item,
+    )
+    from source_retry_pass import collect_catalog_gap_content, collect_retry_targets, run_priority_retry_pass
     from vector_subagent import run_vector_stage
 except ModuleNotFoundError:
     import sys
 
     sys.path.append(str(Path(__file__).resolve().parent))
     from attribution_resolver import recover_actor_from_neighbors
+    from ingress_policy import (
+        build_catalog_index,
+        build_priority_scores_map,
+        cap_and_rank_merged_items,
+        load_ingress_policy,
+        source_class_for_item,
+    )
+    from source_retry_pass import collect_catalog_gap_content, collect_retry_targets, run_priority_retry_pass
     from vector_subagent import run_vector_stage
 
 
@@ -100,9 +118,25 @@ SOURCE_CATALOG_LEGACY_KEY = "source_catalog_merged"
 HTTP_TIMEOUT = 4
 # * Таймаут HTTP для RSS-запросов (отдельно от общего HTTP_TIMEOUT): больше шансов при 503/медленных лентах.
 RSS_HTTP_TIMEOUT = int(os.getenv("HERMES_DIGEST_RSS_HTTP_TIMEOUT", "8").strip() or "8")
-RSS_ITEMS_PER_FEED = 3
-RSS_TOTAL_ITEMS_LIMIT = 60
-TOP_K_ITEMS = 60
+# * Legacy defaults; runtime limits come from load_ingress_policy() / env.
+RSS_ITEMS_PER_FEED = int(os.getenv("HERMES_INGRESS_ITEMS_PER_FEED_C3", "3").strip() or "3")
+RSS_TOTAL_ITEMS_LIMIT = int(os.getenv("HERMES_INGRESS_MAX_MERGED_ITEMS", "350").strip() or "350")
+TOP_K_ITEMS = int(os.getenv("HERMES_EVIDENCE_TOP_K", "150").strip() or "150")
+LLM_DEGRADED_MIN_HYBRID = float(os.getenv("HERMES_LLM_DEGRADED_MIN_HYBRID", "0.75").strip() or "0.75")
+FULLTEXT_INCLUDE_TELEGRAM = os.getenv("HERMES_FULLTEXT_INCLUDE_TELEGRAM", "1").strip().lower() not in {
+    "0",
+    "false",
+    "no",
+    "off",
+}
+FULLTEXT_PRIORITY_BY_CLASS = os.getenv("HERMES_FULLTEXT_PRIORITY_BY_CLASS", "1").strip().lower() not in {
+    "0",
+    "false",
+    "no",
+    "off",
+}
+EMBEDDING_FALLBACK_WARN_RATIO = float(os.getenv("HERMES_EMBEDDING_FALLBACK_WARN_RATIO", "0.4").strip() or "0.4")
+VECTOR_HISTORICAL_KNN = os.getenv("HERMES_VECTOR_HISTORICAL_KNN", "1").strip().lower() not in {"0", "false", "no", "off"}
 WEBSITE_ITEMS_PER_SOURCE = int(os.getenv("HERMES_WEBSITE_ITEMS_PER_SOURCE", "5").strip() or "5")
 # * Макс. постов с одного TG-канала в общий пул для evidence (защита от перекоса).
 TELEGRAM_POSTS_PER_CHANNEL_FOR_EVIDENCE = int(
@@ -126,7 +160,7 @@ STAGE_BUDGETS_SEC = {
 MAX_CONCURRENCY = {
     "rss": int(os.getenv("HERMES_RSS_MAX_WORKERS", "4").strip() or "4"),
     "websites": int(os.getenv("HERMES_WEBSITES_MAX_WORKERS", "3").strip() or "3"),
-    "social_browser": int(os.getenv("HERMES_SOCIAL_BROWSER_MAX_WORKERS", "2").strip() or "2"),
+    "social_browser": int(os.getenv("HERMES_SOCIAL_BROWSER_MAX_WORKERS", "6").strip() or "6"),
 }
 X_STORAGE_STATE_FILE = RUNTIME_DIR / "browser_sessions" / "x_com_storage_state.json"
 WEB_RENDER_X_WAIT_SELECTOR = os.getenv(
@@ -179,10 +213,15 @@ EMBEDDING_BASE_URL = os.getenv("HERMES_EMBEDDING_BASE_URL", "http://192.168.2.10
 EMBEDDING_TIMEOUT_SEC = int(os.getenv("HERMES_EMBEDDING_TIMEOUT_SEC", "12").strip() or "12")
 EMBEDDING_RETRIES = int(os.getenv("HERMES_EMBEDDING_RETRIES", "2").strip() or "2")
 LLM_SELECTION_ENABLED = os.getenv("HERMES_LLM_SELECTION_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}
-LLM_SELECTION_BATCH_SIZE = int(os.getenv("HERMES_LLM_SELECTION_BATCH_SIZE", "8").strip() or "8")
+LLM_SELECTION_BATCH_SIZE = int(os.getenv("HERMES_LLM_SELECTION_BATCH_SIZE", "4").strip() or "4")
 LLM_SELECTION_BATCH_TIMEOUT_SEC = int(os.getenv("HERMES_LLM_SELECTION_BATCH_TIMEOUT_SEC", "120").strip() or "120")
 LLM_SELECTION_MAX_RETRIES = int(os.getenv("HERMES_LLM_SELECTION_MAX_RETRIES", "2").strip() or "2")
 LLM_SELECTION_MAX_STAGE_SEC = int(os.getenv("HERMES_LLM_SELECTION_MAX_STAGE_SEC", "900").strip() or "900")
+LLM_SELECTION_PARALLEL_WORKERS = max(
+    1,
+    int(os.getenv("HERMES_LLM_SELECTION_PARALLEL_WORKERS", "4").strip() or "4"),
+)
+LLM_NEEDS_REVIEW_MIN_SCORE = float(os.getenv("HERMES_LLM_NEEDS_REVIEW_MIN_SCORE", "0.55").strip() or "0.55")
 STRICT_FULLTEXT_ENABLED = os.getenv("HERMES_STRICT_FULLTEXT_ENABLED", "1").strip().lower() not in {"0", "false", "no", "off"}
 STRICT_FULLTEXT_MIN_CHARS = int(os.getenv("HERMES_STRICT_FULLTEXT_MIN_CHARS", "280").strip() or "280")
 STRICT_FULLTEXT_TIMEOUT_SEC = int(os.getenv("HERMES_STRICT_FULLTEXT_TIMEOUT_SEC", "8").strip() or "8")
@@ -209,8 +248,8 @@ IRRELEVANT_KEYWORDS = (
     "спорт", "sport", "/sport/", "чемпионат", "арсенал", "барселона", "манчестер", "атланта", "цска",
 )
 DUPLICATE_WINDOW_HOURS = 16
-# * Совпадает с policies.novelty.window_hours в contracts.yaml (48 ч).
-SOURCE_FRESHNESS_HOURS_DAILY = 48
+# * Совпадает с policies.novelty.window_hours в contracts.yaml (12 ч daily).
+SOURCE_FRESHNESS_HOURS_DAILY = 12
 SOURCE_FRESHNESS_HOURS_WEEKLY = 24 * 7
 AGGREGATOR_DOMAINS = {
     "www.dahab.pro",
@@ -1038,7 +1077,39 @@ def parse_published_at_to_utc(value: str | None) -> datetime | None:
         return None
 
 
+def _x_status_id_from_url(url: str) -> str | None:
+    try:
+        from x_content_quality import x_status_id_from_url as _xid
+
+        return _xid(url)
+    except ImportError:
+        m = re.search(r"/status/(\d+)", normalize_text(url), re.IGNORECASE)
+        return m.group(1) if m else None
+
+
+def sanitize_x_post_text(text: str, *, status_link: str = "") -> str:
+    try:
+        from x_content_quality import sanitize_x_post_text as _sanitize
+
+        return _sanitize(text, status_link=status_link)
+    except ImportError:
+        return normalize_text(text)[:400]
+
+
+def is_x_page_blocked_html(html: str) -> bool:
+    try:
+        from x_content_quality import is_x_page_blocked_text
+
+        return is_x_page_blocked_text(html)
+    except ImportError:
+        return "javascript is not available" in (html or "").lower()
+
+
 def build_fingerprint(item: dict) -> str:
+    link = normalize_text(item.get("link") or item.get("source_url") or "")
+    status_id = _x_status_id_from_url(link)
+    if status_id:
+        return stable_hash(f"xstatus|{status_id}")
     title = normalize_text(item.get("title", "")).lower()
     pub = normalize_text(item.get("published_at", ""))
     feed = domain_of(item.get("feed", ""))
@@ -1061,7 +1132,10 @@ def _semantic_tokens(text: str) -> list[str]:
     return [t for t in cleaned if len(t) >= 3 and t not in TITLE_STOPWORDS]
 
 
-def build_semantic_key(title: str, body: str = "") -> tuple[str, int]:
+def build_semantic_key(title: str, body: str = "", *, source_url: str = "") -> tuple[str, int]:
+    status_id = _x_status_id_from_url(source_url)
+    if status_id:
+        return f"xst_{status_id}", 3
     # * Для коротких заголовков (особенно Telegram) приоритет у body.
     title_tokens = _semantic_tokens(title)
     body_tokens = _semantic_tokens(body)
@@ -1147,10 +1221,21 @@ def load_dynamic_keywords(now_dt: datetime | None = None) -> dict:
     return payload
 
 
+_HIT_COUNTER: Callable[[str, str], int] | None = None
+
+
 def _count_keyword_hits(text: str, keyword: str) -> int:
     if not text or not keyword:
         return 0
-    return text.count(keyword)
+    global _HIT_COUNTER
+    if _HIT_COUNTER is None:
+        try:
+            from hybrid_lemmatizer import make_hit_counter
+
+            _HIT_COUNTER = make_hit_counter()
+        except Exception:  # noqa: BLE001
+            _HIT_COUNTER = lambda t, k: t.count(k) if t and k else 0
+    return int(_HIT_COUNTER(text, keyword))
 
 
 def _compute_static_keyword_score(title_lc: str, body_lc: str, feed_lc: str) -> tuple[float, int]:
@@ -1296,12 +1381,88 @@ def _llm_selector_payload(candidates: list[dict]) -> list[dict]:
     return payload
 
 
+def _process_llm_selection_batch(
+    batch: list[dict],
+    *,
+    selector_script: Path,
+) -> tuple[dict[str, dict], list[dict], bool]:
+    """Один batch LLM-selection; возвращает decisions, errors, batch_ok."""
+    decisions: dict[str, dict] = {}
+    selection_errors: list[dict] = []
+    if not batch:
+        return decisions, selection_errors, True
+    payload = {"candidates": _llm_selector_payload([r.get("candidate") or {} for r in batch])}
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as tmp:
+        json.dump(payload, tmp, ensure_ascii=False)
+        tmp_path = tmp.name
+    batch_ok = False
+    try:
+        batch_candidates = _llm_selector_payload([r.get("candidate") or {} for r in batch])
+        parsed: dict = {}
+        rows: list = []
+        try:
+            from llm_candidate_selector import select_candidates
+
+            parsed = select_candidates(batch_candidates)
+            rows = parsed.get("decisions") if isinstance(parsed, dict) else []
+        except Exception as inproc_exc:  # noqa: BLE001
+            proc = subprocess.run(
+                [sys.executable, str(selector_script), "--input", tmp_path],
+                capture_output=True,
+                text=True,
+                timeout=max(20, LLM_SELECTION_BATCH_TIMEOUT_SEC),
+                cwd=str(BASE_DIR.parent),
+            )
+            raw = (proc.stdout or "").strip()
+            parsed = json.loads(raw) if raw else {}
+            rows = parsed.get("decisions") if isinstance(parsed, dict) else []
+            if proc.returncode != 0:
+                selection_errors.append(
+                    {
+                        "batch_size": len(batch),
+                        "returncode": proc.returncode,
+                        "stderr": (proc.stderr or "")[:500],
+                        "stdout": raw[:500],
+                        "inproc_error": str(inproc_exc)[:300],
+                    }
+                )
+        if str(parsed.get("status", "")) == "ok" and isinstance(rows, list) and rows:
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                cid = str(row.get("candidate_id") or "")
+                if cid:
+                    decisions[cid] = row
+            batch_ok = True
+        else:
+            selection_errors.append(
+                {
+                    "batch_size": len(batch),
+                    "error": str(parsed.get("error") or "batch_not_ok"),
+                    "status": parsed.get("status"),
+                }
+            )
+    except Exception as batch_exc:  # noqa: BLE001
+        selection_errors.append({"batch_size": len(batch), "error": f"{type(batch_exc).__name__}: {batch_exc}"})
+    finally:
+        Path(tmp_path).unlink(missing_ok=True)
+    return decisions, selection_errors, batch_ok
+
+
 def run_llm_selection_queue(candidates: list[dict]) -> dict:
     started = perf_counter()
+    skipped_seen_llm = 0
+    try:
+        from ingress_seen import filter_candidates_by_seen
+
+        candidates, skipped_seen_llm = filter_candidates_by_seen(candidates)
+    except Exception:  # noqa: BLE001
+        pass
     state = {
         "enabled": bool(LLM_SELECTION_ENABLED),
         "status": "disabled" if not LLM_SELECTION_ENABLED else "pending",
         "candidates_total": len(candidates),
+        "ingress_skipped_seen_llm": skipped_seen_llm,
         "processed": 0,
         "llm_included": 0,
         "llm_excluded": 0,
@@ -1350,105 +1511,79 @@ def run_llm_selection_queue(candidates: list[dict]) -> dict:
     decisions: dict[str, dict] = {}
     pending = list(queue_rows)
     stage_deadline = time.time() + max(30, LLM_SELECTION_MAX_STAGE_SEC)
-    while pending and time.time() < stage_deadline:
-        batch = pending[: max(1, LLM_SELECTION_BATCH_SIZE)]
-        pending = pending[len(batch) :]
-        payload = {"candidates": _llm_selector_payload([r.get("candidate") or {} for r in batch])}
-        with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as tmp:
-            json.dump(payload, tmp, ensure_ascii=False)
-            tmp_path = tmp.name
-        attempt = 0
-        batch_ok = False
-        while attempt <= max(0, LLM_SELECTION_MAX_RETRIES):
-            attempt += 1
-            for row in batch:
-                cid = str(row.get("candidate_id") or "")
-                if cid in queue_state_by_id:
-                    queue_state_by_id[cid]["status"] = "running"
-                    queue_state_by_id[cid]["attempts"] = attempt
-            if attempt > 1:
-                state["retries_total"] += 1
-            try:
-                batch_candidates = _llm_selector_payload([r.get("candidate") or {} for r in batch])
-                parsed: dict = {}
-                rows: list = []
-                try:
-                    from llm_candidate_selector import select_candidates
+    batch_size = max(1, LLM_SELECTION_BATCH_SIZE)
 
-                    parsed = select_candidates(batch_candidates)
-                    rows = parsed.get("decisions") if isinstance(parsed, dict) else []
-                except Exception as inproc_exc:  # noqa: BLE001
-                    proc = subprocess.run(
-                        [sys.executable, str(selector_script), "--input", tmp_path],
-                        capture_output=True,
-                        text=True,
-                        timeout=max(20, LLM_SELECTION_BATCH_TIMEOUT_SEC),
-                        cwd=str(BASE_DIR.parent),
-                    )
-                    raw = (proc.stdout or "").strip()
-                    parsed = json.loads(raw) if raw else {}
-                    rows = parsed.get("decisions") if isinstance(parsed, dict) else []
-                    if proc.returncode != 0:
-                        selection_errors.append(
-                            {
-                                "batch_size": len(batch),
-                                "returncode": proc.returncode,
-                                "stderr": (proc.stderr or "")[:500],
-                                "stdout": raw[:500],
-                                "inproc_error": str(inproc_exc)[:300],
-                            }
-                        )
-                if str(parsed.get("status", "")) == "ok" and isinstance(rows, list) and rows:
-                    for row in rows:
-                        if not isinstance(row, dict):
-                            continue
-                        cid = str(row.get("candidate_id") or "")
-                        if not cid:
-                            continue
-                        decisions[cid] = row
-                        if cid in queue_state_by_id:
-                            queue_state_by_id[cid]["status"] = "done"
-                        state["processed"] += 1
-                        label = str(row.get("relevance_label") or "")
-                        if label == "include":
-                            state["llm_included"] += 1
-                        elif label == "exclude":
-                            state["llm_excluded"] += 1
-                        else:
-                            state["llm_needs_review"] += 1
-                        _append_jsonl(LLM_SELECTION_RESULTS_FILE, row)
-                    batch_ok = True
+    def _record_decision(row: dict) -> None:
+        cid = str(row.get("candidate_id") or "")
+        if not cid:
+            return
+        decisions[cid] = row
+        if cid in queue_state_by_id:
+            queue_state_by_id[cid]["status"] = "done"
+        state["processed"] += 1
+        label = str(row.get("relevance_label") or "")
+        if label == "include":
+            state["llm_included"] += 1
+        elif label == "exclude":
+            state["llm_excluded"] += 1
+        else:
+            state["llm_needs_review"] += 1
+        _append_jsonl(LLM_SELECTION_RESULTS_FILE, row)
+
+    while pending and time.time() < stage_deadline:
+        wave = pending[: batch_size * LLM_SELECTION_PARALLEL_WORKERS]
+        pending = pending[len(wave) :]
+        batches = [wave[i : i + batch_size] for i in range(0, len(wave), batch_size)]
+        for row in wave:
+            cid = str(row.get("candidate_id") or "")
+            if cid in queue_state_by_id:
+                queue_state_by_id[cid]["status"] = "running"
+        with ThreadPoolExecutor(max_workers=LLM_SELECTION_PARALLEL_WORKERS) as pool:
+            futures = {
+                pool.submit(_process_llm_selection_batch, batch, selector_script=selector_script): batch
+                for batch in batches
+            }
+            for future in as_completed(futures):
+                if time.time() > stage_deadline:
+                    pending = wave + pending
                     break
+                batch = futures[future]
+                batch_decisions, batch_errors, batch_ok = future.result()
+                selection_errors.extend(batch_errors)
+                if batch_decisions:
+                    for row in batch_decisions.values():
+                        _record_decision(row)
+                if batch_ok:
+                    continue
                 state["llm_errors"] += 1
-                selection_errors.append(
-                    {
-                        "batch_size": len(batch),
-                        "error": str(parsed.get("error") or "batch_not_ok"),
-                        "status": parsed.get("status"),
-                    }
-                )
-            except Exception as batch_exc:  # noqa: BLE001
-                state["llm_errors"] += 1
-                selection_errors.append({"batch_size": len(batch), "error": f"{type(batch_exc).__name__}: {batch_exc}"})
-        Path(tmp_path).unlink(missing_ok=True)
-        if not batch_ok:
-            state["fallback_used"] = True
-            for row in batch:
-                row["status"] = "retry_exhausted"
-                cid = str(row.get("candidate_id") or "")
-                if cid in queue_state_by_id:
-                    queue_state_by_id[cid]["status"] = "retry_exhausted"
-                _append_jsonl(
-                    LLM_SELECTION_RESULTS_FILE,
-                    {
-                        "candidate_id": row.get("candidate_id"),
-                        "relevance_label": "needs_review",
-                        "relevance_score": 0.0,
-                        "confidence": 0.0,
-                        "topic_tags": [],
-                        "reason_short": "llm_retry_exhausted",
-                    },
-                )
+                state["fallback_used"] = True
+                for row in batch:
+                    row["status"] = "retry_exhausted"
+                    cid = str(row.get("candidate_id") or "")
+                    if cid in queue_state_by_id:
+                        queue_state_by_id[cid]["status"] = "retry_exhausted"
+                    _append_jsonl(
+                        LLM_SELECTION_RESULTS_FILE,
+                        {
+                            "candidate_id": row.get("candidate_id"),
+                            "relevance_label": "needs_review",
+                            "relevance_score": 0.0,
+                            "confidence": 0.0,
+                            "topic_tags": [],
+                            "reason_short": "llm_retry_exhausted",
+                        },
+                    )
+
+    # * Догоняем кандидатов без decision (частичный JSON от delegate).
+    missing_rows = [r for r in queue_rows if str(r.get("candidate_id") or "") not in decisions]
+    for row in missing_rows:
+        if time.time() > stage_deadline:
+            break
+        single_dec, errs, ok = _process_llm_selection_batch([row], selector_script=selector_script)
+        selection_errors.extend(errs)
+        if ok:
+            for dec in single_dec.values():
+                _record_decision(dec)
 
     if pending:
         state["fallback_used"] = True
@@ -1491,7 +1626,13 @@ def run_llm_selection_queue(candidates: list[dict]) -> dict:
     return {"status": state["status"], "decisions": decisions, "metrics": state}
 
 
-def hydrate_candidates_full_text(candidates: list[dict], budget_sec: float) -> tuple[list[dict], dict]:
+def hydrate_candidates_full_text(
+    candidates: list[dict],
+    budget_sec: float,
+    *,
+    catalog_index: dict | None = None,
+    ingress_policy: Any | None = None,
+) -> tuple[list[dict], dict]:
     started = perf_counter()
     metrics = {
         "enabled": bool(STRICT_FULLTEXT_ENABLED),
@@ -1501,14 +1642,29 @@ def hydrate_candidates_full_text(candidates: list[dict], budget_sec: float) -> t
         "failed": 0,
         "budget_exhausted": False,
         "cutoff_reason": None,
+        "fulltext_skipped_low_priority": 0,
+        "ingress_skipped_fulltext": 0,
         "stage_elapsed_ms": 0,
     }
     if not STRICT_FULLTEXT_ENABLED or not candidates:
         metrics["stage_elapsed_ms"] = int((perf_counter() - started) * 1000)
         return candidates, metrics
 
+    policy = ingress_policy or load_ingress_policy()
+    idx = catalog_index or {}
     deadline = perf_counter() + max(5.0, budget_sec)
     out = [dict(c) for c in candidates]
+    if policy.fulltext_priority_by_class and idx:
+        class_rank = {"C1": 0, "C2": 1, "C3": 2, "C4": 3, "C5": 4}
+
+        def _prio(row: dict) -> tuple:
+            cls = source_class_for_item(row, idx)
+            return (
+                class_rank.get(cls, 3),
+                -float(row.get("keyword_relevance_score", 0.0) or 0.0),
+            )
+
+        out.sort(key=_prio)
 
     def _fetch_one(row: dict) -> tuple[str, str]:
         url = str(row.get("source_url") or "")
@@ -1526,7 +1682,19 @@ def hydrate_candidates_full_text(candidates: list[dict], budget_sec: float) -> t
         if not body:
             return "", "empty_body"
         html = body.decode("utf-8", errors="ignore")
+        if is_x_page_blocked_html(html):
+            return "", "x_js_wall"
         text = html_to_text(html)[:8000]
+        try:
+            from x_content_quality import is_x_page_blocked_text, sanitize_x_post_text
+
+            if is_x_page_blocked_text(text):
+                return "", "x_js_wall"
+            url = str(row.get("source_url") or "")
+            if "x.com" in url.lower() or "twitter.com" in url.lower():
+                text = sanitize_x_post_text(text, status_link=url)
+        except ImportError:
+            pass
         if len(text) < STRICT_FULLTEXT_MIN_CHARS:
             return "", "too_short"
         return text, ""
@@ -1535,17 +1703,36 @@ def hydrate_candidates_full_text(candidates: list[dict], budget_sec: float) -> t
     max_workers = max(1, min(STRICT_FULLTEXT_WORKERS, 8))
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
         futures = {}
-        for idx, row in enumerate(out):
+        for row_idx, row in enumerate(out):
             if perf_counter() > deadline:
                 metrics["budget_exhausted"] = True
                 metrics["cutoff_reason"] = "fulltext_stage_budget_exhausted"
+                metrics["fulltext_skipped_low_priority"] = max(0, len(out) - row_idx)
                 break
-            if row.get("source_role") == "telegram":
+            try:
+                from ingress_seen import is_seen
+
+                if is_seen(
+                    row.get("source_url"),
+                    published_at=row.get("published_at"),
+                    title=row.get("title"),
+                ):
+                    metrics["ingress_skipped_fulltext"] = int(metrics.get("ingress_skipped_fulltext", 0)) + 1
+                    continue
+            except Exception:  # noqa: BLE001
+                pass
+            role = row.get("source_role")
+            if role == "telegram" and not (policy.fulltext_include_telegram or FULLTEXT_INCLUDE_TELEGRAM):
                 continue
+            if role == "telegram":
+                body = normalize_text(row.get("body") or "")
+                if len(body) >= STRICT_FULLTEXT_MIN_CHARS:
+                    row["full_text_extracted"] = True
+                    continue
             if not row.get("source_url"):
                 continue
             metrics["attempted"] += 1
-            futures[pool.submit(_fetch_one, row)] = idx
+            futures[pool.submit(_fetch_one, row)] = row_idx
         for fut in as_completed(futures):
             idx = futures[fut]
             try:
@@ -1610,7 +1797,13 @@ def parse_rss_bytes(data: bytes) -> list[dict]:
     return items
 
 
-def collect_single_feed(url: str, timeout_sec: int, fetch_profile: str = "static_http") -> dict:
+def collect_single_feed(
+    url: str,
+    timeout_sec: int,
+    fetch_profile: str = "static_http",
+    *,
+    items_limit: int | None = None,
+) -> dict:
     """Загрузка одной RSS-ленты с коротким повтором при 502/503/504."""
     max_retries = max(0, int(os.environ.get("RSS_FEED_RETRY_COUNT", "3")))
     ok_response: dict | None = None
@@ -1654,14 +1847,21 @@ def collect_single_feed(url: str, timeout_sec: int, fetch_profile: str = "static
     parsed_items = parse_rss_bytes(ok_response.get("body", b""))
     if not parsed_items:
         return {"ok": False, "url": url, "error": "parse_error_or_empty_feed"}
+    limit = max(1, int(items_limit if items_limit is not None else RSS_ITEMS_PER_FEED))
     picked = []
-    for item in parsed_items[:RSS_ITEMS_PER_FEED]:
+    for item in parsed_items[:limit]:
         if item.get("title") and item.get("link"):
             picked.append({"feed": url, **item})
     return {"ok": True, "url": url, "items": picked}
 
 
-def collect_rss_snapshot(feeds: list, budget_sec: float) -> dict:
+def collect_rss_snapshot(
+    feeds: list,
+    budget_sec: float,
+    *,
+    feed_class_map: dict[str, str] | None = None,
+    items_per_feed_by_class: dict[str, int] | None = None,
+) -> dict:
     start = perf_counter()
     normalized_feeds = []
     for idx, feed in enumerate(feeds or []):
@@ -1703,6 +1903,14 @@ def collect_rss_snapshot(feeds: list, budget_sec: float) -> dict:
         snapshot["cutoff_reason"] = "no_feeds"
         return snapshot
 
+    class_map = feed_class_map or {}
+    per_class_limits = items_per_feed_by_class or {}
+
+    def _items_limit_for_entry(entry: dict) -> int:
+        sid = str(entry.get("source_id") or "")
+        cls = str(class_map.get(sid, "C3")).upper()
+        return int(per_class_limits.get(cls, RSS_ITEMS_PER_FEED))
+
     per_request_timeout = max(2, int(min(RSS_HTTP_TIMEOUT, budget_sec / max(len(normalized_feeds), 1))))
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY["rss"]) as pool:
         futures = {
@@ -1711,6 +1919,7 @@ def collect_rss_snapshot(feeds: list, budget_sec: float) -> dict:
                 entry["url"],
                 per_request_timeout,
                 entry.get("fetch_profile", "static_http"),
+                items_limit=_items_limit_for_entry(entry),
             ): entry
             for entry in normalized_feeds
         }
@@ -1737,7 +1946,10 @@ def collect_rss_snapshot(feeds: list, budget_sec: float) -> dict:
                 )
                 continue
             snapshot["feeds_ok"] += 1
-            snapshot["items"].extend(result.get("items", []))
+            for it in result.get("items", []):
+                row = dict(it)
+                row["source_id"] = feed_entry.get("source_id")
+                snapshot["items"].append(row)
             snapshot["per_source"].append(
                 {
                     "source_id": feed_entry.get("source_id"),
@@ -1748,14 +1960,9 @@ def collect_rss_snapshot(feeds: list, budget_sec: float) -> dict:
                     "error": None,
                 }
             )
-            if len(snapshot["items"]) >= RSS_TOTAL_ITEMS_LIMIT:
-                snapshot["cutoff_reason"] = "rss_total_items_limit_reached"
-                break
 
-    snapshot["items"] = snapshot["items"][:RSS_TOTAL_ITEMS_LIMIT]
-    ranked = sorted(snapshot["items"], key=relevance_score, reverse=True)
-    snapshot["dropped_count"] = max(0, len(ranked) - TOP_K_ITEMS)
-    snapshot["items"] = ranked[:TOP_K_ITEMS]
+    snapshot["dropped_count"] = 0
+    snapshot["ingress_cap_deferred"] = True
 
     if snapshot["feeds_failed"]:
         try:
@@ -1852,6 +2059,8 @@ def probe_websites(urls: list, budget_sec: float) -> dict:
         except Exception:  # noqa: BLE001
             pass
 
+    website_page_cache_hits = 0
+
     def _probe_one(entry: dict) -> tuple[bool, dict]:
         prof = entry.get("fetch_profile") or "auto"
         url = entry["url"]
@@ -1885,11 +2094,28 @@ def probe_websites(urls: list, budget_sec: float) -> dict:
             url = entry["url"]
             ok, response = future.result()
             if ok:
-                site_items = extract_recent_items_from_website_html(
-                    source_url=url,
-                    html_bytes=response.get("body", b""),
-                    limit=WEBSITE_ITEMS_PER_SOURCE,
-                )
+                html_body = response.get("body", b"")
+                site_items: list[dict] = []
+                try:
+                    from website_page_cache import lookup_cached_items, store_cached_items
+
+                    cached_items = lookup_cached_items(url, html_body)
+                    if cached_items is not None:
+                        site_items = cached_items
+                        website_page_cache_hits += 1
+                    else:
+                        site_items = extract_recent_items_from_website_html(
+                            source_url=url,
+                            html_bytes=html_body,
+                            limit=WEBSITE_ITEMS_PER_SOURCE,
+                        )
+                        store_cached_items(url, html_body, site_items)
+                except Exception:  # noqa: BLE001
+                    site_items = extract_recent_items_from_website_html(
+                        source_url=url,
+                        html_bytes=html_body,
+                        limit=WEBSITE_ITEMS_PER_SOURCE,
+                    )
                 results.append(
                     {
                         "source_id": entry["source_id"],
@@ -1907,6 +2133,7 @@ def probe_websites(urls: list, budget_sec: float) -> dict:
         "status": status,
         "checked": len(results),
         "failed": failed,
+        "website_page_cache_hits": website_page_cache_hits,
         "results": results,
         "stage_elapsed_ms": int((perf_counter() - start) * 1000),
         "budget_exhausted": budget_exhausted,
@@ -1964,6 +2191,50 @@ def normalize_x_profile_url(url: str) -> str:
     return raw
 
 
+def _normalize_x_status_href(href: str) -> str | None:
+    """Приводит href поста X к каноническому https://x.com/{handle}/status/{id}."""
+    raw = normalize_text(href).split("?")[0].rstrip("/")
+    if not raw or "/status/" not in raw.lower():
+        return None
+    if raw.endswith("/analytics") or raw.endswith("/photo") or raw.endswith("/video"):
+        raw = raw.rsplit("/", 1)[0]
+    m = re.match(
+        r"https?://(?:x|twitter)\.com/([^/]+)/status/(\d+)",
+        raw,
+        re.IGNORECASE,
+    )
+    if m:
+        handle, status_id = m.group(1), m.group(2)
+        return f"https://x.com/{handle}/status/{status_id}"
+    m = re.match(r"/([^/]+)/status/(\d+)", raw, re.IGNORECASE)
+    if m:
+        handle, status_id = m.group(1), m.group(2)
+        if handle.lower() in {"home", "search", "i", "intent", "share", "hashtag"}:
+            return None
+        return f"https://x.com/{handle}/status/{status_id}"
+    return None
+
+
+def _iter_x_status_href_spans(raw: str) -> list[tuple[str, int]]:
+    """Собирает уникальные ссылки на посты и позиции href в HTML для извлечения title."""
+    spans: list[tuple[str, int]] = []
+    seen: set[str] = set()
+    patterns = (
+        r'href="(https?://(?:x|twitter)\.com/[^"/]+/status/\d+[^"]*)"',
+        r"href='(https?://(?:x|twitter)\.com/[^'/]+/status/\d+[^']*)'",
+        r'href="(/[^"/]+/status/\d+[^"]*)"',
+        r"href='(/[^'/]+/status/\d+[^']*)'",
+    )
+    for pattern in patterns:
+        for m in re.finditer(pattern, raw, re.IGNORECASE):
+            link = _normalize_x_status_href(m.group(1))
+            if not link or link in seen:
+                continue
+            seen.add(link)
+            spans.append((link, m.start()))
+    return spans
+
+
 def parse_x_timeline_html_items(
     html_bytes: bytes,
     profile_url: str,
@@ -1975,22 +2246,19 @@ def parse_x_timeline_html_items(
     raw = (html_bytes or b"").decode("utf-8", errors="ignore")
     if not raw:
         return []
+    if is_x_page_blocked_html(raw):
+        return []
     items: list[dict] = []
     seen_links: set[str] = set()
-    for m in re.finditer(
-        r'href="(https://(?:x|twitter)\.com/[^"/]+/status/\d+[^"]*)"',
-        raw,
-        re.IGNORECASE,
-    ):
+    for link, pos in _iter_x_status_href_spans(raw):
         if len(items) >= limit:
             break
-        link = m.group(1).split("?")[0]
         if link in seen_links:
             continue
         seen_links.add(link)
-        chunk_start = max(0, m.start() - 400)
-        chunk = raw[chunk_start : m.start() + 1200]
-        title = _telegram_html_fragment_to_title(chunk)[:400]
+        chunk_start = max(0, pos - 400)
+        chunk = raw[chunk_start : pos + 1200]
+        title = sanitize_x_post_text(_telegram_html_fragment_to_title(chunk), status_link=link)
         if not title or len(title) < 8:
             title = f"X post {link.rsplit('/', 1)[-1]}"
         items.append(
@@ -2010,18 +2278,23 @@ def parse_x_timeline_html_items(
     for part in parts[1:]:
         if len(items) >= limit:
             break
-        m = re.search(
-            r'href="(https://(?:x|twitter)\.com/[^"/]+/status/\d+)',
-            part,
-            re.IGNORECASE,
-        )
-        if not m:
-            continue
-        link = m.group(1).split("?")[0]
-        if link in seen_links:
+        link: str | None = None
+        for pattern in (
+            r'href="(https?://(?:x|twitter)\.com/[^"/]+/status/\d+[^"]*)"',
+            r'href="(/[^"/]+/status/\d+[^"]*)"',
+        ):
+            m = re.search(pattern, part, re.IGNORECASE)
+            if m:
+                link = _normalize_x_status_href(m.group(1))
+                if link:
+                    break
+        if not link or link in seen_links:
             continue
         seen_links.add(link)
-        title = _telegram_html_fragment_to_title(part[:2500])[:400] or f"X post {link.rsplit('/', 1)[-1]}"
+        title = sanitize_x_post_text(
+            _telegram_html_fragment_to_title(part[:2500]),
+            status_link=link,
+        ) or f"X post {link.rsplit('/', 1)[-1]}"
         items.append(
             {
                 "title": title,
@@ -2071,42 +2344,48 @@ def collect_social_browser_snapshot(urls: list[dict], budget_sec: float) -> dict
         state = _resolve_x_storage_state_path(entry) or session_path
         if not state:
             return entry, False, [], "x_storage_state_missing"
-        items: list[dict] = []
-        last_err: str | None = None
         wait_selectors = WEB_RENDER_X_WAIT_SELECTORS or [WEB_RENDER_X_WAIT_SELECTOR]
-        for wait_sel in wait_selectors + [None]:
-            ok, response = render_via_service(
-                url,
-                fetch_profile=normalize_text(entry.get("fetch_profile", "playwright_stealth")) or "playwright_stealth",
-                timeout_s=per_source_timeout,
-                persistent=False,
-                simulate_human=True,
-                wait_for_selector=wait_sel,
-                storage_state_path=state,
-            )
-            if not ok:
-                last_err = str(response.get("error", "render_failed"))
-                continue
-            items = parse_x_timeline_html_items(
-                response.get("body", b""),
-                url,
-                source_id=sid,
-                limit=SOCIAL_BROWSER_ITEMS_PER_SOURCE,
-            )
-            if items:
-                return entry, True, items, None
-            last_err = "no_tweets_in_dom"
-        if last_err == "no_tweets_in_dom":
-            return entry, True, [], "no_tweets_in_dom"
+        last_err: str | None = None
+        for attempt in range(2):
+            if attempt > 0:
+                time.sleep(2.5)
+            items: list[dict] = []
+            for wait_sel in wait_selectors + [None]:
+                ok, response = render_via_service(
+                    url,
+                    fetch_profile=normalize_text(entry.get("fetch_profile", "playwright_stealth"))
+                    or "playwright_stealth",
+                    timeout_s=per_source_timeout,
+                    persistent=False,
+                    simulate_human=True,
+                    wait_for_selector=wait_sel,
+                    storage_state_path=state,
+                )
+                if not ok:
+                    last_err = str(response.get("error", "render_failed"))
+                    continue
+                body_bytes = response.get("body", b"") or b""
+                if is_x_page_blocked_html(body_bytes.decode("utf-8", errors="ignore")):
+                    last_err = "x_js_wall"
+                    continue
+                items = parse_x_timeline_html_items(
+                    body_bytes,
+                    url,
+                    source_id=sid,
+                    limit=SOCIAL_BROWSER_ITEMS_PER_SOURCE,
+                )
+                if items:
+                    return entry, True, items, None
+                last_err = "no_tweets_in_dom"
+            if last_err not in {"no_tweets_in_dom", "x_js_wall"}:
+                break
+        if last_err in {"no_tweets_in_dom", "x_js_wall"}:
+            return entry, True, [], last_err
         return entry, False, [], last_err or "render_failed"
 
     with ThreadPoolExecutor(max_workers=MAX_CONCURRENCY["social_browser"]) as pool:
         futures = {pool.submit(_fetch_one, e): e for e in urls if isinstance(e, dict) and e.get("url")}
         for future in as_completed(futures):
-            if perf_counter() - start > budget_sec:
-                budget_exhausted = True
-                cutoff_reason = "social_browser_stage_budget_exhausted"
-                break
             entry, ok, items, err = future.result()
             url = entry.get("url", "")
             sid = entry.get("id", "")
@@ -2134,6 +2413,10 @@ def collect_social_browser_snapshot(urls: list[dict], budget_sec: float) -> dict
                         "error": err or "no_tweets_in_dom",
                     }
                 )
+            if perf_counter() - start > budget_sec:
+                budget_exhausted = True
+                cutoff_reason = "social_browser_stage_budget_exhausted"
+                break
     status = "ok" if failed == 0 else ("error" if failed == len(results) else "partial")
     return {
         "status": status,
@@ -2374,7 +2657,7 @@ def extract_recent_items_from_website_html(source_url: str, html_bytes: bytes, l
 
 
 def merge_rss_and_telegram_news_items(rss_items: list[dict], telegram_items: list[dict]) -> list[dict]:
-    """Объединяет RSS и Telegram, убирает дубликаты по ссылке, ранжирует для evidence."""
+    """Объединяет RSS и Telegram, убирает дубликаты по ссылке (cap — в cap_and_rank_merged_items)."""
     seen: set[str] = set()
     merged: list[dict] = []
     for it in rss_items or []:
@@ -2389,8 +2672,28 @@ def merge_rss_and_telegram_news_items(rss_items: list[dict], telegram_items: lis
             continue
         seen.add(link)
         merged.append(dict(it))
-    merged.sort(key=lambda x: relevance_score(x), reverse=True)
-    return merged[:RSS_TOTAL_ITEMS_LIMIT]
+    return merged
+
+
+def apply_ingress_cap_to_merged_items(
+    items: list[dict],
+    *,
+    catalog: list[dict],
+    source_queue: dict,
+    ingress_policy: Any | None = None,
+) -> tuple[list[dict], dict]:
+    """Dedup links + per-source/global caps from ingress policy."""
+    policy = ingress_policy or load_ingress_policy()
+    catalog_index = build_catalog_index(catalog)
+    priority_map = build_priority_scores_map(source_queue)
+    capped, metrics = cap_and_rank_merged_items(
+        items,
+        catalog_index,
+        policy,
+        priority_scores=priority_map,
+        relevance_score_fn=relevance_score,
+    )
+    return capped, metrics
 
 
 def _compact_items_snapshot_for_json(snap: dict, *, preview_limit: int = 12) -> dict:
@@ -3311,7 +3614,13 @@ def compute_confidence(cluster_items: list[dict], window_hours: int) -> tuple[fl
     return round(max(0.05, min(0.99, confidence)), 2), components
 
 
-def build_candidates_from_items(items: list[dict], run_profile: dict) -> tuple[list[dict], dict]:
+def build_candidates_from_items(
+    items: list[dict],
+    run_profile: dict,
+    *,
+    catalog: list[dict] | None = None,
+    ingress_policy: Any | None = None,
+) -> tuple[list[dict], dict]:
     """Фильтры окна/шума, hydrate fulltext — этап до vector/LLM/evidence."""
     now_dt = datetime.now(timezone.utc)
     filtered_irrelevant = 0
@@ -3336,7 +3645,11 @@ def build_candidates_from_items(items: list[dict], run_profile: dict) -> tuple[l
             if resolved:
                 primary_url = resolved
                 clickthrough_verified = True
-        semantic_key, semantic_strength = build_semantic_key(item.get("title", ""), item.get("body", ""))
+        semantic_key, semantic_strength = build_semantic_key(
+            item.get("title", ""),
+            item.get("body", ""),
+            source_url=primary_url or source_url or "",
+        )
         enriched = {
             "candidate_id": build_fingerprint(item),
             "title": item.get("title"),
@@ -3354,7 +3667,14 @@ def build_candidates_from_items(items: list[dict], run_profile: dict) -> tuple[l
             "keyword_relevance_score": relevance_score(item),
         }
         candidates.append(enriched)
-    candidates, fulltext_metrics = hydrate_candidates_full_text(candidates, STAGE_BUDGETS_SEC.get("fulltext", 60.0))
+    policy = ingress_policy or load_ingress_policy(run_profile)
+    catalog_index = build_catalog_index(catalog or [])
+    candidates, fulltext_metrics = hydrate_candidates_full_text(
+        candidates,
+        STAGE_BUDGETS_SEC.get("fulltext", 60.0),
+        catalog_index=catalog_index,
+        ingress_policy=policy,
+    )
     for item in candidates:
         item["keyword_relevance_score"] = relevance_score(
             {
@@ -3381,6 +3701,29 @@ def build_evidence_table_from_candidates(
     filter_metrics: dict | None = None,
 ) -> dict:
     """Vector → hybrid → LLM → events; запись evidence_table_latest.json."""
+    ingress_seen_index: dict | None = None
+    ingress_skipped_candidates = 0
+    try:
+        from ingress_seen import filter_candidates_by_seen, load_seen_index, skip_seen_enabled
+
+        if skip_seen_enabled():
+            ingress_seen_index = load_seen_index()
+            candidates, ingress_skipped_candidates = filter_candidates_by_seen(
+                candidates,
+                index=ingress_seen_index,
+            )
+    except Exception:  # noqa: BLE001
+        pass
+    if filter_metrics is not None:
+        filter_metrics["ingress_skipped_seen_candidates"] = ingress_skipped_candidates
+    try:
+        from telegram_storyline_merge import merge_telegram_storyline_bursts
+
+        candidates, tg_merged = merge_telegram_storyline_bursts(candidates)
+        if filter_metrics is not None and tg_merged:
+            filter_metrics["telegram_storyline_merged_groups"] = tg_merged
+    except Exception:  # noqa: BLE001
+        pass
     cache = load_event_cache()
     seen = cache.get("seen_fingerprints", {})
     seen_semantic = cache.get("seen_semantic", {})
@@ -3396,9 +3739,15 @@ def build_evidence_table_from_candidates(
     window_hours = int(run_profile.get("window_hours", SOURCE_FRESHNESS_HOURS_DAILY))
     dynamic_keywords = load_dynamic_keywords(now_dt)
     fulltext_metrics = (filter_metrics or {}).get("fulltext_extraction") or {}
+    ingress_policy = load_ingress_policy(run_profile)
+    evidence_top_k = int(ingress_policy.evidence_top_k)
     thresholds_state = load_vector_thresholds_state(EMBEDDING_MODEL)
     threshold_dup = float(thresholds_state.get("threshold_dup", VECTOR_DUP_THRESHOLD_DEFAULT))
     threshold_update = float(thresholds_state.get("threshold_update", VECTOR_UPDATE_THRESHOLD_DEFAULT))
+    if str(run_profile.get("report_type", "")).startswith("weekly"):
+        threshold_dup = float(
+            os.getenv("HERMES_VECTOR_THRESHOLD_DUP_WEEKLY", str(ingress_policy.vector_threshold_dup_weekly))
+        )
     stage_check = ensure_embedding_stage_dispatch()
     vector_stage = run_vector_stage(
         events=[{"event_id": f"ev_{c['semantic_key']}", **c} for c in candidates],
@@ -3409,7 +3758,13 @@ def build_evidence_table_from_candidates(
         threshold_dup=threshold_dup,
         threshold_update=threshold_update,
         enable=ENABLE_EMBEDDING,
+        historical_knn=ingress_policy.vector_historical_knn and VECTOR_HISTORICAL_KNN,
+        historical_window_hours=ingress_policy.vector_historical_window_hours,
+        historical_top_k=ingress_policy.vector_historical_top_k,
     )
+    vector_fallback_reason = None
+    if not vector_stage.get("ok"):
+        vector_fallback_reason = vector_stage.get("reason") or vector_stage.get("embedding_error")
     vector_cluster_map = {}
     duplicate_flags = {}
     neighbors_map = {}
@@ -3463,18 +3818,28 @@ def build_evidence_table_from_candidates(
             accepted_candidates.append(item)
             continue
         if label == "exclude":
+            if (
+                ingress_policy.relevance_primary_never_llm_exclude_unless_explicit
+                and item.get("source_role") == "primary"
+                and float(item.get("hybrid_relevance_score", 0.0) or 0.0) >= HYBRID_REVIEW_THRESHOLD
+            ):
+                accepted_candidates.append(item)
+                continue
             filtered_by_llm += 1
             continue
         if label == "needs_review":
+            llm_score = float((decision or {}).get("relevance_score", 0.0) or 0.0)
             if (
                 item.get("source_role") == "primary"
                 or float(item.get("hybrid_relevance_score", 0.0) or 0.0) >= HYBRID_REVIEW_THRESHOLD
+                or llm_score >= LLM_NEEDS_REVIEW_MIN_SCORE
             ):
                 accepted_candidates.append(item)
             else:
                 filtered_by_llm += 1
             continue
-        if llm_degraded and float(item.get("hybrid_relevance_score", 0.0) or 0.0) >= HYBRID_REVIEW_THRESHOLD:
+        degraded_min = max(HYBRID_REVIEW_THRESHOLD, ingress_policy.llm_degraded_min_hybrid, LLM_DEGRADED_MIN_HYBRID)
+        if llm_degraded and float(item.get("hybrid_relevance_score", 0.0) or 0.0) >= degraded_min:
             accepted_candidates.append(item)
             continue
         filtered_by_llm += 1
@@ -3524,6 +3889,12 @@ def build_evidence_table_from_candidates(
         has_primary_source = any(it.get("source_role") == "primary" for it in cluster_items)
         has_aggregator_clickthrough = any(it.get("source_role") == "aggregator" and it.get("clickthrough_verified") for it in cluster_items)
         requires_verification = not has_primary_source and not has_aggregator_clickthrough
+        if (
+            ingress_policy.relevance_multi_domain_skip_verification_penalty
+            and len(cluster_domains) >= 2
+            and len(cluster_items) >= 2
+        ):
+            requires_verification = False
         novelty = "new_event" if prev_sem is None else "significant_update"
         significance = min(10, max(1, 5 + relevance_score({"title": primary.get("title", ""), "feed": primary.get("source_feed", "")})))
         if requires_verification:
@@ -3561,6 +3932,7 @@ def build_evidence_table_from_candidates(
                 "cluster_id": vector_cluster_map.get(event_id),
                 "nearest_neighbors": neighbors_map.get(event_id, []),
                 "similarity_duplicate_flag": bool(duplicate_flags.get(event_id, False)),
+                "fallback_reason": vector_fallback_reason if not vector_stage.get("ok") else None,
             },
             "semantic_strength": semantic_strength,
         }
@@ -3568,8 +3940,28 @@ def build_evidence_table_from_candidates(
             duplicates += 1
             continue
         evidence_events.append(event)
-        seen[fp] = {"last_seen_at": now_iso, "title": primary.get("title"), "source_feed": primary.get("source_feed")}
+        seen[fp] = {
+            "last_seen_at": now_iso,
+            "title": primary.get("title"),
+            "source_feed": primary.get("source_feed"),
+            "source_url": primary.get("source_url"),
+            "published_at": primary.get("published_at"),
+        }
         seen_semantic[semantic_key] = {"last_seen_at": now_iso, "title": primary.get("title")}
+        if ingress_seen_index is not None:
+            try:
+                from ingress_seen import record_item_seen
+
+                record_item_seen(
+                    ingress_seen_index,
+                    url=primary.get("source_url"),
+                    fingerprint=fp,
+                    title=primary.get("title"),
+                    published_at=primary.get("published_at"),
+                    now_iso=now_iso,
+                )
+            except Exception:  # noqa: BLE001
+                pass
 
     table = {
         "generated_at_utc": now_iso,
@@ -3595,7 +3987,9 @@ def build_evidence_table_from_candidates(
                 "prefilter_review": len(prefilter_review),
                 "prefilter_exclude": len(prefilter_exclude),
             },
-        "events": evidence_events[:TOP_K_ITEMS],
+        "events": evidence_events[:evidence_top_k],
+        "ingress_policy_profile": ingress_policy.profile,
+        "evidence_top_k": evidence_top_k,
     }
     RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
     thresholds_after = update_thresholds_from_real_stats(
@@ -3665,13 +4059,31 @@ def build_evidence_table_from_candidates(
     }
     HYBRID_CANARY_FILE.write_text(json.dumps(canary_payload, ensure_ascii=False, indent=2), encoding="utf-8")
     save_event_cache({"seen_fingerprints": seen, "seen_semantic": seen_semantic, "updated_at": now_iso})
+    if ingress_seen_index is not None:
+        try:
+            from ingress_seen import save_seen_index
+
+            save_seen_index(ingress_seen_index)
+        except Exception:  # noqa: BLE001
+            pass
+    table["ingress_seen"] = {
+        "skipped_seen_candidates": ingress_skipped_candidates,
+        "enabled": bool(ingress_seen_index is not None),
+    }
     table["ingest_worker"] = (filter_metrics or {}).get("ingest_worker")
     return table
 
 
 def build_evidence_table(rss_snapshot: dict, run_profile: dict) -> dict:
     """Сбор кандидатов из rss items и финализация evidence (единый путь для collect и worker)."""
-    candidates, filter_metrics = build_candidates_from_items(rss_snapshot.get("items", []), run_profile)
+    catalog = run_profile.get("catalog") if isinstance(run_profile.get("catalog"), list) else []
+    policy = load_ingress_policy(run_profile)
+    candidates, filter_metrics = build_candidates_from_items(
+        rss_snapshot.get("items", []),
+        run_profile,
+        catalog=catalog,
+        ingress_policy=policy,
+    )
     return build_evidence_table_from_candidates(candidates, run_profile, filter_metrics=filter_metrics)
 
 
@@ -3685,7 +4097,14 @@ def build_evidence_table_merged(
     """Collect + ingest_worker: объединённые кандидаты → один vector/LLM/evidence прогон."""
     from ingest_worker import merge_candidates_dedup
 
-    collect_candidates, collect_fm = build_candidates_from_items(rss_snapshot.get("items", []), run_profile)
+    catalog = run_profile.get("catalog") if isinstance(run_profile.get("catalog"), list) else []
+    policy = load_ingress_policy(run_profile)
+    collect_candidates, collect_fm = build_candidates_from_items(
+        rss_snapshot.get("items", []),
+        run_profile,
+        catalog=catalog,
+        ingress_policy=policy,
+    )
     merged = merge_candidates_dedup(collect_candidates, extra_candidates)
     filter_metrics = dict(collect_fm)
     if worker_filter_metrics:
@@ -3827,7 +4246,11 @@ def build_prompt_skill_version_meta() -> dict:
     return {"prompt": file_meta(PROMPT_FILE), "skill": file_meta(SKILL_FILE), "ab_bucket": "baseline"}
 
 
-def build_anti_hallucination_guard(snapshots: dict, evidence_table: dict) -> dict:
+def build_anti_hallucination_guard(
+    snapshots: dict,
+    evidence_table: dict,
+    vector_metrics: dict | None = None,
+) -> dict:
     partial_or_error = []
     for key in ("rss", "newsnow", "websites", "social_browser"):
         snap = snapshots.get(key) or {}
@@ -3836,7 +4259,7 @@ def build_anti_hallucination_guard(snapshots: dict, evidence_table: dict) -> dic
             partial_or_error.append({"source": key, "status": status})
         elif key == "social_browser" and int(snap.get("failed", 0) or 0) > 0:
             partial_or_error.append({"source": key, "status": "partial", "failed": snap.get("failed")})
-    return {
+    out = {
         "enabled": True,
         "required_evidence_for_key_claims": True,
         "red_flags": [
@@ -3850,6 +4273,22 @@ def build_anti_hallucination_guard(snapshots: dict, evidence_table: dict) -> dic
         "enforcement": "if_partial_or_error_forbid_absolute_claims",
         "evidence_events_available": evidence_table.get("events_total", 0),
     }
+    vm = vector_metrics or {}
+    texts_total = int(vm.get("embedding_texts_total", 0) or 0)
+    fallback_count = int(vm.get("embedding_input_fallback_count", 0) or 0)
+    if texts_total > 0:
+        ratio = fallback_count / texts_total
+        out["embedding_fulltext_ratio"] = round(1.0 - ratio, 3)
+        if ratio > EMBEDDING_FALLBACK_WARN_RATIO:
+            out.setdefault("warnings", []).append(
+                "vector_embedding_high_title_feed_fallback_ratio:"
+                f"{round(ratio, 3)}>{EMBEDDING_FALLBACK_WARN_RATIO}"
+            )
+    if not vm.get("ok", True):
+        out.setdefault("warnings", []).append(
+            f"vector_stage_fallback:{vm.get('reason') or vm.get('embedding_error') or 'unknown'}"
+        )
+    return out
 
 
 def build_output_quality_linter(evidence_table: dict) -> dict:
@@ -4301,6 +4740,12 @@ def build_source_coverage_report(inventory: dict, source_snapshots: dict, eviden
             in_digest = True
         elif shandle and shandle.lower().lstrip("@") in evidence_text:
             in_digest = True
+        content_gap = (
+            attempted
+            and status in {"ok", "partial"}
+            and evidence_count == 0
+            and not in_digest
+        )
         rows.append(
             {
                 "coverage_id": entry.get("coverage_id"),
@@ -4312,10 +4757,12 @@ def build_source_coverage_report(inventory: dict, source_snapshots: dict, eviden
                 "evidence_count": evidence_count,
                 "last_error": (trace.get("error") if trace else "missing_runtime_trace"),
                 "in_digest": in_digest,
+                "content_gap": content_gap,
             }
         )
         if not attempted:
             missing.append(sid)
+    content_gaps = [r["source_id"] for r in rows if r.get("content_gap")]
     payload = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "coverage_total": len(rows),
@@ -4323,6 +4770,8 @@ def build_source_coverage_report(inventory: dict, source_snapshots: dict, eviden
         "attempted_ratio": round((attempted_count / len(rows)), 4) if rows else 0.0,
         "missing_runtime_traces": missing,
         "critical_missing_sources": missing,
+        "content_gap_sources": content_gaps,
+        "content_gap_count": len(content_gaps),
         "sources": rows,
     }
     SOURCE_COVERAGE_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -4512,6 +4961,14 @@ def write_degradation_postmortem(payload: dict) -> None:
     if not degraded:
         return
 
+    rss_ingress = (rss.get("ingress_seen_metrics") or {}) if isinstance(rss, dict) else {}
+    evidence_ingress = (evidence.get("ingress_seen") or {}) if isinstance(evidence, dict) else {}
+    websites_ms = int(websites.get("stage_elapsed_ms") or 0)
+    llm_errors = int(llm_selection.get("llm_errors", 0) or 0)
+    runbook_alerts: list[str] = []
+    if websites_ms > 400_000 and llm_errors > 50:
+        runbook_alerts.append("degraded_runbook:websites_slow_and_llm_errors")
+
     entry = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "degraded": True,
@@ -4525,7 +4982,14 @@ def write_degradation_postmortem(payload: dict) -> None:
         "availability_reasons": availability.get("reasons", []),
         "llm_selection_status": llm_selection.get("status"),
         "llm_retry_exhausted": bool(llm_selection.get("fallback_used")),
-        "llm_errors": int(llm_selection.get("llm_errors", 0) or 0),
+        "llm_errors": llm_errors,
+        "ingress_seen": {
+            "enabled": bool(rss_ingress.get("enabled") or evidence_ingress.get("enabled")),
+            "skipped_seen_items": int(rss_ingress.get("skipped_seen_items") or 0),
+            "skipped_seen_candidates": int(evidence_ingress.get("skipped_seen_candidates") or 0),
+        },
+        "website_page_cache_hits": int(websites.get("website_page_cache_hits") or 0),
+        "runbook_alerts": runbook_alerts,
         "hybrid_prefilter": {
             "include": hybrid_filter.get("prefilter_include"),
             "review": hybrid_filter.get("prefilter_review"),
@@ -4670,6 +5134,23 @@ def write_acceptance_report(
             "- Неподтвержденные события и дубликаты без новизны в сводку не включаются.",
         ]
     )
+    ing = (source_snapshots.get("rss") or {}).get("ingress_cap_metrics") or {}
+    pr = (source_snapshots.get("rss") or {}).get("priority_retry") or {}
+    gap = source_snapshots.get("catalog_gap") or {}
+    lines.extend(
+        [
+            "",
+            "## Ingress drops",
+            f"- max_merged_items_total: {ing.get('max_merged_items_total', 'n/a')}",
+            f"- items_after_per_source_cap: {ing.get('items_after_per_source_cap', 0)}",
+            f"- dropped_by_per_source_cap: {ing.get('dropped_by_per_source_cap', 0)}",
+            f"- dropped_by_global_cap: {ing.get('dropped_by_global_cap', 0)}",
+            f"- sources_represented: {ing.get('sources_represented', 0)}",
+            f"- priority_retry attempted: {pr.get('attempted', 0)} recovered_items: {pr.get('recovered_items', 0)}",
+            f"- catalog_gap items: {len(gap.get('items') or [])} content_gaps in coverage: "
+            f"{source_coverage.get('content_gap_count', 0)}",
+        ]
+    )
     ACCEPTANCE_REPORT_FILE.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -4728,9 +5209,20 @@ def main() -> None:
         print(json.dumps(failure_payload, ensure_ascii=False, indent=2, default=_json_default))
         raise SystemExit(2)
     source_queue = build_source_queue(source_inventory)
+    ingress_policy = load_ingress_policy(run_profile)
+    run_profile["catalog"] = source_catalog if isinstance(source_catalog, list) else []
+    feed_class_map: dict[str, str] = {}
+    for entry in source_inventory.get("catalog") or []:
+        if isinstance(entry, dict) and entry.get("id"):
+            feed_class_map[str(entry["id"])] = str(entry.get("source_class") or entry.get("class") or "C3").upper()
 
     social_urls = (sources.get("social_browser", {}) or {}).get("urls", [])
-    rss_snapshot = collect_rss_snapshot(rss_feeds if isinstance(rss_feeds, list) else [], STAGE_BUDGETS_SEC["rss"])
+    rss_snapshot = collect_rss_snapshot(
+        rss_feeds if isinstance(rss_feeds, list) else [],
+        STAGE_BUDGETS_SEC["rss"],
+        feed_class_map=feed_class_map,
+        items_per_feed_by_class=ingress_policy.items_per_feed_by_class,
+    )
     websites_snapshot = probe_websites(websites if isinstance(websites, list) else [], STAGE_BUDGETS_SEC["websites"])
     telegram_snapshot = collect_telegram_snapshot(tg_channels, STAGE_BUDGETS_SEC["telegram"])
     try:
@@ -4759,6 +5251,30 @@ def main() -> None:
         rss_snapshot.get("items", []),
         social_snapshot.get("items", []),
     )
+    priority_retry_metrics: dict = {"enabled": False}
+    if ingress_policy.priority_retry_enabled:
+        retry_targets = collect_retry_targets(
+            source_inventory=source_inventory,
+            source_queue=source_queue,
+            rss_snapshot=rss_snapshot,
+            websites_snapshot=websites_snapshot,
+            telegram_snapshot=telegram_snapshot,
+            policy=ingress_policy,
+        )
+        if retry_targets:
+            priority_retry_metrics = run_priority_retry_pass(
+                sys.modules[__name__],
+                targets=retry_targets,
+                policy=ingress_policy,
+                rss_feeds=rss_feeds if isinstance(rss_feeds, list) else [],
+                websites=websites if isinstance(websites, list) else [],
+                tg_channels=tg_channels,
+            )
+            if priority_retry_metrics.get("items"):
+                rss_snapshot["items"] = merge_rss_and_telegram_news_items(
+                    rss_snapshot.get("items", []),
+                    priority_retry_metrics.get("items", []),
+                )
     existing_trace_keys = {}
     for item in rss_snapshot.get("per_source", []):
         if item.get("source_id"):
@@ -4782,11 +5298,24 @@ def main() -> None:
             existing_trace_keys[item.get("source_id")] = True
         if item.get("url"):
             existing_trace_keys[item.get("url")] = True
-    catalog_gap_snapshot = collect_catalog_gap_snapshot(
-        source_inventory.get("catalog", []),
-        existing_trace_keys,
-        max(STAGE_BUDGETS_SEC["fallback"], 60.0),
-    )
+    if ingress_policy.catalog_gap_collect_content:
+        catalog_gap_snapshot = collect_catalog_gap_content(
+            sys.modules[__name__],
+            catalog=source_inventory.get("catalog", []),
+            existing_traces=existing_trace_keys,
+            policy=ingress_policy,
+        )
+    else:
+        catalog_gap_snapshot = collect_catalog_gap_snapshot(
+            source_inventory.get("catalog", []),
+            existing_trace_keys,
+            max(STAGE_BUDGETS_SEC["fallback"], 60.0),
+        )
+    if catalog_gap_snapshot.get("items"):
+        rss_snapshot["items"] = merge_rss_and_telegram_news_items(
+            rss_snapshot.get("items", []),
+            catalog_gap_snapshot.get("items", []),
+        )
     browser_fallback_snapshot = run_browser_fallback_for_sites(websites_snapshot, STAGE_BUDGETS_SEC["fallback"])
     if browser_fallback_snapshot.get("items"):
         rss_snapshot["items"] = merge_rss_and_telegram_news_items(
@@ -4795,6 +5324,27 @@ def main() -> None:
         )
     newsnow_snapshot = run_newsnow_collector(timeout_sec=int(STAGE_BUDGETS_SEC["newsnow"]))
     fallback_snapshot = collect_newsnow_fallback(newsnow_snapshot, STAGE_BUDGETS_SEC["fallback"])
+    merged_items, ingress_cap_metrics = apply_ingress_cap_to_merged_items(
+        rss_snapshot.get("items", []),
+        catalog=source_inventory.get("catalog", []),
+        source_queue=source_queue,
+        ingress_policy=ingress_policy,
+    )
+    rss_snapshot["items"] = merged_items
+    rss_snapshot["ingress_cap_metrics"] = ingress_cap_metrics
+    rss_snapshot["priority_retry"] = priority_retry_metrics
+    try:
+        from ingress_seen import filter_items_by_seen, load_seen_index, skip_seen_enabled
+
+        seen_index = load_seen_index()
+        filtered_items, ingress_skipped_seen = filter_items_by_seen(merged_items, index=seen_index)
+        rss_snapshot["items"] = filtered_items
+        rss_snapshot["ingress_seen_metrics"] = {
+            "enabled": skip_seen_enabled(),
+            "skipped_seen_items": ingress_skipped_seen,
+        }
+    except Exception as exc:  # noqa: BLE001
+        rss_snapshot["ingress_seen_metrics"] = {"enabled": False, "error": str(exc)}
     worker_candidates: list[dict] = []
     worker_filter_metrics: dict = {}
     try:
@@ -4861,23 +5411,27 @@ def main() -> None:
         },
         "availability_note": access_note,
     }
-    anti_hallucination_guard = build_anti_hallucination_guard(source_snapshots, evidence_table)
-    output_quality_linter = build_output_quality_linter(evidence_table)
-    news_assessments_payload = build_news_assessments(evidence_table, source_snapshots)
-    quality_gates = run_quality_gates(news_assessments_payload)
-    source_coverage = build_source_coverage_report(source_inventory, source_snapshots, evidence_table, sources)
     vector_metrics_summary: dict = {"enabled": ENABLE_EMBEDDING, "embedding_model": EMBEDDING_MODEL}
     if VECTOR_METRICS_FILE.exists():
         try:
             vector_metrics_summary = json.loads(VECTOR_METRICS_FILE.read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001
             pass
+    anti_hallucination_guard = build_anti_hallucination_guard(
+        source_snapshots,
+        evidence_table,
+        vector_metrics_summary,
+    )
+    output_quality_linter = build_output_quality_linter(evidence_table)
+    news_assessments_payload = build_news_assessments(evidence_table, source_snapshots)
+    quality_gates = run_quality_gates(news_assessments_payload)
+    source_coverage = build_source_coverage_report(source_inventory, source_snapshots, evidence_table, sources)
 
     payload = {
         "ingest_queue": ingest_drain_metrics,
         "run_context": {
             "generated_at_utc": utc_now,
-            "target_reports": ["06:30", "18:30"],
+            "target_reports": ["05:30", "17:30"],
             "language": "ru",
             "report_type": run_profile.get("report_type"),
             "source_window_hours": run_profile.get("window_hours"),

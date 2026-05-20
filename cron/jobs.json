@@ -20,18 +20,18 @@
       "schedule_display": "30 5 * * *",
       "repeat": {
         "times": null,
-        "completed": 34
+        "completed": 38
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.854707+03:00",
-      "next_run_at": "2026-05-18T05:30:00+03:00",
-      "last_run_at": "2026-05-17T06:27:43.335828+03:00",
+      "next_run_at": "2026-05-21T05:30:00+03:00",
+      "last_run_at": "2026-05-20T14:30:11.824011+03:00",
       "last_status": "ok",
       "last_error": null,
-      "last_delivery_error": null,
+      "last_delivery_error": "delivery error: Email not configured (EMAIL_ADDRESS, EMAIL_PASSWORD, EMAIL_SMTP_HOST required)",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -51,21 +51,21 @@
       "script": "/home/maksim/.hermes/digest/scripts/dynamic_keywords_job.py",
       "schedule": {
         "kind": "cron",
-        "expr": "15 5 * * *",
-        "display": "15 5 * * *"
+        "expr": "45 4 * * *",
+        "display": "45 4 * * *"
       },
-      "schedule_display": "15 5 * * *",
+      "schedule_display": "45 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 8
+        "completed": 10
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-08T22:00:00+03:00",
-      "next_run_at": "2026-05-18T05:15:00+03:00",
-      "last_run_at": "2026-05-17T05:26:19.351563+03:00",
+      "next_run_at": "2026-05-21T04:45:00+03:00",
+      "last_run_at": "2026-05-20T05:08:05.659554+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -76,7 +76,7 @@
     },
     {
       "id": "98f607388167",
-      "name": "Military Digest 18:30",
+      "name": "Military Digest 17:30",
       "prompt": "\u0412\u044b\u043f\u043e\u043b\u043d\u0438 \u0444\u0438\u043d\u0430\u043b\u044c\u043d\u0443\u044e \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044e \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0441\u0432\u043e\u0434\u043a\u0438 \u043f\u043e \u0438\u043d\u0441\u0442\u0440\u0443\u043a\u0446\u0438\u0438 /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. \u041e\u043f\u0438\u0440\u0430\u0439\u0441\u044f \u043d\u0430 \u043a\u0440\u0430\u0442\u043a\u0438\u0439 Script Output (\u043c\u0435\u0442\u0440\u0438\u043a\u0438 \u0438 \u043f\u0443\u0442\u0438) \u0438 \u043f\u043e\u043b\u043d\u044b\u0435 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442\u044b \u0432 digest/runtime/.",
       "skills": [
         "military-digest-publish"
@@ -85,24 +85,24 @@
       "model": "qwen/qwen3.5-9b",
       "provider": "custom:lmstudio",
       "base_url": "http://192.168.2.107:1234/v1",
-      "script": "/home/maksim/.hermes/scripts/digest_collect_sources_1830.py",
+      "script": "/home/maksim/.hermes/scripts/digest_collect_sources_1730.py",
       "schedule": {
         "kind": "cron",
-        "expr": "30 18 * * *",
-        "display": "30 18 * * *"
+        "expr": "30 17 * * *",
+        "display": "30 17 * * *"
       },
-      "schedule_display": "30 18 * * *",
+      "schedule_display": "30 17 * * *",
       "repeat": {
         "times": null,
-        "completed": 21
+        "completed": 26
       },
-      "enabled": true,
-      "state": "scheduled",
-      "paused_at": null,
-      "paused_reason": null,
+      "enabled": false,
+      "state": "paused",
+      "paused_at": "2026-05-20T17:04:53.984863+03:00",
+      "paused_reason": "\u0442\u0435\u0441\u0442\u0438\u0440\u043e\u0432\u0430\u043d\u0438\u0435 \u0441\u0431\u043e\u0440\u043a\u0438 \u0434\u0430\u0439\u0434\u0436\u0435\u0441\u0442\u0430",
       "created_at": "2026-04-25T14:48:04.858914+03:00",
-      "next_run_at": "2026-05-17T18:30:00+03:00",
-      "last_run_at": "2026-05-16T21:06:14.369692+03:00",
+      "next_run_at": "2026-05-20T17:30:00+03:00",
+      "last_run_at": "2026-05-20T16:08:29.269174+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -131,18 +131,18 @@
       "schedule_display": "0 7 * * 1",
       "repeat": {
         "times": null,
-        "completed": 3
+        "completed": 4
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-26T22:48:00+03:00",
-      "next_run_at": "2026-05-18T07:00:00+03:00",
-      "last_run_at": "2026-05-11T07:40:42.567435+03:00",
-      "last_status": "ok",
-      "last_error": null,
-      "last_delivery_error": "platform 'email' not configured/enabled",
+      "next_run_at": "2026-05-25T07:00:00+03:00",
+      "last_run_at": "2026-05-18T09:17:27.519551+03:00",
+      "last_status": "error",
+      "last_error": "Digest pipeline incomplete and editorial_chain is missing or stale; publish agent skipped to avoid delivering cached digest.",
+      "last_delivery_error": null,
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -206,15 +206,15 @@
       "schedule_display": "10 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 19
+        "completed": 22
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T16:11:47.068782+03:00",
-      "next_run_at": "2026-05-18T04:10:00+03:00",
-      "last_run_at": "2026-05-17T04:15:27.620710+03:00",
+      "next_run_at": "2026-05-21T04:10:00+03:00",
+      "last_run_at": "2026-05-20T04:14:22.891841+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -245,15 +245,15 @@
       "schedule_display": "0 5,17 * * *",
       "repeat": {
         "times": null,
-        "completed": 22
+        "completed": 28
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-07T19:25:58.350190+03:00",
-      "next_run_at": "2026-05-17T17:00:00+03:00",
-      "last_run_at": "2026-05-17T05:05:12.509860+03:00",
+      "next_run_at": "2026-05-21T05:00:00+03:00",
+      "last_run_at": "2026-05-20T17:06:10.274382+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -268,5 +268,5 @@
       "workdir": "/home/maksim/.hermes/skills/telegram-social-media-analysis"
     }
   ],
-  "updated_at": "2026-05-17T06:27:43.338439+03:00"
+  "updated_at": "2026-05-20T17:06:10.275230+03:00"
 }

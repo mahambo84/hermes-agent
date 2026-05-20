@@ -4,18 +4,23 @@
 1. Прочитай /home/maksim/.hermes/digest_style_rules.yaml (редакционная политика).
 2. Прочитай /home/maksim/.hermes/digest/prompts/military_digest_prompt.txt (формат выпуска).
 3. Прочитай артефакты конвейера (полные тексты, не опирайся только на Script Output):
-   - /home/maksim/.hermes/digest/runtime/digest_draft_latest.json
+   - /home/maksim/.hermes/digest/runtime/editorial_chain_latest.json — **основной** источник текста (`final_text`), если `status`=ok и есть `[N]`
+   - /home/maksim/.hermes/digest/runtime/digest_assembled_latest.json — запасной (`digest_text`), если editorial пуст или без цитат
+   - /home/maksim/.hermes/digest/runtime/digest_draft_latest.json — только для метаданных и degraded
    - /home/maksim/.hermes/digest/runtime/evidence_table_latest.json
    - при необходимости: /home/maksim/.hermes/digest/runtime/news_assessments_latest.json (source_availability_report)
-4. `editorial_chain_latest.json` — **не** копируй `final_text` в выпуск: там часто служебный отчёт редактора, а не сводка.
-5. Сформируй итоговую сводку на русском языке по правилам из YAML и промпта.
-6. Не повторяй этапы SourceCollectors/Normalizer/Embedder вручную — они уже выполнены скриптом.
-7. При частичных данных укажи ограничения явно; не используй [SILENT] для планового cron-слота.
-8. Твой финальный ответ будет доставлен автоматически — не вызывай send_message.
+4. **Не пересобирай** сводку с нуля из буллетов: возьми готовый текст editorial/assembled, при необходимости подправь шапку/нумерацию `[N]`/блок ИСТОЧНИКИ по YAML (минимальные правки).
+5. Не повторяй этапы SourceCollectors/Normalizer/Embedder/digestAssembler вручную — они уже выполнены скриптом.
+6. При частичных данных укажи ограничения явно; не используй [SILENT] для планового cron-слота.
+7. Твой финальный ответ будет доставлен автоматически — не вызывай send_message.
 
 ## Формат ответа (обязательно)
 
 - Первые строки ответа — только шапка выпуска: `ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА` и дата `(мск)`.
+- Каждый факт в основном корпусе заканчивается индексом источника `[N]` (сквозная нумерация по выпуску).
+- После основного текста (вне лимита 10000 символов сводки, отдельным блоком в том же ответе) добавь нумерованный список источников:
+  `[1] URL` на каждую строку; порядок индексов строго соответствует появлению `[N]` в тексте.
+- Бери URL из `news_assessments[].citations`, `evidence_table.events[].source_url` и `storyline_merge.source_urls` при наличии.
 - Запрещено в доставляемом тексте: английский язык, рассуждения вслух, фразы вроде «Based on», «Let me», «I'll now», описание своих действий («прочитаю», «сформирую»).
 - Если `vector_metrics.ok` = false в Script Output — в [EDITORIAL_NOTES] укажи fallback на semantic_key; не пиши «embedding_model недоступен», если в метриках нет явной ошибки модели.
 
@@ -28,7 +33,7 @@ Script Output содержит только сводку метрик и пут�
 - `fatal_error`, `source_inventory_validation_failed`, `worker_error` без успешного evidence
 
 Перед публикацией сверь свежесть:
-1. `editorial_chain_latest.json`: `status` = `ok`, `generated_at` / `generated_at_utc` не старше 3 часов от текущего UTC слота (только для проверки свежести, не для копирования текста).
+1. `editorial_chain_latest.json` или `digest_assembled_latest.json`: `status` = `ok`, `generated_at_utc` не старше 3 часов.
 2. `evidence_table_latest.json`: `generated_at_utc` не старше 3 часов; `events_total` > 0 для планового daily_full.
-3. Если editorial свежий, но collect упал — пометь выпуск **degraded**, укажи ограничения; не выдавай полный выпуск как будто прогон 05:30 завершился успешно.
+3. Если editorial/assembled свежие, но collect упал — пометь выпуск **degraded**, укажи ограничения.
 4. При невозможности подтвердить свежесть — краткое сообщение об ошибке конвейера вместо полной сводки из кэша.

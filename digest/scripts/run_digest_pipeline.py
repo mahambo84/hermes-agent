@@ -34,7 +34,7 @@ assessments пустым массивом, потому что source_queue со
 
 Использование
 -------------
-    # Cron daily (6:30 / 18:30):
+    # Cron daily (05:30 / 17:30):
     run_digest_pipeline.py --mode daily
 
     # Cron weekly (Mon 7:00):
@@ -414,12 +414,12 @@ def _infer_daily_slot() -> str:
     hour = int(local_now.hour)
     minute = int(local_now.minute)
     total_min = hour * 60 + minute
-    morning_target = 6 * 60 + 30
-    evening_target = 18 * 60 + 30
+    morning_target = 5 * 60 + 30
+    evening_target = 17 * 60 + 30
     if abs(total_min - morning_target) <= 90:
-        return "06:30"
+        return "05:30"
     if abs(total_min - evening_target) <= 90:
-        return "18:30"
+        return "17:30"
     return "other"
 
 
@@ -1089,7 +1089,25 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             logger.log(f"WARN: news_assessments_latest.json не парсится: {exc}")
 
-    # ── Stage 3b: editorial_chain (тройная LLM-редакция) ──────────────────────
+    # ── Stage 3a: digest_assembly_cascade (digestAssemblerAgent + editor/critic/analyst) ─
+    assembly_env = os.environ.get("DIGEST_ASSEMBLY_CASCADE", "").strip().lower()
+    run_assembly = assembly_env not in ("0", "false", "no", "off")
+    if not assembly_env:
+        run_assembly = str(env.get("DIGEST_PIPELINE_BACKEND") or "hermes_delegate").strip().lower() == "hermes_delegate"
+    if run_assembly:
+        r_asm = run_stage(
+            "digest_assembly_cascade",
+            [py, str(SCRIPTS_DIR / "digest_assembly_cascade.py"), "--mode", args.mode],
+            env,
+            int(env.get("DIGEST_ASSEMBLY_CASCADE_TIMEOUT_SEC") or timeouts.get("editorial", 3600)),
+            logger,
+        )
+        summary["stages"].append(r_asm)
+        if not r_asm.get("ok"):
+            summary["status_label"] = "DEGRADED"
+            summary["alerts"].append("digest_assembly_cascade_failed")
+
+    # ── Stage 3b: editorial_chain (terminology + style на тексте assembler) ───
     editorial_env_flag = os.environ.get("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1").strip().lower()
     if editorial_env_flag not in ("0", "false", "no", "off"):
         r = run_stage(

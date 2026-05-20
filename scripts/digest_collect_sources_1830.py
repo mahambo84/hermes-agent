@@ -1,38 +1,13 @@
 #!/usr/bin/env python3
-"""Профиль 18:30: полный каталог sources.yaml (200+)."""
+"""Deprecated alias: forwards to 17:30 slot runner."""
 
 from __future__ import annotations
 
-import os
-import runpy
-import subprocess
 import sys
 from pathlib import Path
 
-_SCRIPTS = Path(__file__).resolve().parent.parent / "digest" / "scripts"
-sys.path.insert(0, str(_SCRIPTS))
-from digest_collect_env import apply_collect_env, apply_llm_selection_defaults  # noqa: E402
-
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from digest_collect_daily_runner import run_daily_slot  # noqa: E402
 
 if __name__ == "__main__":
-    sources = apply_collect_env("daily_full", mode="daily")
-    apply_llm_selection_defaults()
-    os.environ.setdefault("HERMES_HYBRID_REVIEW_THRESHOLD", "1.0")
-    print(f"## DIGEST_SOURCES_CATALOG path={sources} profile=daily_full slot=18:30", flush=True)
-    runpy.run_path(str(_SCRIPTS / "collect_sources.py"), run_name="__main__")
-    mode = os.environ.get("HERMES_DIGEST_MODE", "daily")
-    subprocess.run(
-        [
-            sys.executable,
-            str(_SCRIPTS / "digest_pipeline_orchestrator.py"),
-            "--mode",
-            mode,
-            "--backend",
-            os.environ.get("DIGEST_PIPELINE_BACKEND", "hermes_delegate"),
-        ],
-        check=False,
-    )
-    runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
-    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: E402
-
-    run_editorial_chain_subprocess()
+    raise SystemExit(run_daily_slot("17:30"))

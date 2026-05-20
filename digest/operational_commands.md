@@ -35,8 +35,8 @@ Dry-run (без сбора): `--dry-run`.
 
 ## Плановые выпуски
 
-- `Military Digest 05:30` — автоматически в 05:30
-- `Military Digest 18:30` — автоматически в 18:30
+- `Military Digest 05:30` — автоматически в 05:30 (окно ingest **12 ч**)
+- `Military Digest 17:30` — автоматически в 17:30 (окно ingest **12 ч**)
 - `Military Digest Weekly 7.00` — автоматически в понедельник 07:00 (Hermes-cron; почта — тот же текст, что в Telegram, если в задаче указан `deliver` с `email`)
 
 ### Два контура доставки (куда «приходит» дайджест)
@@ -92,6 +92,44 @@ python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py --re
 | `delegation.max_concurrent_children` в `config.yaml` | Должно быть ≥ 3 для одного `delegate_task` с тремя leaf-задачами на событие. |
 
 Эмбеддинги в evidence (`vector.nearest_neighbors` в [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py)) при включённом флаге выше; оркестратор их не пересчитывает.
+
+## Блокировка пайплайна (flock) и ускорение повторного collect
+
+Общий lock для Hermes prerun ([`scripts/digest_collect_daily_runner.py`](/home/maksim/.hermes/scripts/digest_collect_daily_runner.py)) и email-обёртки [`run_digest_pipeline.sh`](/home/maksim/.hermes/digest/scripts/run_digest_pipeline.sh):
+
+- Файл: `digest/runtime/locks/digest_pipeline_{daily|weekly}.lock`
+- По умолчанию **включено**: `HERMES_DIGEST_PIPELINE_LOCK=1` (отключить: `0`/`false`)
+- Второй параллельный прогон печатает `## DIGEST_PIPELINE_LOCKED` и завершается с кодом **0** (не `PIPELINE_INCOMPLETE`)
+- Hermes cron при lock и **свежем** `editorial_chain_latest.json` доставляет editorial; иначе — статус `PIPELINE_LOCKED` в cron-output
+
+**Перед ручным prerun:**
+
+```bash
+ps aux | grep -E 'digest_collect|digest_pipeline_orchestrator' | grep -v grep
+ls -la /home/maksim/.hermes/digest/runtime/locks/
+```
+
+Не запускайте второй `nohup …digest_collect_sources_*.py`, пока lock занят или идёт orchestrator.
+
+| Переменная | Назначение |
+|------------|------------|
+| `HERMES_INGRESS_SKIP_SEEN` | `1` — пропуск уже виденных URL **до** fulltext/LLM (по умолчанию **0**; включать после одного успешного слота) |
+| `HERMES_INGRESS_SEEN_TTL_HOURS` | TTL индекса seen (по умолчанию **16**, как `DUPLICATE_WINDOW_HOURS`) |
+| `HERMES_WEBSITE_PAGE_CACHE` | `1` — при неизменённом HTML listing page переиспользовать распарсенные items (`website_page_cache.json`) |
+| `HERMES_LLM_SELECTION_RETRY_ON_EMPTY` | `1` (по умолчанию) — повторный delegate при `empty_decisions` с укороченным batch |
+| `HERMES_DIGEST_ORCHESTRATOR_RESUME` | `1` — resume незавершённого `digest/runtime/pipeline/<run_id>/` вместо нового прогона |
+| `DIGEST_PIPELINE_RESUME_RUN_ID` | Явный run_id для `--resume` (приоритет над авто-поиском) |
+
+Метрики skip: `ingress_seen_metrics` в stdout collect, `ingress_seen` в evidence/postmortem (`degradation_postmortem.log`). Диагностика LLM selection: `digest/runtime/llm_selection_diagnostics_latest.json`.
+
+**Resume оркестратора** (после обрыва, lock свободен):
+
+```bash
+export HERMES_DIGEST_ORCHESTRATOR_RESUME=1
+python3 /home/maksim/.hermes/scripts/digest_collect_sources_1730.py
+# или явно:
+python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py --resume RUN_ID
+```
 
 ## Контроль состояния
 
@@ -178,7 +216,7 @@ ReliefWeb RSS (`reliefweb_updates`, [updates/rss.xml](https://reliefweb.int/upda
 - Проба ленты: `python3 /home/maksim/.hermes/digest/scripts/source_probe.py --id reliefweb_updates`
 - В каталоге для ленты задан `fetch_profile: flaresolverr` (цепочка static → playwright → flare в `collect_single_feed`)
 
-Embedding-стек (cron **05:30** / **18:30**, векторная кластеризация):
+Embedding-стек (cron **05:30** / **17:30**, векторная кластеризация):
 
 - Прокси: `hermes-embedding-proxy.service` (user systemd), порт **8092**, health: `curl -s http://127.0.0.1:8092/healthz`
 - LMStudio на `192.168.2.107:1234` с моделью **`text-embedding-mxbai-embed-large-v1`** (загружена и отвечает на `/v1/embeddings`)
@@ -198,13 +236,33 @@ systemctl --user enable hermes-embedding-proxy.service   # автозапуск 
 
 - `python3 /home/maksim/.hermes/scripts/digest_collect_sources.py` — on-demand (профиль `daily_ondemand`)
 - `python3 /home/maksim/.hermes/scripts/digest_collect_sources_0630.py` — cron 05:30 (`daily_full`)
-- `python3 /home/maksim/.hermes/scripts/digest_collect_sources_1830.py` — cron 18:30 (`daily_full`)
+- `python3 /home/maksim/.hermes/scripts/digest_collect_sources_1730.py` — cron 17:30 (`daily_full`)
+- `python3 /home/maksim/.hermes/scripts/digest_collect_sources_1830.py` — устаревший alias → `digest_collect_sources_1730.py`
 - `python3 /home/maksim/.hermes/scripts/digest_collect_sources_weekly.py` — cron пн 07:00 (`weekly_full`)
 - `python3 /home/maksim/.hermes/digest/scripts/run_digest_pipeline.py --mode daily` — email-пайплайн с тем же каталогом
 
 В stdout обёрток ищите маркер: `## DIGEST_SOURCES_CATALOG path=...`
 
-Переменная окружения **`HERMES_DIGEST_WINDOW_HOURS`** (целое число часов): окно включения публикаций в evidence для режима **daily** в [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py). Если не задана, используется **48 часов**, в соответствии с `policies.novelty.window_hours` в [`contracts.yaml`](/home/maksim/.hermes/digest/contracts.yaml). Режим **weekly** не затрагивается.
+Переменная окружения **`HERMES_DIGEST_WINDOW_HOURS`** (целое число часов): окно включения публикаций в evidence для режима **daily** в [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py). Для cron-слотов **05:30** / **17:30** профиль `daily_full` выставляет **12 часов** (два выпуска в сутки покрывают 24 ч без дублирования 48-часового окна). Режим **weekly** не затрагивается.
+
+### Диагностика конвейера и orphan-воркеры
+
+```bash
+python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_health.py
+python3 /home/maksim/.hermes/digest/scripts/digest_editorial_diagnostics.py
+python3 /home/maksim/.hermes/digest/scripts/digest_reap_workers.py --dry-run
+python3 /home/maksim/.hermes/digest/scripts/kpi_report.py --days 7
+```
+
+Дожим после обрыва cron (оркестратор жив, assemble/editorial не выполнены):
+
+```bash
+/home/maksim/.hermes/digest/scripts/digest_wait_orchestrator_then_finish.sh --pid ORCH_PID --run-id RUN_ID
+# опционально контрольный прогон 12 ч после паузы LM:
+# ... --control-12h --pause-sec 1800
+```
+
+Рекомендация в `digest_pipeline_health.py`: `wait` (прогон жив), `ok_to_publish`, `reap_or_investigate`. При **живом** прогрессе (`events_done` растёт, mtime артефактов <15 мин) процессы **не** завершать. KPI за 7 дней — ежедневная проверка после внедрения.
 
 VPN (только вручную через Amnezia GUI — **HERMES_VPN_MANUAL_ONLY=1** по умолчанию в cron/collect):
 

@@ -224,7 +224,7 @@ entities:
     fields:
       run_id: string
       report_time: datetime
-      report_type: enum[daily_0630, daily_1830, weekly_monday_0630]
+      report_type: enum[daily_0530, daily_1730, weekly_monday_0700]
       text: string
       char_count: integer
       events_included: list[string]
@@ -288,7 +288,7 @@ policies:
     significance_base_threshold: 6
     include_below_threshold_if_space_available: true
   novelty:
-    window_hours: 48
+    window_hours: 12
     publish_duplicates_without_novelty: false
   quality:
     require_rf_interest_link: true

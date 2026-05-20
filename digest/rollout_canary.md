@@ -14,10 +14,21 @@
 - На запуске векторного этапа обязательно проверяется передача `HERMES_DIGEST_STAGE=embedding` в диспетчер модели.
 
 ## Этапы запуска
-1. Запуск новой схемы на 20% выпусков (`daily_0630`, `daily_1830`, `weekly_monday_0630`).
+1. Запуск новой схемы на 20% выпусков (`daily_0530`, `daily_1730`, `weekly_monday_0700`).
 2. Сравнение KPI со старой схемой за 7 суток.
 3. Расширение на 50% выпусков после прохождения порогов.
 4. Полный перевод при стабильном прохождении гейтов качества.
+
+## KPI канарейки ingress (3–5 суток)
+
+| Метрика | Где смотреть | Цель |
+|---------|--------------|------|
+| `attempted_ratio` | `source_coverage_latest.json` | рост к 0.85+ |
+| `events_total` | `evidence_table_latest.json` | daily 18–35 при нормальном RSS |
+| `embedding_input_fulltext_count / embedding_texts_total` | `vector_metrics_latest.json` | ≥ 0.6 |
+| `duplicates_detected` | `evidence_table_latest.json` | weekly: снижение при historical kNN |
+| `dropped_by_global_cap` | `rss.ingress_cap_metrics` в collect payload | контроль обрезки |
+| `content_gap_count` | `source_coverage_latest.json` | снижение после catalog_gap collect |
 
 ## Контрольные KPI
 - Доля новостей с валидной субъектной разметкой: >= 95%.

@@ -15,23 +15,27 @@ Profile = Literal["daily_full", "daily_ondemand", "weekly_full", "topic_brief_fu
 # * Бюджеты стадий (сек) по профилю — согласованы с resolve_collect_timeout_sec в run_digest_pipeline.py.
 _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
     "daily_full": {
+        "HERMES_DIGEST_WINDOW_HOURS": "12",
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "120",
         "HERMES_DIGEST_STAGE_BUDGET_WEBSITES_SEC": "420",
         "HERMES_WEBSITES_PER_URL_TIMEOUT_SEC": "12",
         "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "300",
         "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "900",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "120",
-        "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "120",
+        "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "240",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "30",
         "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
+        "HERMES_STRICT_FULLTEXT_WORKERS": "6",
         "DIGEST_COLLECT_TIMEOUT_SEC": "5400",
-        "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "3600",
+        "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "4500",
+        "HERMES_INGRESS_MAX_MERGED_ITEMS": "350",
+        "HERMES_EVIDENCE_TOP_K": "150",
         "DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC": "1500",
         "DIGEST_EDITORIAL_CHAIN_TIMEOUT_SEC": "1800",
         "DIGEST_EDITORIAL_STAGE_TIMEOUT_SEC": "1200",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "8",
-        "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
+        "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "6",
     },
     "daily_ondemand": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "90",
@@ -49,7 +53,7 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
         "DIGEST_EDITORIAL_STAGE_TIMEOUT_SEC": "1200",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "6",
-        "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
+        "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "6",
     },
     "weekly_full": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "150",
@@ -57,17 +61,20 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
         "HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC": "360",
         "HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC": "1200",
         "HERMES_DIGEST_STAGE_BUDGET_FALLBACK_SEC": "150",
-        "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "150",
+        "HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC": "300",
         "HERMES_DIGEST_STAGE_BUDGET_NEWSNOW_SEC": "45",
         "HERMES_DIGEST_TG_POSTS_PER_CHANNEL": "12",
+        "HERMES_STRICT_FULLTEXT_WORKERS": "6",
         "DIGEST_COLLECT_TIMEOUT_SEC": "5400",
-        "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "4200",
+        "DIGEST_MULTI_AGENT_TIMEOUT_SEC": "5040",
+        "HERMES_INGRESS_MAX_MERGED_ITEMS": "450",
+        "HERMES_EVIDENCE_TOP_K": "200",
         "DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC": "1500",
         "DIGEST_EDITORIAL_CHAIN_TIMEOUT_SEC": "1800",
         "DIGEST_EDITORIAL_STAGE_TIMEOUT_SEC": "1200",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "8",
-        "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
+        "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "6",
     },
     "topic_brief_full": {
         "HERMES_DIGEST_STAGE_BUDGET_RSS_SEC": "180",
@@ -81,7 +88,7 @@ _PROFILE_BUDGETS: dict[Profile, dict[str, str]] = {
         "DIGEST_COLLECT_TIMEOUT_SEC": "5400",
         "HERMES_RSS_MAX_WORKERS": "6",
         "HERMES_WEBSITES_MAX_WORKERS": "8",
-        "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "2",
+        "HERMES_SOCIAL_BROWSER_MAX_WORKERS": "6",
     },
 }
 
@@ -134,6 +141,120 @@ def _load_digest_pipeline_config() -> dict:
     except Exception:  # noqa: BLE001
         pass
     return {}
+
+
+def _apply_ingress_and_relevance_from_config(profile: Profile) -> None:
+    """HERMES_INGRESS_* / hybrid thresholds из config.yaml digest_pipeline."""
+    dp = _load_digest_pipeline_config()
+    ingress = dp.get("ingress") if isinstance(dp.get("ingress"), dict) else {}
+    relevance = dp.get("relevance") if isinstance(dp.get("relevance"), dict) else {}
+    profiles = ingress.get("profiles") if isinstance(ingress.get("profiles"), dict) else {}
+    prof_block = profiles.get(profile) if isinstance(profiles.get(profile), dict) else {}
+    if prof_block.get("max_merged_items_total") is not None:
+        os.environ.setdefault(
+            "HERMES_INGRESS_MAX_MERGED_ITEMS",
+            str(int(prof_block["max_merged_items_total"])),
+        )
+    if prof_block.get("evidence_top_k") is not None:
+        os.environ.setdefault("HERMES_EVIDENCE_TOP_K", str(int(prof_block["evidence_top_k"])))
+    by_class = ingress.get("items_per_feed_by_class") if isinstance(ingress.get("items_per_feed_by_class"), dict) else {}
+    for cls in ("C1", "C2", "C3", "C4", "C5"):
+        if by_class.get(cls) is not None:
+            os.environ.setdefault(f"HERMES_INGRESS_ITEMS_PER_FEED_{cls}", str(int(by_class[cls])))
+    pr = ingress.get("priority_retry") if isinstance(ingress.get("priority_retry"), dict) else {}
+    if pr.get("enabled") is not None:
+        os.environ.setdefault(
+            "HERMES_PRIORITY_RETRY_ENABLED",
+            "1" if pr.get("enabled") else "0",
+        )
+    if pr.get("budget_sec") is not None:
+        os.environ.setdefault("HERMES_PRIORITY_RETRY_BUDGET_SEC", str(int(pr["budget_sec"])))
+    if pr.get("max_sources") is not None:
+        os.environ.setdefault("HERMES_PRIORITY_RETRY_MAX_SOURCES", str(int(pr["max_sources"])))
+    gap = ingress.get("catalog_gap") if isinstance(ingress.get("catalog_gap"), dict) else {}
+    if gap.get("collect_content") is not None:
+        os.environ.setdefault(
+            "HERMES_CATALOG_GAP_COLLECT_CONTENT",
+            "1" if gap.get("collect_content") else "0",
+        )
+    if gap.get("budget_sec") is not None:
+        os.environ.setdefault("HERMES_CATALOG_GAP_BUDGET_SEC", str(int(gap["budget_sec"])))
+    ft = ingress.get("fulltext") if isinstance(ingress.get("fulltext"), dict) else {}
+    if ft.get("include_telegram") is not None:
+        os.environ.setdefault(
+            "HERMES_FULLTEXT_INCLUDE_TELEGRAM",
+            "1" if ft.get("include_telegram") else "0",
+        )
+    if ft.get("embedding_fallback_warn_ratio") is not None:
+        os.environ.setdefault(
+            "HERMES_EMBEDDING_FALLBACK_WARN_RATIO",
+            str(float(ft["embedding_fallback_warn_ratio"])),
+        )
+    emb = dp.get("embedding") if isinstance(dp.get("embedding"), dict) else {}
+    if emb.get("batch_size") is not None:
+        os.environ.setdefault("HERMES_EMBEDDING_BATCH_SIZE", str(int(emb["batch_size"])))
+    if emb.get("timeout_seconds") is not None:
+        os.environ.setdefault("HERMES_EMBEDDING_TIMEOUT_SEC", str(int(emb["timeout_seconds"])))
+    if emb.get("retries") is not None:
+        os.environ.setdefault("HERMES_EMBEDDING_RETRIES", str(int(emb["retries"])))
+    thr = emb.get("thresholds") if isinstance(emb.get("thresholds"), dict) else {}
+    if thr.get("duplicate") is not None:
+        os.environ.setdefault("HERMES_VECTOR_THRESHOLD_DUP", str(float(thr["duplicate"])))
+    if thr.get("update") is not None:
+        os.environ.setdefault("HERMES_VECTOR_THRESHOLD_UPDATE", str(float(thr["update"])))
+    if thr.get("duplicate_weekly") is not None:
+        os.environ.setdefault("HERMES_VECTOR_THRESHOLD_DUP_WEEKLY", str(float(thr["duplicate_weekly"])))
+    storage = emb.get("storage") if isinstance(emb.get("storage"), dict) else {}
+    if storage.get("duckdb_path"):
+        os.environ.setdefault("HERMES_VECTOR_DUCKDB_PATH", str(storage["duckdb_path"]))
+    if storage.get("parquet_dir"):
+        os.environ.setdefault("HERMES_VECTOR_PARQUET_DIR", str(storage["parquet_dir"]))
+    hist = emb.get("historical_knn") if isinstance(emb.get("historical_knn"), dict) else {}
+    if hist.get("enabled") is not None:
+        os.environ.setdefault(
+            "HERMES_VECTOR_HISTORICAL_KNN",
+            "1" if hist.get("enabled") else "0",
+        )
+    if relevance.get("hybrid_include_threshold") is not None:
+        os.environ.setdefault(
+            "HERMES_HYBRID_INCLUDE_THRESHOLD",
+            str(float(relevance["hybrid_include_threshold"])),
+        )
+    if relevance.get("hybrid_review_threshold") is not None:
+        os.environ.setdefault(
+            "HERMES_HYBRID_REVIEW_THRESHOLD",
+            str(float(relevance["hybrid_review_threshold"])),
+        )
+    if relevance.get("hybrid_hard_include_min_signals") is not None:
+        os.environ.setdefault(
+            "HERMES_HYBRID_HARD_INCLUDE_MIN_SIGNALS",
+            str(int(relevance["hybrid_hard_include_min_signals"])),
+        )
+    if relevance.get("llm_degraded_min_hybrid_for_include") is not None:
+        os.environ.setdefault(
+            "HERMES_LLM_DEGRADED_MIN_HYBRID",
+            str(float(relevance["llm_degraded_min_hybrid_for_include"])),
+        )
+    llm_sel = dp.get("llm_selection") if isinstance(dp.get("llm_selection"), dict) else {}
+    if llm_sel.get("parallel_workers") is not None:
+        os.environ.setdefault(
+            "HERMES_LLM_SELECTION_PARALLEL_WORKERS",
+            str(int(llm_sel["parallel_workers"])),
+        )
+    if llm_sel.get("batch_size") is not None:
+        os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_SIZE", str(int(llm_sel["batch_size"])))
+    if llm_sel.get("batch_timeout_sec") is not None:
+        os.environ.setdefault(
+            "HERMES_LLM_SELECTION_BATCH_TIMEOUT_SEC",
+            str(int(llm_sel["batch_timeout_sec"])),
+        )
+    if llm_sel.get("max_stage_sec") is not None:
+        os.environ.setdefault("HERMES_LLM_SELECTION_MAX_STAGE_SEC", str(int(llm_sel["max_stage_sec"])))
+    if llm_sel.get("needs_review_min_score") is not None:
+        os.environ.setdefault(
+            "HERMES_LLM_NEEDS_REVIEW_MIN_SCORE",
+            str(float(llm_sel["needs_review_min_score"])),
+        )
 
 
 def _apply_ingest_queue_from_config() -> None:
@@ -192,16 +313,19 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
     os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
     _apply_ingest_queue_from_config()
+    _apply_ingress_and_relevance_from_config(profile)
     return sources
 
 
 def apply_llm_selection_defaults() -> None:
-    """Общие дефолты LLM-selection (cron 05:30 / 18:30)."""
+    """Общие дефолты LLM-selection (cron 05:30 / 17:30)."""
     os.environ.setdefault("HERMES_LLM_SELECTION_ENABLED", "1")
     os.environ.setdefault("HERMES_LLM_SELECTION_MAX_STAGE_SEC", "1200")
-    os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_SIZE", "8")
+    os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_SIZE", "4")
+    os.environ.setdefault("HERMES_LLM_SELECTION_PARALLEL_WORKERS", "4")
     os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_TIMEOUT_SEC", "180")
     os.environ.setdefault("HERMES_LLM_SELECTION_MAX_RETRIES", "3")
+    os.environ.setdefault("HERMES_LLM_NEEDS_REVIEW_MIN_SCORE", "0.55")
     os.environ.setdefault("HERMES_HYBRID_INCLUDE_THRESHOLD", "2.5")
     os.environ.setdefault("HERMES_HYBRID_REVIEW_THRESHOLD", "0.75")
     os.environ.setdefault("HERMES_HYBRID_HARD_INCLUDE_MIN_SIGNALS", "2")

@@ -8,6 +8,7 @@
 - digest/runtime/digest_draft_latest.json
 - digest/runtime/news_assessments_latest.json
 - (опционально) digest/runtime/editorial_chain_latest.json
+- (опционально) digest/runtime/digest_assembled_latest.json
 
 и собирает три текстовых блока:
 1) Основной связный текст сводки (предпочтительно из editorial_chain.final_text).
@@ -35,6 +36,7 @@ RUNTIME_DIR = Path("/home/maksim/.hermes/digest/runtime")
 DRAFT_FILE = RUNTIME_DIR / "digest_draft_latest.json"
 ASSESSMENTS_FILE = RUNTIME_DIR / "news_assessments_latest.json"
 EDITORIAL_FILE = RUNTIME_DIR / "editorial_chain_latest.json"
+ASSEMBLED_FILE = RUNTIME_DIR / "digest_assembled_latest.json"
 
 TEXT_FILE = RUNTIME_DIR / "telegram_digest_text.txt"
 SOURCES_FILE = RUNTIME_DIR / "telegram_digest_sources.txt"
@@ -59,11 +61,20 @@ def _safe_str(val: Any) -> str:
         return str(val)
 
 
-def _build_main_text(draft: Dict[str, Any], assessments: Dict[str, Any], editorial: Dict[str, Any]) -> str:
+def _build_main_text(
+    draft: Dict[str, Any],
+    assessments: Dict[str, Any],
+    editorial: Dict[str, Any],
+    assembled: Dict[str, Any],
+) -> str:
     # * Приоритет: финальный текст редакционной цепочки.
     final_text = _safe_str((editorial.get("final_text") if isinstance(editorial, dict) else "") or "").strip()
     if final_text:
         return final_text
+
+    asm_text = _safe_str((assembled.get("digest_text") if isinstance(assembled, dict) else "") or "").strip()
+    if asm_text and str(assembled.get("status") or "").lower() in ("ok", "degraded"):
+        return asm_text
 
     # * Бэкап: связный текст без шаблонных разделов.
     lines: List[str] = []
@@ -159,6 +170,7 @@ def main() -> int:
     draft = _load_json(DRAFT_FILE)
     assessments = _load_json(ASSESSMENTS_FILE)
     editorial = _load_json(EDITORIAL_FILE)
+    assembled = _load_json(ASSEMBLED_FILE)
 
     if not draft:
         print(json.dumps({"status": "error", "reason": "missing_draft"}, ensure_ascii=False))
@@ -166,7 +178,7 @@ def main() -> int:
 
     RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
 
-    text_block = _build_main_text(draft, assessments, editorial)
+    text_block = _build_main_text(draft, assessments, editorial, assembled)
     sources_block = _build_sources_block(assessments)
     meta_block = _build_meta_block(draft, assessments)
 

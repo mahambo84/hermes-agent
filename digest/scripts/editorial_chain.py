@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Три последовательных LLM-этапа редакции дайджеста (автор → терминология → стиль).
+Двухэтапная LLM-редакция после digestAssembler (терминология → стиль).
 
-Читает digest/runtime/digest_draft_latest.json и digest/runtime/news_assessments_latest.json,
-вызывает delegate_task (author через profiles/infobrief), пишет editorial_chain_latest.json
-и editorial_chain_debug_latest.json, печатает блок для cron-промпта.
+Вход: digest/runtime/digest_assembled_latest.json (digest_text от каскада assembler→editor→critic→analyst).
+Fallback: если assembled отсутствует — legacy author через profiles/infobrief.
+
+Пишет editorial_chain_latest.json и editorial_chain_debug_latest.json.
 
 Включение по умолчанию: DIGEST_EDITORIAL_CHAIN_MULTI_LLM=1/true/yes/on.
 """
@@ -27,6 +28,7 @@ DIGEST_ROOT = SCRIPTS_DIR.parent
 HERMES_HOME_ROOT = DIGEST_ROOT.parent
 RUNTIME_DIR = DIGEST_ROOT / "runtime"
 DRAFT_FILE = RUNTIME_DIR / "digest_draft_latest.json"
+ASSEMBLED_FILE = RUNTIME_DIR / "digest_assembled_latest.json"
 ASSESSMENTS_FILE = RUNTIME_DIR / "news_assessments_latest.json"
 STYLE_RULES = DIGEST_ROOT.parent / "digest_style_rules.yaml"
 OUT_FILE = RUNTIME_DIR / "editorial_chain_latest.json"
@@ -127,6 +129,22 @@ def _run_inprocess_delegate(
     return text, debug
 
 
+def _load_assembled_digest_text() -> tuple[str, str]:
+    """Текст от digestAssembler-каскада; пусто если артефакт не готов."""
+    if not ASSEMBLED_FILE.is_file():
+        return "", ""
+    try:
+        data = json.loads(ASSEMBLED_FILE.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return "", ""
+    if str(data.get("status") or "").lower() not in ("ok", "degraded"):
+        return "", ""
+    text = str(data.get("digest_text") or "").strip()
+    if len(text) < MIN_FINAL_CHARS:
+        return "", ""
+    return text, str(data.get("generated_at_utc") or "")
+
+
 def _resolve_final_status(final_text: str, alerts: list[str]) -> str:
     if len(final_text) >= MIN_FINAL_CHARS:
         return "ok"
@@ -179,24 +197,44 @@ def main() -> int:
     debug_stages: list[dict[str, Any]] = []
     stages: list[dict[str, str | int]] = []
 
-    g1 = (
-        "Этап AuthorAgent: по JSON черновика и превью оценок сформируй связный русский текст военно-политической сводки "
-        "(не маркированный список тезисов, а связные абзацы). Без служебных фраз про агентов. "
-        + checklist
-        + ' Итог одной строкой JSON: {"payload":{"text":"..."}}'
-    )
-    t1, d1 = _run_profile_delegate(
-        "infobrief",
-        {"goal": g1, "context": seed, "toolsets": ["file"]},
-    )
-    d1["stage"] = "author"
-    debug_stages.append(d1)
-    stages.append({"stage": "author", "chars": len(t1), "profile": "infobrief"})
+    assembled_text, assembled_at = _load_assembled_digest_text()
+    if assembled_text:
+        t1 = assembled_text
+        d1 = {
+            "stage": "assembler",
+            "profile": "digestassembler",
+            "skipped_llm": True,
+            "source_artifact": str(ASSEMBLED_FILE),
+            "assembled_at_utc": assembled_at,
+            "chars": len(t1),
+        }
+        debug_stages.append(d1)
+        stages.append({"stage": "assembler", "chars": len(t1), "profile": "digestassembler"})
+        logger.info("editorial_chain: using digest_assembled_latest.json (%s chars)", len(t1))
+    else:
+        g1 = (
+            "Этап AuthorAgent (fallback): по JSON черновика и превью оценок сформируй связный русский текст "
+            "военно-политической сводки. Без служебных фраз про агентов. "
+            "Каждый факт в тексте заканчивается [N]; после текста блок ИСТОЧНИКИ. "
+            + checklist
+            + ' Итог одной строкой JSON: {"payload":{"text":"..."}}'
+        )
+        t1, d1 = _run_profile_delegate(
+            "infobrief",
+            {"goal": g1, "context": seed, "toolsets": ["file"]},
+        )
+        d1["stage"] = "author"
+        debug_stages.append(d1)
+        stages.append({"stage": "author", "chars": len(t1), "profile": "infobrief"})
+        alerts.append("assembler_artifact_missing_fallback_author")
 
     if not t1:
-        alerts.append("author_empty")
-        if d1.get("delegate_status") == "failed" or d1.get("subprocess_error"):
-            alerts.append("author_failed")
+        if d1.get("stage") == "author":
+            alerts.append("author_empty")
+            if d1.get("delegate_status") == "failed" or d1.get("subprocess_error"):
+                alerts.append("author_failed")
+        else:
+            alerts.append("assembler_text_empty")
         logger.error("editorial author stage produced no text; skipping terminology/style")
         t3 = ""
     else:

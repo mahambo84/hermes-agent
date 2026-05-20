@@ -16,6 +16,7 @@ def test_daily_full_quality_timeouts() -> None:
     budgets = _PROFILE_BUDGETS["daily_full"]
     assert int(budgets["DIGEST_COLLECT_TIMEOUT_SEC"]) >= 5400
     assert int(budgets["DIGEST_MULTI_AGENT_TIMEOUT_SEC"]) >= 3600
+    assert budgets.get("HERMES_DIGEST_WINDOW_HOURS") == "12"
 
 
 def test_topic_brief_full_profile_exists() -> None:

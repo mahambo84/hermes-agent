@@ -74,12 +74,16 @@ def main() -> None:
     digest_jobs = [j for j in jobs if j.get("name", "").startswith("Military Digest ")]
 
     period_days = max(1, args.days)
+    daily_slot_names = {
+        "Military Digest 05:30",
+        "Military Digest 17:30",
+    }
     expected_runs = period_days * 2
     actual_runs = 0
     run_details = []
 
     for job in digest_jobs:
-        if job.get("name") not in {"Military Digest 06:30", "Military Digest 18:30"}:
+        if job.get("name") not in daily_slot_names:
             continue
         cnt = count_outputs_for_job(job["id"], period_days)
         actual_runs += cnt

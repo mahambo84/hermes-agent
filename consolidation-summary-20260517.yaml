@@ -1,0 +1,19 @@
+---
+consolidations:
+  - from: military-digest-delivery-targets
+    into: military-digest-troubleshooting
+    reason: delivery target configuration (Chat ID format, MTProto API) absorbed into troubleshooting umbrella with labeled section
+  - from: military-digest-event-analysis
+    into: military-digest-troubleshooting
+    reason: hybrid filter scoring and dynamic keywords management absorbed into troubleshooting umbrella with labeled section
+  - from: military-digest-manual-update
+    into: military-digest-troubleshooting
+    reason: manual keyword dictionary update procedures absorbed into troubleshooting umbrella with labeled section
+  - from: source-config-management
+    into: military-digest-troubleshooting
+    reason: source configuration and RSS/Telegram management absorbed into troubleshooting umbrella with labeled section
+  - from: telegram-delivery-targets-configuration
+    into: military-digest-troubleshooting
+    reason: duplicate delivery targets content already consolidated; reference file moved to umbrella
+
+prunings: []

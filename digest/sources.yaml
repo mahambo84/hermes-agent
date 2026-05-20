@@ -168,7 +168,7 @@ priorities:
     other: 1.0
 quality:
   minimum_sources_per_event: 2
-  novelty_window_hours: 48
+  novelty_window_hours: 12
   scenario_probability_min: 50
   significance_scale:
   - 1

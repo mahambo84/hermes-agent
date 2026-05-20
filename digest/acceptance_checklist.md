@@ -3,7 +3,7 @@
 ## Период проверки
 
 - Окно приемки: 7 суток подряд.
-- Выпуски: 06:30 и 18:30 ежедневно.
+- Выпуски: 05:30 и 17:30 ежедневно.
 
 ## SLA и KPI
 
@@ -30,7 +30,7 @@
 
 1. Проверить активные cron-задачи:
    - Military Digest 05:30
-   - Military Digest 18:30
+   - Military Digest 17:30
    - Military Digest Model Dispatcher
    - Military Digest Daily Recalibration
 2. Проверить наличие отчетов:

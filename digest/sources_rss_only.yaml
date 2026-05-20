@@ -1,0 +1,550 @@
+version: 4
+description: Полная база источников для военно-политического дайджеста (обновлённая
+  версия с верифицированными URL и закрытыми каналами)
+metadata:
+  last_updated: 2026-05-20T14:10:00+00:00 rss_only
+  total_sources: 256
+  c1_official: 13
+  c2_verified: 24
+  c3_analytics: 216
+  c4_specialized: 3
+  c5_tracking: 0
+  rss_feeds: 20
+  telegram_open_channels: 53
+  telegram_closed_channels: 0
+  websites: 136
+  social_browser: 41
+  aggregators: 3
+  manual_intake: 3
+  metadata_changes:
+  - date: '2026-05-17'
+    action: metadata_recount
+    totals:
+      total_sources: 256
+      rss: 20
+      website: 136
+      telegram: 53
+      social_browser: 41
+      aggregator: 3
+      manual: 3
+    reason: Пересчёт после удаления partial TG/RSS, добавления tg_aiobor/tg_navideovidno/tg_bm_tumanmir,
+      удаления bm_reuters_com
+  - date: '2026-05-17'
+    action: removed_disabled_rss_feeds
+    removed_ids:
+    - aljazeera_mideast
+    - africacdc_main
+    reason: Удалены из каталога (404 / пустая лента); замены aljazeera_main, x_africacdc
+  - date: '2026-05-17'
+    action: removed_disabled_telegram_channels
+    removed_ids:
+    - tg_afrikar
+    - tg_annan_news
+    - tg_austriatary
+    - tg_inasmchannel
+    - tg_instituteforgovernment
+    - tg_tovarisch_ai
+    - tg_turanar
+    - tg_bm_tumanglobal
+    reason: 'Удалены из каталога (были collect_enabled: false, partial/dead handles)'
+  - date: '2026-05-17'
+    action: removed_bm_reuters_com
+    removed_ids:
+    - bm_reuters_com
+    reason: Datadome 401 на www.reuters.com; website-источник удалён из каталога
+  - date: '2026-05-17'
+    action: added_telegram_navideovidno
+    added_ids:
+    - tg_navideovidno
+    reason: Видеоагрегатор «На видео видно» @navideovidno; сбор через MTProto (caption
+      + ссылки)
+  - date: '2026-05-17'
+    action: added_telegram_aiobor
+    added_ids:
+    - tg_aiobor
+    reason: Канал «Новости оборонного ИИ» @aiobor
+  - date: '2026-05-17'
+    action: telegram_catalog_cleanup
+    disabled_ids:
+    - tg_afrikar
+    - tg_annan_news
+    - tg_austriatary
+    - tg_inasmchannel
+    - tg_instituteforgovernment
+    - tg_tovarisch_ai
+    - tg_turanar
+    - tg_bm_tumanglobal
+    updated_ids:
+    - tg_bbc_russian
+    - tg_rybar_africa
+    - tg_inosmichannel
+    - tg_tovarish_ii
+    - tg_bm_tumanukraine
+    added_ids:
+    - tg_bm_tumanmir
+    reason: Убраны partial/dead handles; BBC → @BBCRussian (id 1003921752); Tuman
+      @TumanMir; верифицированы rybar_africa, inosmichannel, tovarish_ii
+  - date: '2026-05-15'
+    action: added_african_sources_togo
+    added_ids:
+    - lenouveaureporter_politique
+    - ecofinagency_main
+    - icilome_main
+    - africacdc_main
+    - impulsradioafrica_main
+    - imnews_main
+    - republiquetogolaise_official
+    - togobreakingnews_main
+    - republiquetogo_main
+    - togofirst_main
+    - newsnow_us
+    reason: 'Добавлены 11 новых источников из Того и Африки: 7 RSS-каналов (Le Nouveau
+      Reporter, Ecofin Agency, Icilome, Africa CDC, Impuls Radio Africa, ImNews, République
+      Togolaise) и 4 веб-источника (Togo Breaking News, République Togolaise, Togo
+      First, NewsNow US) для улучшения географического покрытия Западной Африки'
+  - date: '2026-05-15'
+    action: added_arab_news
+    added_ids:
+    - arabnews_main
+    reason: Добавлен Arab News (C3, Middle East) для расширения географического покрытия
+      Ближнего Востока. Требует browser-fallback через playwright_stealth из-за защиты
+      от ботов
+  - date: '2026-05-15'
+    action: added_new_russian_telegram_channels
+    added_ids:
+    - tg_olegtsarov_new
+    - tg_rt_russian_new
+    - tg_dimsmirnov175_new
+    - tg_asupersharij_new
+    - tg_infantmilitario_new
+    - tg_ejdailyru_new
+    - tg_stranaua_new
+    - tg_milinfolive_new
+    - tg_novosti_ne_sakhar_new
+    - tg_rian_ru_new
+    - tg_boris_rozhin_new
+    - tg_solovievlive_new
+    - tg_rvvoenkor_new
+    - tg_presidentdonaldtrumptru_new
+    - tg_rusbri_new
+    reason: 'Добавлено 15 новых Telegram-каналов (РФ/Украина/Международный): @olegtsarov,
+      @rt_russian, @dimsmirnov175, @ASupersharij, @infantmilitario, @ejdailyru, @stranaua,
+      @milinfolive, @novosti_ne_sakhar, @rian_ru, @boris_rozhin, @SolovievLive, @RVvoenkor,
+      @PresidentDonaldTrumpRU, @rusbri'
+  - date: '2026-05-16'
+    action: merged_bookmarks_202605
+    added_count: 184
+    added_ids_sample:
+    - agg_bm_newsnow_co_uk
+    - agg_bm_newsnow_co_uk_2
+    - bm_inosmi_ru
+    - agg_bm_dahab_pro
+    - bm_dzen_ru
+    - tg_bm_tumanmir
+    - tg_bm_tumanukraine
+    - tg_bm_orange_east
+    - tg_bm_levant24_ru
+    - tg_bm_turknws
+    - tg_bm_oleg_blokhin
+    - tg_bm_protest_syria
+    - tg_bm_trtnarusskom
+    - tg_bm_voyna_syria
+    - tg_bm_syriaagency
+    - tg_bm_tass_agency
+    - tg_bm_bbbreaking
+    - tg_bm_halab_today
+    - tg_bm_halabtodaytv
+    - tg_bm_chalakani_v_reyan
+    reason: Merged digest-ready bookmarks (~188) into source_catalog for full pipeline
+      coverage
+  by_type:
+    rss: 20
+    website: 136
+    telegram: 53
+    manual: 3
+    aggregator: 3
+    social_browser: 41
+  filtered_types:
+  - rss
+  filtered_count: 20
+priorities:
+  language:
+    ru: 1.1
+    en: 1.1
+    other: 1.0
+quality:
+  minimum_sources_per_event: 2
+  novelty_window_hours: 12
+  scenario_probability_min: 50
+  significance_scale:
+  - 1
+  - 10
+  significance_baseline_threshold: 6
+  maximum_sources_to_display: 50
+source_roles:
+  aggregators:
+  - dahab_pro
+  - newsnow_us
+  official_government:
+  - us_dod
+  - us_centcom
+  - whitehouse
+  - un_main
+  - nato_main
+  - osce_main
+  - gov_uk
+  - bmas_germany
+  - ukrinform
+  - europarl
+  - rt_russian
+  media_verified:
+  - bbc_world
+  - aljazeera_main
+  - nytimes_world
+  - lemonde
+  - japantimes
+monitoring_policy:
+  quality_first: true
+  queue_mode: prioritized
+  target_focus:
+  - Ukraine
+  - MiddleEast
+  - US-Israel-Iran
+  - Russia
+  - NATO
+  - Europe/EU
+  class_intervals_min:
+    C1: 30
+    C2: 60
+    C3: 180
+    C4: 720
+    C5: 60
+  conservative_priority_bootstrap: true
+  gpu_degradation_thresholds:
+    queue_wait_warning_ms: 120000
+    queue_wait_degraded_ms: 300000
+    vram_warning_pct: 85
+    vram_degraded_pct: 95
+source_catalog:
+- id: aljazeera_main
+  name: Al Jazeera All News
+  url: https://www.aljazeera.com/xml/rss/all.xml
+  type: rss
+  region: MiddleEast/Qatar
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: vpn_first
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: rt_russian
+  name: RT на русском
+  url: https://russian.rt.com/rss
+  type: rss
+  region: Russia/RU
+  direction: media
+  class: C1
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: japantimes
+  name: Japan Times
+  url: https://www.japantimes.co.jp/feed/
+  type: rss
+  notes: RSS проверен 2026-05-17 (HTTP 200, валидный XML)
+  region: Asia/Japan
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: syria_direct
+  name: Syria Direct
+  url: https://syriadirect.org/feed/
+  type: rss
+  region: MiddleEast/Syria
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tirana_times
+  name: Tirana Times
+  url: https://www.tiranatimes.com/feed/
+  type: rss
+  region: Europe/Albania
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: civil_georgia
+  name: Civil Georgia
+  url: https://civil.ge/feed
+  type: rss
+  region: Europe/Georgia
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: europarl
+  name: European Parliament Press Releases
+  url: https://www.europarl.europa.eu/rss/doc/press-releases/en.xml
+  type: rss
+  region: Europe/UE
+  direction: media
+  class: C2
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: moldpres
+  name: Moldovan President RSS
+  url: https://www.moldpres.md/config/rss.php?lang=eng
+  type: rss
+  region: Europe/Moldova
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: ukrinform
+  name: Ukrinform Last News
+  url: https://www.ukrinform.net/rss/block-lastnews
+  type: rss
+  region: Europe/Ukraine
+  direction: media
+  class: C2
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: lemonde
+  name: Le Monde International
+  url: https://www.lemonde.fr/en/rss/une.xml
+  type: rss
+  region: Europe/France
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: gov_uk
+  name: UK Government News
+  url: https://www.gov.uk/search/news-and-communications.atom
+  type: rss
+  region: Europe/UK
+  direction: media
+  class: C1
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: bmas_germany
+  name: German Federal Ministry of Defense
+  url: https://www.bmas.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed.xml
+  type: rss
+  region: Europe/Germany
+  direction: media
+  class: C1
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: aksalser
+  name: Aksalser News
+  url: http://www.aksalser.com/news/feed/
+  type: rss
+  region: MiddleEast/Syria
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: bbc_world
+  name: BBC World News RSS
+  url: https://feeds.bbci.co.uk/news/world/rss.xml
+  type: rss
+  region: Europe/UK
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: nytimes_world
+  name: New York Times World
+  url: https://rss.nytimes.com/services/xml/rss/nyt/World.xml
+  type: rss
+  region: Global/International
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: lenouveaureporter_politique
+  name: Le Nouveau Reporter (Politique)
+  url: https://lenouveaureporter.com/feed/
+  type: rss
+  region: Africa/West/Togo
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: browser_first
+  fetch_profile: static_http
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  notes: Политические новости Того; RSS проверен 2026-05-17 (~10 items)
+- id: icilome_main
+  name: Icilome
+  url: https://icilome.com/feed/
+  type: rss
+  region: Africa/West/Togo
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: browser_first
+  fetch_profile: static_http
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  notes: Информационный портал Того
+- id: imnews_main
+  name: ImNews
+  url: https://imnews.impulsradioafrica.online/feed/
+  notes: Новостной сервис Impuls Radio Africa
+  type: rss
+  region: Global/Africa
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: browser_first
+  fetch_profile: static_http
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: republiquetogolaise_official
+  name: République Togolaise (Official)
+  url: https://www.republiquetogolaise.tg/com-obrss/feed/3-feed-rtg-cedeao/feed
+  base_url: https://www.republiquetogolaise.tg
+  type: rss
+  region: Africa/West/Togo
+  direction: official
+  class: C1
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: browser_first
+  fetch_profile: static_http
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+  notes: Официальный государственный портал Того
+- id: reliefweb_updates
+  name: ReliefWeb Updates
+  url: https://reliefweb.int/updates/rss.xml
+  base_url: https://reliefweb.int
+  notes: RSS проверен вручную 2026-05-17; сбор через flaresolverr при блокировке прямого
+    HTTP
+  type: rss
+  region: Global/Humanitarian
+  direction: official
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: vpn_first
+  fetch_profile: flaresolverr
+  geo_profile: global
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+monitoring_policy_extended:
+  priority_regions:
+  - MiddleEast
+  - Europe/Ukraine
+  - NorthAmerica/USA
+  - Russia/RU
+  - Africa/Sahel
+  - Asia/CentralAsia
+  minimum_sources_by_class:
+    C1: 2
+    C2: 3
+    C3: 5
+  fallback_strategy:
+    enabled: true
+    max_failures_before_degradation: 3
+    auto_switch_to_alternatives: true
+    report_missing_sources: true
+  source_status_check_interval: 3600
+  deprecated_sources: []
+  experimental_sources: []
+collection_settings:
+  max_concurrent_requests: 10
+  request_delay_ms: 500
+  max_retries_per_source: 3
+  timeout_seconds: 30
+  use_steady_state: true
+  rate_limit_headers: true
+verification_settings:
+  cross_reference_threshold: 0.7
+  confidence_minimum: 0.6
+  duplicate_detection_window_hours: 48
+  source_reputation_weight: 0.3
+  recency_weight: 0.2
+aggregators:
+  newsnow:
+    enabled: true
+    type: aggregator
+    script: /home/maksim/.hermes/skills/news/newsnow_reader/scripts/read.py
+    priority: high
+    fallback_enabled: true
+  dahab_pro:
+    enabled: true
+    type: aggregator
+    url: https://www.dahab.pro/
+    collection_mode: browser_chromium
+    access_profile: js_heavy,anti_bot
+    fallback_mode: manual_verification

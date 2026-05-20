@@ -18,8 +18,8 @@
 ## Быстрая диагностика
 1. Проверить факт сбоя по job:
    - `Military Digest 05:30` (`80e6e9a1e0ba`)
-   - `Military Digest 18:30` (`98f607388167`)
-   - `Military Digest Weekly 06:30` (`7c4a1d9e2f30`)
+   - `Military Digest 17:30` (`98f607388167`)
+   - `Military Digest Weekly 7.00` (`7c4a1d9e2f30`)
 2. Проверить сеть до SMTP:
    - DNS резолв `smtp.gmail.com`
    - TCP 587/465/25

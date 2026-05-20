@@ -35,11 +35,11 @@ class KpiReportScheduleTests(unittest.TestCase):
                         "jobs": [
                             {
                                 "id": "j1",
-                                "name": "Military Digest 06:30",
+                                "name": "Military Digest 05:30",
                             },
                             {
                                 "id": "j2",
-                                "name": "Military Digest 18:30",
+                                "name": "Military Digest 17:30",
                             },
                         ]
                     }

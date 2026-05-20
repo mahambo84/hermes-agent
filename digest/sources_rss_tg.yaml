@@ -1,0 +1,1349 @@
+version: 4
+description: Полная база источников для военно-политического дайджеста (обновлённая
+  версия с верифицированными URL и закрытыми каналами)
+metadata:
+  last_updated: 2026-05-20T14:10:00+00:00 rss_tg
+  total_sources: 256
+  c1_official: 13
+  c2_verified: 24
+  c3_analytics: 216
+  c4_specialized: 3
+  c5_tracking: 0
+  rss_feeds: 20
+  telegram_open_channels: 53
+  telegram_closed_channels: 0
+  websites: 136
+  social_browser: 41
+  aggregators: 3
+  manual_intake: 3
+  metadata_changes:
+  - date: '2026-05-17'
+    action: metadata_recount
+    totals:
+      total_sources: 256
+      rss: 20
+      website: 136
+      telegram: 53
+      social_browser: 41
+      aggregator: 3
+      manual: 3
+    reason: Пересчёт после удаления partial TG/RSS, добавления tg_aiobor/tg_navideovidno/tg_bm_tumanmir,
+      удаления bm_reuters_com
+  - date: '2026-05-17'
+    action: removed_disabled_rss_feeds
+    removed_ids:
+    - aljazeera_mideast
+    - africacdc_main
+    reason: Удалены из каталога (404 / пустая лента); замены aljazeera_main, x_africacdc
+  - date: '2026-05-17'
+    action: removed_disabled_telegram_channels
+    removed_ids:
+    - tg_afrikar
+    - tg_annan_news
+    - tg_austriatary
+    - tg_inasmchannel
+    - tg_instituteforgovernment
+    - tg_tovarisch_ai
+    - tg_turanar
+    - tg_bm_tumanglobal
+    reason: 'Удалены из каталога (были collect_enabled: false, partial/dead handles)'
+  - date: '2026-05-17'
+    action: removed_bm_reuters_com
+    removed_ids:
+    - bm_reuters_com
+    reason: Datadome 401 на www.reuters.com; website-источник удалён из каталога
+  - date: '2026-05-17'
+    action: added_telegram_navideovidno
+    added_ids:
+    - tg_navideovidno
+    reason: Видеоагрегатор «На видео видно» @navideovidno; сбор через MTProto (caption
+      + ссылки)
+  - date: '2026-05-17'
+    action: added_telegram_aiobor
+    added_ids:
+    - tg_aiobor
+    reason: Канал «Новости оборонного ИИ» @aiobor
+  - date: '2026-05-17'
+    action: telegram_catalog_cleanup
+    disabled_ids:
+    - tg_afrikar
+    - tg_annan_news
+    - tg_austriatary
+    - tg_inasmchannel
+    - tg_instituteforgovernment
+    - tg_tovarisch_ai
+    - tg_turanar
+    - tg_bm_tumanglobal
+    updated_ids:
+    - tg_bbc_russian
+    - tg_rybar_africa
+    - tg_inosmichannel
+    - tg_tovarish_ii
+    - tg_bm_tumanukraine
+    added_ids:
+    - tg_bm_tumanmir
+    reason: Убраны partial/dead handles; BBC → @BBCRussian (id 1003921752); Tuman
+      @TumanMir; верифицированы rybar_africa, inosmichannel, tovarish_ii
+  - date: '2026-05-15'
+    action: added_african_sources_togo
+    added_ids:
+    - lenouveaureporter_politique
+    - ecofinagency_main
+    - icilome_main
+    - africacdc_main
+    - impulsradioafrica_main
+    - imnews_main
+    - republiquetogolaise_official
+    - togobreakingnews_main
+    - republiquetogo_main
+    - togofirst_main
+    - newsnow_us
+    reason: 'Добавлены 11 новых источников из Того и Африки: 7 RSS-каналов (Le Nouveau
+      Reporter, Ecofin Agency, Icilome, Africa CDC, Impuls Radio Africa, ImNews, République
+      Togolaise) и 4 веб-источника (Togo Breaking News, République Togolaise, Togo
+      First, NewsNow US) для улучшения географического покрытия Западной Африки'
+  - date: '2026-05-15'
+    action: added_arab_news
+    added_ids:
+    - arabnews_main
+    reason: Добавлен Arab News (C3, Middle East) для расширения географического покрытия
+      Ближнего Востока. Требует browser-fallback через playwright_stealth из-за защиты
+      от ботов
+  - date: '2026-05-15'
+    action: added_new_russian_telegram_channels
+    added_ids:
+    - tg_olegtsarov_new
+    - tg_rt_russian_new
+    - tg_dimsmirnov175_new
+    - tg_asupersharij_new
+    - tg_infantmilitario_new
+    - tg_ejdailyru_new
+    - tg_stranaua_new
+    - tg_milinfolive_new
+    - tg_novosti_ne_sakhar_new
+    - tg_rian_ru_new
+    - tg_boris_rozhin_new
+    - tg_solovievlive_new
+    - tg_rvvoenkor_new
+    - tg_presidentdonaldtrumptru_new
+    - tg_rusbri_new
+    reason: 'Добавлено 15 новых Telegram-каналов (РФ/Украина/Международный): @olegtsarov,
+      @rt_russian, @dimsmirnov175, @ASupersharij, @infantmilitario, @ejdailyru, @stranaua,
+      @milinfolive, @novosti_ne_sakhar, @rian_ru, @boris_rozhin, @SolovievLive, @RVvoenkor,
+      @PresidentDonaldTrumpRU, @rusbri'
+  - date: '2026-05-16'
+    action: merged_bookmarks_202605
+    added_count: 184
+    added_ids_sample:
+    - agg_bm_newsnow_co_uk
+    - agg_bm_newsnow_co_uk_2
+    - bm_inosmi_ru
+    - agg_bm_dahab_pro
+    - bm_dzen_ru
+    - tg_bm_tumanmir
+    - tg_bm_tumanukraine
+    - tg_bm_orange_east
+    - tg_bm_levant24_ru
+    - tg_bm_turknws
+    - tg_bm_oleg_blokhin
+    - tg_bm_protest_syria
+    - tg_bm_trtnarusskom
+    - tg_bm_voyna_syria
+    - tg_bm_syriaagency
+    - tg_bm_tass_agency
+    - tg_bm_bbbreaking
+    - tg_bm_halab_today
+    - tg_bm_halabtodaytv
+    - tg_bm_chalakani_v_reyan
+    reason: Merged digest-ready bookmarks (~188) into source_catalog for full pipeline
+      coverage
+  by_type:
+    rss: 20
+    website: 136
+    telegram: 53
+    manual: 3
+    aggregator: 3
+    social_browser: 41
+  filtered_types:
+  - rss
+  - telegram
+  filtered_count: 73
+priorities:
+  language:
+    ru: 1.1
+    en: 1.1
+    other: 1.0
+quality:
+  minimum_sources_per_event: 2
+  novelty_window_hours: 12
+  scenario_probability_min: 50
+  significance_scale:
+  - 1
+  - 10
+  significance_baseline_threshold: 6
+  maximum_sources_to_display: 50
+source_roles:
+  aggregators:
+  - dahab_pro
+  - newsnow_us
+  official_government:
+  - us_dod
+  - us_centcom
+  - whitehouse
+  - un_main
+  - nato_main
+  - osce_main
+  - gov_uk
+  - bmas_germany
+  - ukrinform
+  - europarl
+  - rt_russian
+  media_verified:
+  - bbc_world
+  - aljazeera_main
+  - nytimes_world
+  - lemonde
+  - japantimes
+monitoring_policy:
+  quality_first: true
+  queue_mode: prioritized
+  target_focus:
+  - Ukraine
+  - MiddleEast
+  - US-Israel-Iran
+  - Russia
+  - NATO
+  - Europe/EU
+  class_intervals_min:
+    C1: 30
+    C2: 60
+    C3: 180
+    C4: 720
+    C5: 60
+  conservative_priority_bootstrap: true
+  gpu_degradation_thresholds:
+    queue_wait_warning_ms: 120000
+    queue_wait_degraded_ms: 300000
+    vram_warning_pct: 85
+    vram_degraded_pct: 95
+source_catalog:
+- id: aljazeera_main
+  name: Al Jazeera All News
+  url: https://www.aljazeera.com/xml/rss/all.xml
+  type: rss
+  region: MiddleEast/Qatar
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: vpn_first
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: rt_russian
+  name: RT на русском
+  url: https://russian.rt.com/rss
+  type: rss
+  region: Russia/RU
+  direction: media
+  class: C1
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: japantimes
+  name: Japan Times
+  url: https://www.japantimes.co.jp/feed/
+  type: rss
+  notes: RSS проверен 2026-05-17 (HTTP 200, валидный XML)
+  region: Asia/Japan
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: syria_direct
+  name: Syria Direct
+  url: https://syriadirect.org/feed/
+  type: rss
+  region: MiddleEast/Syria
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tirana_times
+  name: Tirana Times
+  url: https://www.tiranatimes.com/feed/
+  type: rss
+  region: Europe/Albania
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: civil_georgia
+  name: Civil Georgia
+  url: https://civil.ge/feed
+  type: rss
+  region: Europe/Georgia
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: europarl
+  name: European Parliament Press Releases
+  url: https://www.europarl.europa.eu/rss/doc/press-releases/en.xml
+  type: rss
+  region: Europe/UE
+  direction: media
+  class: C2
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: moldpres
+  name: Moldovan President RSS
+  url: https://www.moldpres.md/config/rss.php?lang=eng
+  type: rss
+  region: Europe/Moldova
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: ukrinform
+  name: Ukrinform Last News
+  url: https://www.ukrinform.net/rss/block-lastnews
+  type: rss
+  region: Europe/Ukraine
+  direction: media
+  class: C2
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: lemonde
+  name: Le Monde International
+  url: https://www.lemonde.fr/en/rss/une.xml
+  type: rss
+  region: Europe/France
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: gov_uk
+  name: UK Government News
+  url: https://www.gov.uk/search/news-and-communications.atom
+  type: rss
+  region: Europe/UK
+  direction: media
+  class: C1
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: bmas_germany
+  name: German Federal Ministry of Defense
+  url: https://www.bmas.de/SiteGlobals/Functions/RSSFeed/EN/RSSNewsfeed/RSSNewsfeed.xml
+  type: rss
+  region: Europe/Germany
+  direction: media
+  class: C1
+  access_profile: official
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: aksalser
+  name: Aksalser News
+  url: http://www.aksalser.com/news/feed/
+  type: rss
+  region: MiddleEast/Syria
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: bbc_world
+  name: BBC World News RSS
+  url: https://feeds.bbci.co.uk/news/world/rss.xml
+  type: rss
+  region: Europe/UK
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: nytimes_world
+  name: New York Times World
+  url: https://rss.nytimes.com/services/xml/rss/nyt/World.xml
+  type: rss
+  region: Global/International
+  direction: media
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: manual_verification
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_rybar
+  name: Rybar
+  url: https://t.me/rybar
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C1
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_vpoanalytics
+  name: VPO Analytics
+  url: https://t.me/vpoanalytics
+  type: telegram
+  region: MiddleEast
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_trtnarusskom
+  name: TRT Russian
+  url: https://t.me/trtnarusskom
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_kief_point
+  name: Kief Point
+  url: https://t.me/kief_point
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_protest_syria
+  name: Protest Syria
+  url: https://t.me/protest_syria
+  type: telegram
+  region: MiddleEast/Syria
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_sof_news24
+  name: SOF News 24
+  url: https://t.me/sof_news24
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_arabiasocialism
+  name: Arab Socialism
+  url: https://t.me/arabiasocialism
+  type: telegram
+  region: MiddleEast
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_bbbreaking
+  name: BBBreaking
+  url: https://t.me/bbbreaking
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_mayday_7700
+  name: Mayday 7700
+  url: https://t.me/mayday_7700
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_cyber_mipz
+  name: Cyber MipZ
+  url: https://t.me/cyber_MipZ
+  type: telegram
+  region: Global/Technology
+  direction: telegram_channel
+  class: C4
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_russian_osint
+  name: Russian OSINT
+  url: https://t.me/Russian_OSINT
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_directorate4
+  name: Directorate 4
+  url: https://t.me/directorate4
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_poisk_mil
+  name: Poisk Military
+  url: https://t.me/poisk_mil
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_tass_agency
+  name: TASS Agency
+  url: https://t.me/tass_agency
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C1
+  access_profile: official
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_bbc_russian
+  name: BBC News | Русская служба
+  url: https://t.me/BBCRussian
+  telegram_handle: '@BBCRussian'
+  notes: Официальный канал; сайт https://www.bbc.com/russian; telegram_channel_id
+    1003921752
+  type: telegram
+  region: Europe/UK
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_iranist1
+  name: IRANist 1
+  url: https://t.me/IRANist1
+  telegram_handle: '@IRANist1'
+  type: telegram
+  region: MiddleEast/Iran
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_radioazadi1
+  name: Radio Azadi 1
+  url: https://t.me/radioazadi1
+  type: telegram
+  region: MiddleEast/Iran
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_voiceofisrael
+  name: Voice of Israel
+  url: https://t.me/voiceofisrael
+  type: telegram
+  region: MiddleEast/Israel
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_semenovkirill
+  name: Semenov Kirill
+  url: https://t.me/semenovkirill
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_oleg_blokhin
+  name: Oleg Blokhin
+  url: https://t.me/oleg_blokhin
+  type: telegram
+  region: Europe/Ukraine
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_rybar_africa
+  name: АФРИКАРЬ (Rybar Africa)
+  url: https://t.me/rybar_africa
+  telegram_handle: '@rybar_africa'
+  notes: Верифицирован 2026-05-17; ~23k подписчиков
+  type: telegram
+  region: Africa
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_tovarish_ii
+  name: Товарищ ИИ
+  url: https://t.me/tovarish_ii
+  telegram_handle: '@tovarish_ii'
+  notes: Верифицирован 2026-05-17; замена @tovarisch_ai
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_inosmichannel
+  name: ИноСМИ
+  url: https://t.me/inosmichannel
+  telegram_handle: '@inosmichannel'
+  notes: Верифицирован 2026-05-17; inosmi.ru / МГ «Россия сегодня»
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C2
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_aiobor
+  name: Новости оборонного ИИ
+  url: https://t.me/aiobor
+  telegram_handle: '@aiobor'
+  notes: Добавлен 2026-05-17; ~1.6k подписчиков
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C4
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_navideovidno
+  name: На видео видно
+  url: https://t.me/navideovidno
+  telegram_handle: '@navideovidno'
+  notes: 'Видеоагрегатор (~110k); MTProto: caption+ссылка t.me/navideovidno/N; без
+    скачивания/транскрипции видео; fallback t.me/s/'
+  type: telegram
+  region: Russia/RU
+  direction: telegram_channel
+  class: C4
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: lenouveaureporter_politique
+  name: Le Nouveau Reporter (Politique)
+  url: https://lenouveaureporter.com/feed/
+  type: rss
+  region: Africa/West/Togo
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: browser_first
+  fetch_profile: static_http
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  notes: Политические новости Того; RSS проверен 2026-05-17 (~10 items)
+- id: icilome_main
+  name: Icilome
+  url: https://icilome.com/feed/
+  type: rss
+  region: Africa/West/Togo
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: browser_first
+  fetch_profile: static_http
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  notes: Информационный портал Того
+- id: imnews_main
+  name: ImNews
+  url: https://imnews.impulsradioafrica.online/feed/
+  notes: Новостной сервис Impuls Radio Africa
+  type: rss
+  region: Global/Africa
+  direction: media
+  class: C3
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: browser_first
+  fetch_profile: static_http
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: republiquetogolaise_official
+  name: République Togolaise (Official)
+  url: https://www.republiquetogolaise.tg/com-obrss/feed/3-feed-rtg-cedeao/feed
+  base_url: https://www.republiquetogolaise.tg
+  type: rss
+  region: Africa/West/Togo
+  direction: official
+  class: C1
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: browser_first
+  fetch_profile: static_http
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+  notes: Официальный государственный портал Того
+- id: tg_olegtsarov_new
+  name: Олег Таров (доп.)
+  url: https://t.me/olegtsarov
+  telegram_handle: '@olegtsarov'
+  type: telegram
+  direction: telegram_channel
+  class: C3
+  region: Russia/RU
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военный аналитик, оперативная информация
+- id: tg_rt_russian_new
+  name: RT на русском (доп.)
+  url: https://t.me/rt_russian
+  telegram_handle: '@rt_russian'
+  type: telegram
+  direction: official
+  class: C1
+  region: Russia/RU
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.9
+  verification_success: 0.9
+  description: Официальный канал RT на русском
+- id: tg_dimsmirnov175_new
+  name: Дмитрий Смирнов (доп.)
+  url: https://t.me/dimsmirnov175
+  telegram_handle: '@dimsmirnov175'
+  type: telegram
+  direction: telegram_channel
+  class: C3
+  region: Russia/RU
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военный блогер, оперативка
+- id: tg_asupersharij_new
+  name: Александр Супершарий (доп.)
+  url: https://t.me/ASupersharij
+  telegram_handle: '@ASupersharij'
+  type: telegram
+  direction: telegram_channel
+  class: C3
+  region: Europe/Ukraine
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военный аналитик, Украина
+- id: tg_infantmilitario_new
+  name: Infant Militario (доп.)
+  url: https://t.me/infantmilitario
+  telegram_handle: '@infantmilitario'
+  type: telegram
+  direction: telegram_channel
+  class: C3
+  region: Global/International
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военная аналитика
+- id: tg_ejdailyru_new
+  name: EJ Daily RU (доп.)
+  url: https://t.me/ejdailyru
+  telegram_handle: '@ejdailyru'
+  type: telegram
+  direction: media
+  class: C3
+  region: Global/International
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военные новости и аналитика
+- id: tg_stranaua_new
+  name: Страна.UA (доп.)
+  url: https://t.me/stranaua
+  telegram_handle: '@stranaua'
+  type: telegram
+  direction: media
+  class: C3
+  region: Europe/Ukraine
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Украинские новости
+- id: tg_milinfolive_new
+  name: MilInfoLive (доп.)
+  url: https://t.me/milinfolive
+  telegram_handle: '@milinfolive'
+  type: telegram
+  direction: media
+  class: C3
+  region: Global/International
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военные новости в реальном времени
+- id: tg_novosti_ne_sakhar_new
+  name: Новости не сахар (доп.)
+  url: https://t.me/novosti_ne_sakhar
+  telegram_handle: '@novosti_ne_sakhar'
+  type: telegram
+  direction: telegram_channel
+  class: C3
+  region: Russia/RU
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военная аналитика и оперативка
+- id: tg_rian_ru_new
+  name: РИА Новости (доп.)
+  url: https://t.me/rian_ru
+  telegram_handle: '@rian_ru'
+  type: telegram
+  direction: official
+  class: C1
+  region: Russia/RU
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.9
+  verification_success: 0.9
+  description: Официальный канал РИА Новости
+- id: tg_boris_rozhin_new
+  name: Борис Рожин (доп.)
+  url: https://t.me/boris_rozhin
+  telegram_handle: '@boris_rozhin'
+  type: telegram
+  direction: telegram_channel
+  class: C3
+  region: Europe/Ukraine
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военный аналитик
+- id: tg_solovievlive_new
+  name: Соловьев Live (доп.)
+  url: https://t.me/SolovievLive
+  telegram_handle: '@SolovievLive'
+  type: telegram
+  direction: media
+  class: C2
+  region: Russia/RU
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.7
+  verification_success: 0.7
+  description: Канал Владимира Соловьева
+- id: tg_rvvoenkor_new
+  name: РВ Военкор (доп.)
+  url: https://t.me/RVvoenkor
+  telegram_handle: '@RVvoenkor'
+  type: telegram
+  direction: official
+  class: C2
+  region: Russia/RU
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.7
+  verification_success: 0.7
+  description: Военные репортажи РБК
+- id: tg_presidentdonaldtrumptru_new
+  name: President Donald Trump RU (доп.)
+  url: https://t.me/PresidentDonaldTrumpRU
+  telegram_handle: '@PresidentDonaldTrumpRU'
+  type: telegram
+  direction: official
+  class: C2
+  region: Global/International
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: true
+  historical_usage: 0.7
+  verification_success: 0.7
+  description: Официальный канал Трампа на русском
+- id: tg_rusbri_new
+  name: РУС-BRI (доп.)
+  url: https://t.me/rusbri
+  telegram_handle: '@rusbri'
+  type: telegram
+  direction: media
+  class: C3
+  region: Global/International
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  geo_profile: none
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  description: Военные новости и аналитика
+- id: tg_bm_tumanmir
+  name: TumanGlobal (TumanMir)
+  url: https://t.me/TumanMir
+  telegram_handle: '@TumanMir'
+  notes: Верифицирован 2026-05-17; канал TumanGlobal на handle TumanMir
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  collection_mode: telegram
+- id: tg_bm_tumanukraine
+  name: TumanUkraine
+  url: https://t.me/TumanUkraine
+  telegram_handle: '@TumanUkraine'
+  notes: Верифицирован 2026-05-17; новости Tuman по Украине
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  collection_mode: telegram
+- id: tg_bm_orange_east
+  name: Orange East
+  url: https://t.me/s/orange_east
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@orange_east'
+  collection_mode: telegram
+- id: tg_bm_levant24_ru
+  name: Levant24
+  url: https://t.me/s/levant24_ru
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@levant24_ru'
+  collection_mode: telegram
+- id: tg_bm_turknws
+  name: Новости Турции | TURKNWS
+  url: https://t.me/s/turknws
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@turknws'
+  collection_mode: telegram
+- id: tg_bm_voyna_syria
+  name: Реальная война | Сирия
+  url: https://t.me/s/voyna_syria
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@voyna_syria'
+  collection_mode: telegram
+- id: tg_bm_syriaagency
+  name: ИА САНА
+  url: https://t.me/s/SyriaAgency
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@SyriaAgency'
+  collection_mode: telegram
+- id: tg_bm_halab_today
+  name: Halab Today – Telegram
+  url: https://t.me/s/halab_today
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@halab_today'
+  collection_mode: telegram
+- id: tg_bm_halabtodaytv
+  name: Halab Today TV – Telegram
+  url: https://t.me/s/HalabTodayTV
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@HalabTodayTV'
+  collection_mode: telegram
+- id: tg_bm_chalakani_v_reyan
+  name: Голос Курдистана
+  url: https://t.me/s/chalakani_v_reyan
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@chalakani_v_reyan'
+  collection_mode: telegram
+- id: tg_bm_u_s_centcom
+  name: Центральное командование США
+  url: https://t.me/s/U_S_CENTCOM
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@U_S_CENTCOM'
+  collection_mode: telegram
+- id: tg_bm_ot_portal_news
+  name: Восточная Трибуна | Новости – Telegram
+  url: https://t.me/s/ot_portal_news
+  type: telegram
+  region: MiddleEast
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: mtproto
+  telegram_handle: '@ot_portal_news'
+  collection_mode: telegram
+- id: reliefweb_updates
+  name: ReliefWeb Updates
+  url: https://reliefweb.int/updates/rss.xml
+  base_url: https://reliefweb.int
+  notes: RSS проверен вручную 2026-05-17; сбор через flaresolverr при блокировке прямого
+    HTTP
+  type: rss
+  region: Global/Humanitarian
+  direction: official
+  class: C2
+  access_profile: open
+  collection_mode: rss
+  fallback_mode: vpn_first
+  fetch_profile: flaresolverr
+  geo_profile: global
+  early_signal: true
+  historical_usage: 0.5
+  verification_success: 0.5
+- id: tg_yurasumy
+  name: Yurasumy
+  url: https://t.me/yurasumy
+  telegram_handle: '@yurasumy'
+  type: telegram
+  region: Global/International
+  direction: telegram_channel
+  class: C3
+  access_profile: open
+  collection_mode: telegram
+  fallback_mode: vpn_first
+  fetch_profile: mtproto
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+monitoring_policy_extended:
+  priority_regions:
+  - MiddleEast
+  - Europe/Ukraine
+  - NorthAmerica/USA
+  - Russia/RU
+  - Africa/Sahel
+  - Asia/CentralAsia
+  minimum_sources_by_class:
+    C1: 2
+    C2: 3
+    C3: 5
+  fallback_strategy:
+    enabled: true
+    max_failures_before_degradation: 3
+    auto_switch_to_alternatives: true
+    report_missing_sources: true
+  source_status_check_interval: 3600
+  deprecated_sources: []
+  experimental_sources: []
+collection_settings:
+  max_concurrent_requests: 10
+  request_delay_ms: 500
+  max_retries_per_source: 3
+  timeout_seconds: 30
+  use_steady_state: true
+  rate_limit_headers: true
+verification_settings:
+  cross_reference_threshold: 0.7
+  confidence_minimum: 0.6
+  duplicate_detection_window_hours: 48
+  source_reputation_weight: 0.3
+  recency_weight: 0.2
+aggregators:
+  newsnow:
+    enabled: true
+    type: aggregator
+    script: /home/maksim/.hermes/skills/news/newsnow_reader/scripts/read.py
+    priority: high
+    fallback_enabled: true
+  dahab_pro:
+    enabled: true
+    type: aggregator
+    url: https://www.dahab.pro/
+    collection_mode: browser_chromium
+    access_profile: js_heavy,anti_bot
+    fallback_mode: manual_verification

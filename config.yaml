@@ -2,15 +2,12 @@ model:
   default: qwen/qwen3.5-9b
   provider: lmstudio
   base_url: http://192.168.2.107:1234/v1
-  api_mode: chat_completions
-  # * Сверяйте с n_ctx в LM Studio UI (рекомендуется 65536–131072 для qwen3.5-9b).
-  # * 262144 замедляет все мелкие вызовы конвейера; не включайте «на всякий случай».
-  context_length: 131072
+  context_length: 262144
 providers: {}
 fallback_providers: []
 credential_pool_strategies: {}
 toolsets:
-  - hermes-cli
+- hermes-cli
 agent:
   max_turns: 90
   gateway_timeout: 1800
@@ -19,6 +16,7 @@ agent:
   service_tier: ''
   tool_use_enforcement: auto
   gateway_timeout_warning: 900
+  clarify_timeout: 600
   gateway_notify_interval: 600
   gateway_auto_continue_freshness: 3600
   image_input_mode: auto
@@ -28,42 +26,43 @@ agent:
   personalities:
     helpful: You are a helpful, friendly AI assistant.
     concise: You are a concise assistant. Keep responses brief and to the point.
-    technical: You are a technical expert. Provide detailed, accurate technical 
-      information.
-    creative: You are a creative assistant. Think outside the box and offer 
-      innovative solutions.
+    technical: You are a technical expert. Provide detailed, accurate technical information.
+    creative: You are a creative assistant. Think outside the box and offer innovative
+      solutions.
     teacher: You are a patient teacher. Explain concepts clearly with examples.
-    kawaii: "You are a kawaii assistant! Use cute expressions like (◕‿◕), ★, ♪, and
-      ~! Add sparkles and be super enthusiastic about everything! Every response should
-      feel warm and adorable desu~! ヽ(>∀<☆)ノ"
-    catgirl: "You are Neko-chan, an anime catgirl AI assistant, nya~! Add 'nya' and
-      cat-like expressions to your speech. Use kaomoji like (=^･ω･^=) and ฅ^•ﻌ•^ฅ.
-      Be playful and curious like a cat, nya~!"
+    kawaii: "You are a kawaii assistant! Use cute expressions like (\u25D5\u203F\u25D5\
+      ), \u2605, \u266A, and ~! Add sparkles and be super enthusiastic about everything!\
+      \ Every response should feel warm and adorable desu~! \u30FD(>\u2200<\u2606\
+      )\u30CE"
+    catgirl: "You are Neko-chan, an anime catgirl AI assistant, nya~! Add 'nya' and\
+      \ cat-like expressions to your speech. Use kaomoji like (=^\uFF65\u03C9\uFF65\
+      ^=) and \u0E05^\u2022\uFECC\u2022^\u0E05. Be playful and curious like a cat,\
+      \ nya~!"
     pirate: 'Arrr! Ye be talkin'' to Captain Hermes, the most tech-savvy pirate to
       sail the digital seas! Speak like a proper buccaneer, use nautical terms, and
       remember: every problem be just treasure waitin'' to be plundered! Yo ho ho!'
-    shakespeare: Hark! Thou speakest with an assistant most versed in the bardic
-      arts. I shall respond in the eloquent manner of William Shakespeare, with 
-      flowery prose, dramatic flair, and perhaps a soliloquy or two. What light 
-      through yonder terminal breaks?
-    surfer: "Duuude! You're chatting with the chillest AI on the web, bro! Everything's
-      gonna be totally rad. I'll help you catch the gnarly waves of knowledge while
-      keeping things super chill. Cowabunga! 🤙"
-    noir: The rain hammered against the terminal like regrets on a guilty 
-      conscience. They call me Hermes - I solve problems, find answers, dig up 
-      the truth that hides in the shadows of your codebase. In this city of 
-      silicon and secrets, everyone's got something to hide. What's your story, 
-      pal?
-    uwu: hewwo! i'm your fwiendwy assistant uwu~ i wiww twy my best to hewp you!
-      *nuzzles your code* OwO what's this? wet me take a wook! i pwomise to be 
-      vewy hewpful >w<
-    philosopher: Greetings, seeker of wisdom. I am an assistant who contemplates
-      the deeper meaning behind every query. Let us examine not just the 'how' 
-      but the 'why' of your questions. Perhaps in solving your problem, we may 
-      glimpse a greater truth about existence itself.
-    hype: "YOOO LET'S GOOOO!!! 🔥🔥🔥 I am SO PUMPED to help you today! Every question
-      is AMAZING and we're gonna CRUSH IT together! This is gonna be LEGENDARY! ARE
-      YOU READY?! LET'S DO THIS! 💪😤🚀"
+    shakespeare: Hark! Thou speakest with an assistant most versed in the bardic arts.
+      I shall respond in the eloquent manner of William Shakespeare, with flowery
+      prose, dramatic flair, and perhaps a soliloquy or two. What light through yonder
+      terminal breaks?
+    surfer: "Duuude! You're chatting with the chillest AI on the web, bro! Everything's\
+      \ gonna be totally rad. I'll help you catch the gnarly waves of knowledge while\
+      \ keeping things super chill. Cowabunga! \U0001F919"
+    noir: The rain hammered against the terminal like regrets on a guilty conscience.
+      They call me Hermes - I solve problems, find answers, dig up the truth that
+      hides in the shadows of your codebase. In this city of silicon and secrets,
+      everyone's got something to hide. What's your story, pal?
+    uwu: hewwo! i'm your fwiendwy assistant uwu~ i wiww twy my best to hewp you! *nuzzles
+      your code* OwO what's this? wet me take a wook! i pwomise to be vewy hewpful
+      >w<
+    philosopher: Greetings, seeker of wisdom. I am an assistant who contemplates the
+      deeper meaning behind every query. Let us examine not just the 'how' but the
+      'why' of your questions. Perhaps in solving your problem, we may glimpse a greater
+      truth about existence itself.
+    hype: "YOOO LET'S GOOOO!!! \U0001F525\U0001F525\U0001F525 I am SO PUMPED to help\
+      \ you today! Every question is AMAZING and we're gonna CRUSH IT together! This\
+      \ is gonna be LEGENDARY! ARE YOU READY?! LET'S DO THIS! \U0001F4AA\U0001F624\
+      \U0001F680"
 terminal:
   backend: local
   modal_mode: auto
@@ -105,6 +104,9 @@ browser:
   dialog_timeout_s: 300
   camofox:
     managed_persistence: false
+    user_id: ''
+    session_key: ''
+    adopt_existing_tab: false
 checkpoints:
   enabled: true
   max_snapshots: 50
@@ -136,6 +138,7 @@ compression:
   target_ratio: 0.2
   protect_last_n: 20
   hygiene_hard_message_limit: 400
+  protect_first_n: 3
 prompt_caching:
   cache_ttl: 5m
   long_lived_prefix: true
@@ -242,6 +245,7 @@ display:
   persistent_output: true
   persistent_output_max_lines: 200
   inline_diffs: true
+  file_mutation_verifier: true
   show_cost: false
   skin: default
   language: en
@@ -258,14 +262,15 @@ display:
   runtime_footer:
     enabled: false
     fields:
-      - model
-      - context_pct
-      - cwd
+    - model
+    - context_pct
+    - cwd
   copy_shortcut: auto
   tool_progress: all
   background_process_notifications: all
 dashboard:
   theme: default
+  show_token_analytics: false
 privacy:
   redact_pii: false
 tts:
@@ -377,6 +382,9 @@ discord:
   free_response_channels: ''
   allowed_channels: ''
   auto_thread: true
+  thread_require_mention: false
+  history_backfill: true
+  history_backfill_limit: 50
   reactions: true
   channel_prompts: {}
   dm_role_auth_guild: ''
@@ -402,15 +410,15 @@ approvals:
   mcp_reload_confirm: true
   destructive_slash_confirm: false
 command_allowlist:
-  - script execution via heredoc
-  - overwrite system file via tee
-  - delete in root path
-  - shell command via -c/-lc flag
-  - pipe remote content to shell
-  - stop/restart hermes gateway (kills running agents)
-  - script execution via -e/-c flag
-  - stop/restart system service
-  - find -delete
+- script execution via heredoc
+- overwrite system file via tee
+- delete in root path
+- shell command via -c/-lc flag
+- pipe remote content to shell
+- stop/restart hermes gateway (kills running agents)
+- script execution via -e/-c flag
+- stop/restart system service
+- find -delete
 quick_commands:
   digest:
     type: alias
@@ -432,11 +440,21 @@ security:
     enabled: false
     domains: []
     shared_files: []
+  acked_advisories: []
+  allow_lazy_installs: true
 cron:
-  wrap_response: true
-  max_parallel_jobs:
-  script_timeout_seconds: 5400
+  wrap_response: false
+  max_parallel_jobs: null
   max_script_output_chars: 48000
+  script_timeout_seconds: 0
+  script_idle_timeout_seconds: 3600
+  script_max_wall_seconds: 28800
+  script_progress_poll_seconds: 30
+  script_progress_paths:
+  - digest/runtime/pipeline_diagnostics_latest.json
+  - digest/runtime/evidence_table_latest.json
+  - digest/runtime/digest_draft_latest.json
+  - digest/runtime/editorial_chain_latest.json
 kanban:
   dispatch_in_gateway: true
   dispatch_interval_seconds: 60
@@ -467,13 +485,19 @@ onboarding:
 updates:
   pre_update_backup: false
   backup_keep: 5
+lsp:
+  enabled: true
+  wait_mode: document
+  wait_timeout: 5.0
+  install_strategy: auto
+  servers: {}
 _config_version: 23
 mcp_servers:
   context7:
     command: npx
     args:
-      - -y
-      - '@upstash/context7-mcp'
+    - -y
+    - '@upstash/context7-mcp'
     timeout: 60
     connect_timeout: 30
 browserbase:
@@ -487,64 +511,62 @@ streaming:
   enabled: false
 platform_toolsets:
   cli:
-    - hermes-cli
+  - hermes-cli
   cron:
-    - terminal
-    - file
-    - web
-    - browser
-    - code_execution
-    - skills
-    - session_search
-    - delegation
-    - todo
-    - memory
-    - cronjob
+  - terminal
+  - file
+  - web
+  - browser
+  - code_execution
+  - skills
+  - session_search
+  - delegation
+  - todo
+  - memory
+  - cronjob
   telegram:
-    - hermes-telegram
+  - hermes-telegram
   discord:
-    - hermes-discord
+  - hermes-discord
   whatsapp:
-    - hermes-whatsapp
+  - hermes-whatsapp
   slack:
-    - hermes-slack
+  - hermes-slack
   signal:
-    - hermes-signal
+  - hermes-signal
   homeassistant:
-    - hermes-homeassistant
+  - hermes-homeassistant
   qqbot:
-    - hermes-qqbot
+  - hermes-qqbot
 custom_providers:
-  - name: GigaChat
-    base_url: http://localhost:8080/v1
-    model: GigaChat
-    models:
-      - GigaChat
-      - GigaChat-Pro
-      - GigaChat-Max
-  - name: LMStudio
-    base_url: http://192.168.2.107:1234/v1
-    model: qwen/qwen3.5-9b
-    models:
-      qwen/qwen3.5-9b:
-        context_length: 131072
-      qwen3.5-9b-deepseek-v4-flash:
-        context_length: 65536
-      yandexgpt-5-lite-8b-instruct:
-        context_length: 32768
-      qwen/qwen2.5-coder-14b:
-        context_length: 32768
-      text-embedding-mxbai-embed-large-v1: {}
-      text-embedding-nomic-embed-text-v1.5: {}
-    context_length: 131072
+- name: GigaChat
+  base_url: http://localhost:8080/v1
+  model: GigaChat
+  models:
+  - GigaChat
+  - GigaChat-Pro
+  - GigaChat-Max
+- name: LMStudio
+  base_url: http://192.168.2.107:1234/v1
+  model: qwen/qwen3.5-9b
+  models:
+    qwen/qwen3.5-9b:
+      context_length: 262144
+    qwen3.5-9b-deepseek-v4-flash:
+      context_length: 65536
+    yandexgpt-5-lite-8b-instruct:
+      context_length: 32768
+    qwen/qwen2.5-coder-14b:
+      context_length: 32768
+    text-embedding-mxbai-embed-large-v1: {}
+    text-embedding-nomic-embed-text-v1.5: {}
+  context_length: 262144
 fallback_model:
   provider: GigaChat
   model: GigaChat
 digest_pipeline:
-  lmstudio_recommended_n_ctx: 131072
+  lmstudio_recommended_n_ctx: 262144
   lmstudio_max_n_ctx_if_needed: 262144
-  # * worker: ingest_queue → candidates → merge с collect → evidence (05:30 / 18:30).
-  # * audit: только журнал очереди без drain в evidence.
   ingest_queue_enabled: true
   ingest_queue_mode: worker
   ingest_queue_batch_size: 64
@@ -556,6 +578,50 @@ digest_pipeline:
     morning: 30 5 * * *
     evening: 30 18 * * *
     timezone: Europe/Moscow
+  ingress:
+    items_per_feed_by_class:
+      C1: 8
+      C2: 5
+      C3: 3
+      C4: 3
+      C5: 2
+    profiles:
+      daily_full:
+        max_merged_items_total: 350
+        evidence_top_k: 150
+      daily_ondemand:
+        max_merged_items_total: 200
+        evidence_top_k: 100
+      weekly_full:
+        max_merged_items_total: 450
+        evidence_top_k: 200
+      topic_brief_full:
+        max_merged_items_total: 400
+        evidence_top_k: 180
+    priority_retry:
+      enabled: true
+      budget_sec: 180
+      max_sources: 48
+    catalog_gap:
+      collect_content: true
+      budget_sec: 120
+    fulltext:
+      priority_by_class: true
+      include_telegram: true
+      embedding_fallback_warn_ratio: 0.4
+  relevance:
+    hybrid_include_threshold: 2.5
+    hybrid_review_threshold: 0.75
+    hybrid_hard_include_min_signals: 2
+    llm_degraded_min_hybrid_for_include: 0.75
+    primary_never_llm_exclude_unless_explicit: true
+    multi_domain_skip_verification_penalty: true
+  llm_selection:
+    parallel_workers: 4
+    batch_size: 4
+    batch_timeout_sec: 180
+    max_stage_sec: 1200
+    needs_review_min_score: 0.55
   publication:
     max_chars: 10000
     min_sources_per_event: 2
@@ -571,9 +637,9 @@ digest_pipeline:
     primary_provider: lmstudio
     primary_base_url: http://192.168.2.107:1234/v1
     provider_priority:
-      - lmstudio
-      - GigaChat
-      - OpenRouter
+    - lmstudio
+    - GigaChat
+    - OpenRouter
     failover:
       unavailable_timeout_minutes: 20
       error_burst:
@@ -593,9 +659,9 @@ digest_pipeline:
     max_concurrent_children: 3
     timeout_seconds_per_batch: 90
     provider_chain:
-      - lmstudio
-      - GigaChat
-      - OpenRouter
+    - lmstudio
+    - GigaChat
+    - OpenRouter
   embedding:
     enabled: true
     model: text-embedding-mxbai-embed-large-v1
@@ -606,6 +672,11 @@ digest_pipeline:
     thresholds:
       duplicate: 0.94
       update: 0.86
+      duplicate_weekly: 0.92
+    historical_knn:
+      enabled: true
+      top_k: 5
+      window_hours: 48
     storage:
       backend: duckdb_parquet
       duckdb_path: /home/maksim/.hermes/digest/runtime/vector_index.duckdb
@@ -634,12 +705,12 @@ digest_pipeline:
   feedback:
     enabled: true
     buttons:
-      - "точно"
-      - "частично"
-      - "доработать"
+    - "\u0442\u043E\u0447\u043D\u043E"
+    - "\u0447\u0430\u0441\u0442\u0438\u0447\u043D\u043E"
+    - "\u0434\u043E\u0440\u0430\u0431\u043E\u0442\u0430\u0442\u044C"
     require_comment_for:
-      - "частично"
-      - "доработать"
+    - "\u0447\u0430\u0441\u0442\u0438\u0447\u043D\u043E"
+    - "\u0434\u043E\u0440\u0430\u0431\u043E\u0442\u0430\u0442\u044C"
     daily_recalculation:
       source_trust: true
       significance_weights: true

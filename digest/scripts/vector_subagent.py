@@ -21,17 +21,34 @@ def _normalize_text(value: Any) -> str:
     return " ".join(str(value or "").split())
 
 
+def _x_status_id_from_url(url: str) -> str | None:
+    import re
+
+    m = re.search(r"/status/(\d+)", _normalize_text(url), re.IGNORECASE)
+    return m.group(1) if m else None
+
+
 def _build_embedding_text(event: dict[str, Any]) -> tuple[str, str]:
-    title = _normalize_text(event.get("title"))
+    source_url = _normalize_text(event.get("source_url"))
     source_feed = _normalize_text(event.get("source_feed"))
-    full_text = _normalize_text(event.get("full_text"))
-    body = _normalize_text(event.get("body"))
-    candidate_text = full_text or body
-    if candidate_text and len(candidate_text) >= max(40, VECTOR_FULLTEXT_MIN_CHARS):
-        clipped = candidate_text[: max(200, VECTOR_FULLTEXT_MAX_CHARS)]
-        return f"{title}. {clipped}".strip(), "full_text"
-    # * Fallback на прежний режим, если полный текст недоступен.
-    return f"{title}. {source_feed}".strip(), "title_feed"
+    try:
+        from x_content_quality import build_x_embedding_text
+
+        return build_x_embedding_text(
+            title=_normalize_text(event.get("title")),
+            body=_normalize_text(event.get("body")),
+            full_text=_normalize_text(event.get("full_text")),
+            source_url=source_url,
+            source_feed=source_feed,
+            min_fulltext_chars=max(40, VECTOR_FULLTEXT_MIN_CHARS),
+        )
+    except ImportError:
+        title = _normalize_text(event.get("title"))
+        status_id = _x_status_id_from_url(source_url)
+        status_prefix = f" status:{status_id}" if status_id else ""
+        if status_id or "/status/" in source_url:
+            return f"{title}.{status_prefix} {source_url or source_feed}".strip(), "title_feed"
+        return f"{title}. {source_feed}".strip(), "title_feed"
 
 
 def _embedding_input_metrics(fulltext_count: int, fallback_count: int) -> dict[str, Any]:
@@ -43,6 +60,42 @@ def _embedding_input_metrics(fulltext_count: int, fallback_count: int) -> dict[s
     }
 
 
+def _vector_store_paths() -> tuple[Path, Path]:
+    db = os.getenv(
+        "HERMES_VECTOR_DUCKDB_PATH",
+        "/home/maksim/.hermes/digest/runtime/vector_index.duckdb",
+    ).strip()
+    parquet = os.getenv(
+        "HERMES_VECTOR_PARQUET_DIR",
+        "/home/maksim/.hermes/digest/runtime/parquet",
+    ).strip()
+    return Path(db), Path(parquet)
+
+
+def _merge_historical_neighbors(
+    clustering: dict[str, Any],
+    historical: dict[str, list[dict[str, Any]]],
+    threshold_dup: float,
+) -> dict[str, Any]:
+    neighbors = dict(clustering.get("neighbors") or {})
+    duplicate_flags = dict(clustering.get("duplicate_flags") or {})
+    for eid, hist_rows in historical.items():
+        if not hist_rows:
+            continue
+        merged = list(neighbors.get(eid, []))
+        for row in hist_rows:
+            merged.append(row)
+        merged.sort(key=lambda x: float(x.get("similarity", 0.0)), reverse=True)
+        neighbors[eid] = merged[:8]
+        top_sim = float(hist_rows[0].get("similarity", 0.0) or 0.0)
+        if top_sim >= threshold_dup:
+            duplicate_flags[eid] = True
+    clustering["neighbors"] = neighbors
+    clustering["duplicate_flags"] = duplicate_flags
+    clustering["historical_neighbors_merged"] = sum(1 for v in historical.values() if v)
+    return clustering
+
+
 def run_vector_stage(
     events: list[dict[str, Any]],
     lmstudio_base_url: str,
@@ -52,6 +105,10 @@ def run_vector_stage(
     threshold_dup: float = 0.94,
     threshold_update: float = 0.86,
     enable: bool = True,
+    *,
+    historical_knn: bool = True,
+    historical_window_hours: int = 48,
+    historical_top_k: int = 5,
 ) -> dict[str, Any]:
     if not enable or not events:
         return {"enabled": enable, "ok": False, "reason": "disabled_or_empty"}
@@ -94,10 +151,24 @@ def run_vector_stage(
         threshold_dup=threshold_dup,
         threshold_update=threshold_update,
     )
-    store = VectorStore(
-        db_path=Path("/home/maksim/.hermes/digest/runtime/vector_index.duckdb"),
-        parquet_dir=Path("/home/maksim/.hermes/digest/runtime/parquet"),
-    )
+    db_path, parquet_dir = _vector_store_paths()
+    store = VectorStore(db_path=db_path, parquet_dir=parquet_dir)
+    historical: dict[str, list[dict[str, Any]]] = {}
+    if historical_knn and os.getenv("HERMES_VECTOR_HISTORICAL_KNN", "1").strip().lower() not in {
+        "0",
+        "false",
+        "no",
+        "off",
+    }:
+        historical = store.query_historical_neighbors(
+            event_ids,
+            vectors,
+            embedding_model=embedding_model,
+            window_hours=historical_window_hours,
+            top_k=historical_top_k,
+            min_similarity=threshold_update,
+        )
+        clustering = _merge_historical_neighbors(clustering, historical, threshold_dup)
     store_result = store.upsert_batch(
         events=events,
         vectors=vectors,
@@ -119,5 +190,7 @@ def run_vector_stage(
         "threshold_update": threshold_update,
         **input_metrics,
         "clustering": clustering,
+        "historical_knn": historical_knn,
+        "historical_neighbors_found": sum(len(v) for v in historical.values()),
         "store": store_result,
     }

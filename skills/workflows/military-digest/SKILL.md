@@ -1,7 +1,7 @@
 ---
 name: military-digest
-description: Полный конвейер военно-политической сводки 06:30 и 18:30 с разделением ролей агентов.
-version: 1.0.0
+description: Полный конвейер военно-политической сводки 05:30 и 17:30 с разделением ролей агентов.
+version: 2.0.0
 author: Local Workflow
 license: MIT
 metadata:
@@ -36,8 +36,8 @@ Execute stages in fixed order without skipping:
 ## Mandatory Rules
 
 - Language: Russian only.
-- Daily releases: 06:30 and 18:30.
-- Weekly release: Monday 06:30.
+- Daily releases: 05:30 and 17:30.
+- Weekly release: Monday 07:00.
 - Max report length: 10000 characters.
 - Keep one connected analytical brief, not a plain list; start a **new paragraph** when the regional or major thematic block changes (see `paragraph_and_region_policy` in `digest_style_rules.yaml`); do not merge facts from different regional blocks into one paragraph.
 - Do not republish duplicates without novelty.
@@ -46,6 +46,7 @@ Execute stages in fixed order without skipping:
 - Significance range: 1..10, baseline threshold >= 6 (lower allowed only if space remains and event adds value).
 - Every key conclusion must include explicit relevance for Russian interests.
 - Apply `/home/maksim/.hermes/digest_style_rules.yaml` as a hard editorial policy.
+- Apply consolidated editorial rules from `references/russian-editorial-rules.md` — names, terminology, numbers/dates, orthography, attribution, transitions, and proofreading methodology. This file is the single source of truth for ALL Russian-language editorial rules (digest + academic).
 - Do not block publication on source class tier (C1–C5) or on global fetch coverage percentage; all catalog sources are treated as equally valid inputs for each cycle.
 - Mandatory topical coverage (if present in collected data): Ukraine conflict; US-Israel-Iran-Middle East; other crisis areas (including Cuba and Venezuela when relevant); elections/summits/major political meetings.
 - Source transparency is mandatory: never claim "all sources verified" if any source snapshot is partial/failed.
@@ -53,7 +54,7 @@ Execute stages in fixed order without skipping:
 - Production mode policy: for scheduled publication runs use VPN on to maximize source availability.
 - Mode transfer check is mandatory: validate that key quality metrics stay within tolerance between VPN-off and VPN-on runs.
 - If sources are blocked, switch to autonomous fallback through alternative primary sources without requiring manual intervention.
-- Website acquisition policy: for anti-bot/WAF/JS-heavy pages prioritize browser tools (`browser_navigate`, `browser_snapshot`, `browser_extract`) before plain fetch.
+- **Website acquisition policy**: for anti-bot/WAF/JS-heavy pages prioritize browser tools (`browser_navigate`, `browser_snapshot`, `browser_extract`) before plain fetch.
 - If source data is insufficient, provide constrained output with explicit data gaps; use `[SILENT]` only when there is truly no novelty.
 - For scheduled cron runs, do not return `[SILENT]` on collector timeout; return degraded fallback digest with explicit limitation notes.
 - Scenario format is mandatory: `trigger_conditions`, `probability_percent`, `horizon`, `indicators_to_watch`, `impact_for_rf`.
@@ -228,17 +229,18 @@ After subagents return:
 3) If evidence is insufficient for a required topic, explicitly write: "недостаточно проверенных данных".
 4) Keep final structure strict for report mode from `run_context.report_type` and append `[EDITORIAL_NOTES]` block separately from the main body.
 
-### Browser-First Rule
+## Source Collection Techniques
 
-For website collection:
-- If anti-bot/WAF/JS dynamic content is suspected, use browser tools first:
-  `browser_navigate` -> `browser_snapshot` -> `browser_extract`.
-- Use plain fetch/extract only for simple static pages.
-- Do not brute-force captchas or prohibited bypass flows.
+### Browser-First Rule for Anti-Bot Sources
+
+For website collection with anti-bot/WAF/JS dynamic content:
+- **Always use browser tools first**: `browser_navigate` -> `browser_snapshot` -> `browser_extract`
+- Use plain fetch/extract only for simple static pages
+- Do not brute-force captchas or prohibited bypass flows
 
 **Critical sources requiring browser-first approach:**
-- NewsNow (https://www.newsnow.co.uk/) — JavaScript-heavy, anti-bot protections
-- TASS (https://tass.ru/) — WAF blocks direct HTTP fetch; use `hermes_browser_fallback.py`
+- **NewsNow** (https://www.newsnow.co.uk/) — JavaScript-heavy, anti-bot protections
+- **TASS** (https://tass.ru/) — WAF blocks direct HTTP fetch; use `hermes_browser_fallback.py`
 
 **TASS URL coverage matrix (browser fallback required for all):**
 | URL | Status | Notes |
@@ -246,54 +248,59 @@ For website collection:
 | https://tass.ru/ | ✅ OK | Frontpage, 6-8s fetch time |
 | https://tass.ru/mezhdunarodnaya-panorama | ✅ OK | International news |
 | https://tass.ru/politika | ✅ OK | Politics section |
+
 **See also:** [`references/dynamic-keywords-failure.md`](references/dynamic-keywords-failure.md) for detailed reproduction and recovery steps.
 
-### Manual Dictionary Update Workflow
+### Evidence Table > Corrupted Assessments Recovery Pattern
 
-When `dynamic_keywords_job.py` fails due to security restrictions, use the dedicated workflow skill: **[`military-digest-manual-update`](../workflows/military-digest-manual-update)** for complete step-by-step instructions.
+When `news_assessments_latest.json` contains raw RSS/Telegram markup in `thesis` field:
+1. **Primary source of truth**: `evidence_table_latest.json` — contains clean event titles from collection stage
+2. **Fallback strategy**: Extract event data directly from evidence table, bypass LLM-processed assessments
+3. **Manual extraction pattern**:
+   ```python
+   with open('/home/maksim/.hermes/digest/runtime/evidence_table_latest.json') as f:
+       evidence = json.load(f)
+   
+   for event in evidence.get('events', []):
+       title = event.get('title', '')
+       clean_title = re.sub(r'\[SILENT\]|Skip links|View @|data-telegram-post', '', title)
+   ```
 
-**Key Principle:** Dictionary freshness > automated script execution. Manual updates preserve operational continuity when automation fails.
+**Key Principle**: Evidence table > LLM assessments. When assessments are corrupted, bypass them entirely.
 
-### Chromium Fallback Execution Contract
+### Timeout Recovery Pattern
 
-- Runtime command source:
-  - `HERMES_BROWSER_FALLBACK_CMD` env var (primary),
-  - fallback default: `python3 /home/maksim/.hermes/scripts/hermes_browser_fallback.py`.
-- Invocation format (strict):
-  - pass only one URL argument;
-  - URL must include scheme (`https://...`);
-  - timeout budget per site: up to 20 seconds.
-- Activation triggers:
-  - HTTP 403/429,
-  - challenge/WAF markers,
-  - empty/partially rendered JS-heavy page from plain fetch.
-- Success criteria:
-  - return code `0`,
-  - JSON payload with `ok=true`,
-  - non-empty `title` or valid HTTP `status_code`.
-- Mandatory logging in runtime artifacts:
-  - attempted URL list,
-  - return code / stderr preview,
-  - elapsed milliseconds,
-  - fallback status (`not_needed`/`partial`/`error`).
-- Safety constraints:
-  - no captcha brute force,
-  - no auth/session theft techniques,
-  - no repeated retries above queue retry limits.
+When collection script times out (exit code 124):
+1. **Do NOT block publication** — use existing runtime artifacts even if collection incomplete
+2. **Fallback to artifacts**: Check `digest/runtime/evidence_table_latest.json`, `news_assessments_latest.json`, `source_availability_report`
+3. **Form degraded digest**: Use available evidence (even 30-50% coverage), include `[EDITORIAL_NOTES]` with explicit limitation notes
+4. **Do NOT claim** "all sources verified" or "complete coverage"
 
-### Availability and Fallback Rule
+**Key Principle**: Timeout ≠ No Data. Runtime artifacts survive process termination and can be used for degraded-mode publication.
 
-- If sources are blocked/unreachable, record:
-  - resource name/url
-  - observed reason (timeout, 401, SSL, WAF, etc.)
-- Use autonomous fallback through alternative primary sources and mark unresolved items with lower confidence.
+### Delivery Configuration Distinction (CRITICAL)
 
-### Prohibited Claims
+The military digest system has **two separate configuration files** that serve different purposes:
 
-Never output statements like:
-- "Все источники проверены"
-- "Полное покрытие подтверждено"
-when any source snapshot is `partial` or `error`.
+| File | Purpose | Key Fields | Location |
+|------|---------|------------|----------|
+| `sources.yaml` | **Source collection** — where news comes FROM | `source_catalog`, `metadata.total_sources` | `/home/maksim/.hermes/digest/sources.yaml` |
+| `jobs.json` | **Delivery targets** — where digest goes TO | `deliver` field per job (telegram,email:...) | `/home/maksim/.hermes/cron/jobs.json` |
+
+**Common Mistake**: Adding a Telegram channel to `sources.yaml` when you want it as a delivery target. These are **opposite directions**:
+- **Sources** = where information is collected FROM
+- **Delivery targets** = where digest is sent TO
+
+### Dynamic Keywords Update Workflow
+
+When `dynamic_keywords_job.py` fails due to security restrictions (path outside scripts directory):
+1. Use dedicated script: `/home/maksim/.hermes/scripts/digest_update_keywords.py`
+2. Script extracts topics from NewsNow and TASS via browser tools
+3. Forms updated dictionary, applies to `dynamic_keywords.json`
+4. Saves intermediate result to `digest/runtime/dynamic_keywords_snapshot.json`
+5. Generates report at `digest/runtime/dynamic_keywords_report.json`
+
+**Key Principle**: Dictionary freshness > automated script execution. Manual updates preserve operational continuity when automation fails.
 
 ## Validation Contract
 
@@ -351,7 +358,7 @@ To add a new Telegram channel as a recipient of the digest:
 
 4. **Apply to all relevant jobs**:
    - `Military Digest 05:30` (daily morning)
-   - `Military Digest 18:30` (daily evening)  
+   - `Military Digest 17:30` (daily evening)  
    - `Military Digest Weekly 7:00` (weekly Monday)
    - `Military Digest OnDemand` (manual requests)
 
@@ -398,7 +405,7 @@ Digest artifacts are subject to a 14-day retention policy. After cleanup operati
 - `~/.hermes/digest/runtime/pipeline/` — intermediate data cleaned
 - Cleanup report saved to `digest/runtime/cleanup_report.json`
 
-**Cleanup execution**: Use skill `digest-retention-cleanup` for automated retention enforcement. Scheduled runs occur at 06:30 and 18:30 UTC daily.
+**Cleanup execution**: Use skill `digest-retention-cleanup` for automated retention enforcement. Scheduled runs occur at 05:30 and 17:30 (Europe/Moscow) daily.
 
 ## Production Pitfalls and Debugging
 
@@ -579,13 +586,9 @@ echo "=== Assessments (check thesis) ===" && cat /home/maksim/.hermes/digest/run
 
 **Key Principle**: Evidence table > LLM assessments. When assessments are corrupted, bypass them entirely.
 
-**Session 2026-05-11 Application**: Successfully applied evidence table fallback during timeout recovery when script timed out after 600 seconds. Used `evidence_table_latest.json` as primary source for degraded-mode publication with explicit limitation notes in `[EDITORIAL_NOTES]` block.
-
-**See also:** [`references/dynamic-keywords-failure.md`](references/dynamic-keywords-failure.md) for detailed reproduction and recovery steps.
-
 ### Timeout and Partial Data Recovery (Session 2026-05-09)
 
-**Symptom**: `digest_collect_sources_1830.py` or wrapper script times out with exit code 124 after ~600 seconds.
+**Symptom**: `digest_collect_sources_1730.py` or wrapper script times out with exit code 124 after ~600 seconds.
 
 **Root Cause**: 
 - Long-running collection stages (web fetch, Telegram channels, NewsNow) exceed timeout budget
@@ -608,32 +611,6 @@ echo "=== Assessments (check thesis) ===" && cat /home/maksim/.hermes/digest/run
    - Do NOT claim "all sources verified" or "complete coverage"
 
 **Key Principle**: Timeout ≠ No Data. Runtime artifacts survive process termination and can be used for degraded-mode publication.
-
-**Session 2026-05-11 Application**: Successfully recovered from timeout using evidence table as primary source when `news_assessments_latest.json` potentially corrupted. Published degraded digest with explicit limitation notes. Demonstrated pattern: runtime artifacts > fresh collection when script fails.
-
-**Root Cause**: 
-- Long-running collection stages (web fetch, Telegram channels, NewsNow) exceed timeout budget
-- Script may fail partway through but still produce partial artifacts in `digest/runtime/`
-
-**Recovery Pattern**:
-1. **Do NOT block publication** — use existing runtime artifacts even if collection incomplete
-2. **Canonical entry point**: Always run via `digest_collect_sources.py` (wrapper) with proper env vars:
-   ```bash
-   HERMES_DIGEST_MODE=daily DIGEST_PIPELINE_BACKEND=hermes_delegate HERMES_DIGEST_ENABLE_EMBEDDING=1 VPN_ON=true timeout 600 python3 /home/maksim/.hermes/scripts/digest_collect_sources.py
-   ```
-3. **Fallback to artifacts**: If script times out, check:
-   - `digest/runtime/evidence_table_latest.json` — may have partial events
-   - `digest/runtime/news_assessments_latest.json` — contains LLM-processed assessments
-   - `digest/runtime/source_availability_report` — indicates which sources worked
-
-4. **Form degraded digest**: 
-   - Use available evidence from artifacts (even if 30-50% coverage)
-   - Include explicit `[EDITORIAL_NOTES]` block noting limitations
-   - Do NOT claim "all sources verified" or "complete coverage"
-
-**Key Principle**: Timeout ≠ No Data. Runtime artifacts survive process termination and can be used for degraded-mode publication.
-
-**Session 2026-05-11 Application**: Successfully recovered from timeout using evidence table as primary source when `news_assessments_latest.json` potentially corrupted. Published degraded digest with explicit limitation notes. Demonstrated pattern: runtime artifacts > fresh collection when script fails.
 
 ### Weekly Script Timeout Workaround (Session 2026-05-11)
 
@@ -658,7 +635,20 @@ export HERMES_DIGEST_MODE=weekly && timeout 600 python3 /home/maksim/.hermes/scr
 
 **Key Principle**: Weekly mode is a configuration parameter, not a separate script. The daily wrapper supports both modes.
 
-**Session 2026-05-11 Application**: Successfully applied workaround to recover from weekly script timeout. Used evidence table as primary source for degraded-mode publication.
+### Hermes cron publish-gate and pipeline lock
+
+**Symptom**: Telegram shows `PIPELINE_INCOMPLETE` / «editorial_chain is missing or stale» instead of a fresh digest.
+
+**Cause**: Prerun failed or was skipped while `editorial_chain_latest.json` is older than ~3 hours. The scheduler does **not** run the publish agent with stale text when `script_ok=false`.
+
+**Mitigation**:
+- Ensure LM Studio is up for collect/orchestrator/editorial (see operational runbook).
+- Do not start a second full prerun while `## DIGEST_PIPELINE_LOCKED` — wait for the active run or check `digest/runtime/locks/`.
+- If prerun failed but editorial is fresh (<3h), cron may still deliver `editorial_chain_latest.json` directly.
+- After a successful prerun: `python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_health.py` → `ok_to_publish`.
+- Do **not** promise delivery from an old draft when publish-gate blocks; say explicitly that the pipeline is incomplete or locked.
+
+**Optional speedups** (env, off by default except lock/retry): `HERMES_INGRESS_SKIP_SEEN=1`, `HERMES_WEBSITE_PAGE_CACHE=1` — see [`digest/operational_commands.md`](/home/maksim/.hermes/digest/operational_commands.md).
 
 ### Email Delivery Failures
 
@@ -735,6 +725,6 @@ When the user instruction implies a **time window** or **weekly** mode, you MUST
 3. Then run exactly: `python3 /home/maksim/.hermes/scripts/digest_collect_sources.py` (same shell so exports apply). Use the agent terminal tool from `HERMES_HOME` (default `~/.hermes`) working directory unless the user specifies otherwise.
 4. Base the digest on script stdout JSON plus existing runtime artifacts under `digest/runtime/` as needed. Do not invent facts beyond collected evidence.
 
-**User preference**: When user requests manual digest, run immediately without waiting for scheduled time (06:30/18:30).
+**User preference**: When user requests manual digest, run immediately without waiting for scheduled time (05:30/17:30).
 
 **Progress tracking**: User expects real-time progress updates during pipeline execution. Acknowledge launch and provide estimated completion window (typically 5-10 minutes for full cycle).

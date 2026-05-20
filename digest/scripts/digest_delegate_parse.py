@@ -33,6 +33,17 @@ def parse_json_from_summary(summary: str | None) -> dict[str, Any]:
     return _parse_json_from_summary(summary)
 
 
+def extract_decisions_payload(parsed: dict[str, Any]) -> dict[str, Any]:
+    """Normalize delegate JSON to a payload dict that may contain ``decisions``."""
+    if not isinstance(parsed, dict):
+        return {}
+    if isinstance(parsed.get("payload"), dict):
+        return parsed["payload"]
+    if "decisions" in parsed:
+        return parsed
+    return parsed
+
+
 def _parse_json_from_summary(summary: str | None) -> dict[str, Any]:
     if not summary:
         return {}
