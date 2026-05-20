@@ -1,0 +1,56 @@
+version: 4
+description: 'Диагностический каталог: только type=aggregator (3 источника BM)'
+metadata:
+  last_updated: 2026-05-20T19:00:00+00:00 aggregator_only
+  total_sources: 3
+  aggregators: 3
+  metadata_changes:
+  - date: '2026-05-20'
+    action: aggregator_only_diagnostic_subset
+    totals:
+      aggregator: 3
+      total_sources: 3
+    reason: 'Прогон 2.4 диагностики: type=aggregator параллельно с RUN7 (X)'
+sources:
+- id: agg_bm_newsnow_co_uk
+  name: Новости о войне в Сирии | Война в Сирии сегодня - NewsNow » Последние новости
+  url: https://www.newsnow.co.uk/h/World+News/Middle+East/Syria/War+in+Syria?type=ln
+  type: aggregator
+  region: Global
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: agg_bm_newsnow_co_uk_2
+  name: Новости Ирана | Последние обновления по Ирану - NewsNow
+  url: https://www.newsnow.co.uk/h/World+News/Middle+East/Iran
+  type: aggregator
+  region: Global
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http
+- id: agg_bm_dahab_pro
+  name: Новости Сирии, обзор СМИ
+  url: https://www.dahab.pro/_siriya_
+  type: aggregator
+  region: MiddleEast/Syria
+  direction: media
+  class: C3
+  access_profile: open
+  fallback_mode: vpn_first
+  early_signal: false
+  historical_usage: 0.5
+  verification_success: 0.5
+  fetch_profile: playwright_stealth
+  collection_mode: http

@@ -67,6 +67,24 @@ class TestSanitizeXPostText(unittest.TestCase):
 
 
 class TestParseXTimelineHtmlItems(unittest.TestCase):
+    def test_tweet_text_block_in_timeline(self) -> None:
+        html = (
+            '<article data-testid="tweet">'
+            '<a href="/StateDept/status/2056011858201764095"></a>'
+            '<div data-testid="tweetText" lang="en">'
+            "<span>US sanctions update on regional actors in Middle East</span>"
+            "</div></article>"
+        ).encode()
+        items = cs.parse_x_timeline_html_items(
+            html,
+            "https://x.com/StateDept",
+            source_id="x_bm_statedept",
+            limit=6,
+        )
+        self.assertEqual(len(items), 1)
+        self.assertIn("sanctions", items[0]["title"].lower())
+        self.assertGreater(len(items[0]["body"]), 30)
+
     def test_relative_href_in_html(self) -> None:
         html = (
             '<a href="/StateDept/status/2056011858201764095">'

@@ -12,7 +12,11 @@ _X_CATALOG = _ROOT / "digest" / "sources_x_only.yaml"
 
 os.environ.setdefault("HERMES_DIGEST_SOURCES_FILE", str(_X_CATALOG))
 os.environ.setdefault("HERMES_DIGEST_STAGE_BUDGET_SOCIAL_BROWSER_SEC", "1800")
+os.environ.setdefault("HERMES_DIGEST_STAGE_BUDGET_FULLTEXT_SEC", "1200")
 os.environ.setdefault("HERMES_SOCIAL_BROWSER_MAX_WORKERS", "6")
+os.environ.setdefault("HERMES_STRICT_FULLTEXT_WORKERS", "6")
+os.environ.setdefault("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", "4")
+os.environ.setdefault("HERMES_DIGEST_ORCHESTRATOR_RESUME", "0")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from digest_collect_daily_runner import run_daily_slot  # noqa: E402

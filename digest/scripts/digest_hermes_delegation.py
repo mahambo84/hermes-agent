@@ -661,6 +661,25 @@ def _fallback_critic_payload(
     return {"approved": False, "notes": ["fallback_critic: empty thesis"]}
 
 
+def _fallback_author_payload_from_event(event: dict[str, Any]) -> dict[str, Any] | None:
+    """Минимальный author payload из fulltext/body (X), если delegate не вернул валидный JSON."""
+    url = str(event.get("source_url") or "").strip()
+    if not url:
+        return None
+    body = str(event.get("full_text") or event.get("body") or "").strip()
+    title = str(event.get("title") or "").strip() or url
+    if len(body) < 40:
+        return None
+    thesis = body[:2000]
+    return {
+        "title": title[:400],
+        "thesis": thesis,
+        "source_url": url,
+        "published_at": event.get("published_at") or "",
+        "citations": [{"source_url": url}],
+    }
+
+
 def _fallback_analyst_payload(analyst: dict[str, Any], event: dict[str, Any]) -> dict[str, Any]:
     payload = analyst.get("payload") if isinstance(analyst.get("payload"), dict) else {}
     if _validate_role_payload("event_analyst", payload):
@@ -740,7 +759,8 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
         '{"payload":{"title":"...","thesis":"...","source_url":"...","published_at":"...","citations":[{"source_url":"..."}]}} '
         "Сохрани все смысловые блоки исходного текста (Украина, военное сотрудничество, Ближний Восток и т.д.) в thesis; "
         "не обрезай до одного подпункта. Для Telegram-ленты с несколькими постами одной линии добавь citations "
-        "для каждого URL из storyline_merge.source_urls, если они есть в контексте события."
+        "для каждого URL из storyline_merge.source_urls, если они есть в контексте события. "
+        "Если в событии есть поля body/full_text — используй их как основу thesis; browser только при необходимости."
         + _JSON_ONLY_HINT
     )
     if author_retry:
@@ -758,6 +778,16 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
             pipeline_role="event_author",
         )
     author_status = _role_stage_status("event_author", author["payload"], author.get("delegate_status"))
+    if author_status != "ok":
+        fb = _fallback_author_payload_from_event(event)
+        if fb and _validate_role_payload("event_author", fb):
+            author = {
+                **author,
+                "delegate_status": "completed",
+                "payload": fb,
+                "summary_tail": (author.get("summary_tail") or "") + "\n[fallback_author_from_event_body]",
+            }
+            author_status = "ok"
     author_out = {
         "stage": "event_author",
         "status": author_status,

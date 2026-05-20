@@ -189,7 +189,9 @@ jq '{status, stages, len: (.final_text|length)}' /home/maksim/.hermes/digest/run
 
 ## Runbook проверки источников
 
-Каталог **268** источников в [`digest/sources.yaml`](/home/maksim/.hermes/digest/sources.yaml) (`source_catalog`: RSS, websites, Telegram, X/social_browser, aggregators).
+Каталог **256** источников в [`digest/sources.yaml`](/home/maksim/.hermes/digest/sources.yaml) (`source_catalog`: RSS, websites, Telegram, X/social_browser, aggregators).
+
+**Операционный полный каталог (прогон 3, с 2026-05-20):** RSS + Telegram + X + aggregators (**без** `type: website`, ~117 источников). Файл `digest/sources_operational_full.yaml` — после приёмки прогонов 2.5 и 2.4. Websites (136) — отдельная фаза по решению Architect, не блокирует cron.
 
 Импорт/аудит закладок:
 

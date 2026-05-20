@@ -226,6 +226,11 @@ STRICT_FULLTEXT_ENABLED = os.getenv("HERMES_STRICT_FULLTEXT_ENABLED", "1").strip
 STRICT_FULLTEXT_MIN_CHARS = int(os.getenv("HERMES_STRICT_FULLTEXT_MIN_CHARS", "280").strip() or "280")
 STRICT_FULLTEXT_TIMEOUT_SEC = int(os.getenv("HERMES_STRICT_FULLTEXT_TIMEOUT_SEC", "8").strip() or "8")
 STRICT_FULLTEXT_WORKERS = int(os.getenv("HERMES_STRICT_FULLTEXT_WORKERS", "4").strip() or "4")
+X_FULLTEXT_MIN_CHARS = int(os.getenv("HERMES_X_FULLTEXT_MIN_CHARS", "40").strip() or "40")
+X_STATUS_RENDER_WAIT_SELECTOR = os.getenv(
+    "HERMES_X_STATUS_RENDER_WAIT_SELECTOR",
+    'div[data-testid="tweetText"], article[data-testid="tweet"]',
+).strip() or 'div[data-testid="tweetText"], article[data-testid="tweet"]'
 VECTOR_CANARY_DAYS = int(os.getenv("HERMES_VECTOR_CANARY_DAYS", "5"))
 VECTOR_DUP_THRESHOLD_DEFAULT = float(os.getenv("HERMES_VECTOR_THRESHOLD_DUP", "0.94"))
 VECTOR_UPDATE_THRESHOLD_DEFAULT = float(os.getenv("HERMES_VECTOR_THRESHOLD_UPDATE", "0.86"))
@@ -904,6 +909,19 @@ def _looks_empty(html_bytes: bytes) -> bool:
     return False
 
 
+def _normalize_web_render_fetch_profile(fetch_profile: str) -> str:
+    """Каталог иногда содержит collection_mode browser_chromium вместо fetch_profile."""
+    try:
+        from aggregators._common import normalize_web_render_fetch_profile
+
+        return normalize_web_render_fetch_profile(fetch_profile)
+    except Exception:  # noqa: BLE001
+        raw = (fetch_profile or "").strip().lower()
+        if raw in {"browser_chromium", "browser"}:
+            return "playwright_stealth"
+        return raw or "playwright_stealth"
+
+
 def render_via_service(
     url: str,
     *,
@@ -920,10 +938,11 @@ def render_via_service(
     Возвращает (ok, payload). При ok=True payload содержит body=html_bytes
     для совместимости с существующими callers (extract_telegram_items_count etc).
     """
+    wr_profile = _normalize_web_render_fetch_profile(fetch_profile)
     payload: dict = {
         "url": url,
         "mode": "html",
-        "fetch_profile": fetch_profile,
+        "fetch_profile": wr_profile,
         "simulate_human": simulate_human,
         "persistent": persistent,
         "timeout_s": int(timeout_s),
@@ -1098,11 +1117,14 @@ def sanitize_x_post_text(text: str, *, status_link: str = "") -> str:
 
 def is_x_page_blocked_html(html: str) -> bool:
     try:
-        from x_content_quality import is_x_page_blocked_text
+        from x_content_quality import is_x_page_blocked_html as _blocked_html
 
-        return is_x_page_blocked_text(html)
+        return _blocked_html(html)
     except ImportError:
-        return "javascript is not available" in (html or "").lower()
+        lc = (html or "").lower()
+        if "javascript is not available" not in lc:
+            return False
+        return "/status/" not in lc
 
 
 def build_fingerprint(item: dict) -> str:
@@ -1670,6 +1692,17 @@ def hydrate_candidates_full_text(
         url = str(row.get("source_url") or "")
         if not url:
             return "", "missing_url"
+        min_chars = STRICT_FULLTEXT_MIN_CHARS
+        if _is_x_status_url(url):
+            min_chars = X_FULLTEXT_MIN_CHARS
+            text, err = _fetch_x_status_full_text(
+                url,
+                timeout_s=max(12, STRICT_FULLTEXT_TIMEOUT_SEC + 8),
+            )
+            if text and len(text) >= min_chars:
+                return text, ""
+            if err and err != "too_short":
+                return "", err
         ok, response = fetch_with_render(
             url,
             fetch_profile="auto",
@@ -1684,18 +1717,17 @@ def hydrate_candidates_full_text(
         html = body.decode("utf-8", errors="ignore")
         if is_x_page_blocked_html(html):
             return "", "x_js_wall"
-        text = html_to_text(html)[:8000]
-        try:
-            from x_content_quality import is_x_page_blocked_text, sanitize_x_post_text
+        if _is_x_status_url(url):
+            try:
+                from x_content_quality import extract_x_tweet_text_from_html
 
-            if is_x_page_blocked_text(text):
-                return "", "x_js_wall"
-            url = str(row.get("source_url") or "")
-            if "x.com" in url.lower() or "twitter.com" in url.lower():
-                text = sanitize_x_post_text(text, status_link=url)
-        except ImportError:
-            pass
-        if len(text) < STRICT_FULLTEXT_MIN_CHARS:
+                text = extract_x_tweet_text_from_html(html) or html_to_text(html)[:8000]
+            except ImportError:
+                text = html_to_text(html)[:8000]
+            text = sanitize_x_post_text(text, status_link=url, max_chars=8000)
+        else:
+            text = html_to_text(html)[:8000]
+        if len(text) < min_chars:
             return "", "too_short"
         return text, ""
 
@@ -1741,6 +1773,8 @@ def hydrate_candidates_full_text(
                 text, err = "", f"exception:{type(exc).__name__}"
             if text:
                 out[idx]["body"] = text
+                out[idx]["full_text"] = text
+                out[idx]["title"] = text[:400] if _is_x_status_url(str(out[idx].get("source_url") or "")) else out[idx].get("title")
                 out[idx]["full_text_extracted"] = True
                 metrics["enriched"] += 1
             else:
@@ -2170,6 +2204,57 @@ def _resolve_x_storage_state_path(entry: dict) -> str | None:
     return None
 
 
+def _default_x_storage_state_path() -> str | None:
+    return _resolve_x_storage_state_path({"storage_state_key": "x_com"})
+
+
+def _is_x_status_url(url: str) -> bool:
+    return bool(_x_status_id_from_url(url))
+
+
+def _prune_legacy_cluster_semantic_keys(seen_semantic: dict) -> dict:
+    """Удаляет ошибочные cluster_* ключи из seen_semantic (legacy vector clustering)."""
+    if not seen_semantic:
+        return seen_semantic
+    return {k: v for k, v in seen_semantic.items() if not str(k).startswith("cluster_")}
+
+
+def _fetch_x_status_full_text(url: str, *, timeout_s: int) -> tuple[str, str]:
+    """Полный текст поста X со страницы /status/ через web_render + cookies."""
+    state = _default_x_storage_state_path()
+    if not state:
+        return "", "x_storage_state_missing"
+    ok, response = render_via_service(
+        url,
+        fetch_profile="playwright_stealth",
+        timeout_s=max(15, timeout_s),
+        persistent=False,
+        simulate_human=True,
+        wait_for_selector=X_STATUS_RENDER_WAIT_SELECTOR,
+        storage_state_path=state,
+    )
+    if not ok:
+        return "", str(response.get("error", "render_failed"))
+    body = response.get("body", b"") or b""
+    html = body.decode("utf-8", errors="ignore")
+    if is_x_page_blocked_html(html):
+        return "", "x_js_wall"
+    try:
+        from x_content_quality import extract_x_tweet_text_from_html, sanitize_x_post_text
+
+        text = extract_x_tweet_text_from_html(html)
+        text = sanitize_x_post_text(
+            text or html_to_text(html)[:8000],
+            status_link=url,
+            max_chars=8000,
+        )
+    except ImportError:
+        text = sanitize_x_post_text(html_to_text(html)[:8000], status_link=url, max_chars=8000)
+    if len(text) < X_FULLTEXT_MIN_CHARS:
+        return "", "too_short"
+    return text[:8000], ""
+
+
 def normalize_x_profile_url(url: str) -> str:
     """Нормализует URL профиля X к ленте https://x.com/{handle}."""
     raw = normalize_text(url)
@@ -2235,6 +2320,27 @@ def _iter_x_status_href_spans(raw: str) -> list[tuple[str, int]]:
     return spans
 
 
+def _x_timeline_item_from_chunk(chunk: str, link: str, profile_url: str, source_id: str) -> dict:
+    try:
+        from x_content_quality import extract_x_tweet_text_from_html
+
+        raw = extract_x_tweet_text_from_html(chunk) or _telegram_html_fragment_to_title(chunk)
+    except ImportError:
+        raw = _telegram_html_fragment_to_title(chunk)
+    title = sanitize_x_post_text(raw, status_link=link)
+    if not title or len(title) < 8:
+        title = f"X post {link.rsplit('/', 1)[-1]}"
+    return {
+        "title": title,
+        "body": title,
+        "link": link,
+        "published_at": "",
+        "feed": profile_url,
+        "source_collector": "social_browser_x",
+        "social_source_id": source_id,
+    }
+
+
 def parse_x_timeline_html_items(
     html_bytes: bytes,
     profile_url: str,
@@ -2250,30 +2356,7 @@ def parse_x_timeline_html_items(
         return []
     items: list[dict] = []
     seen_links: set[str] = set()
-    for link, pos in _iter_x_status_href_spans(raw):
-        if len(items) >= limit:
-            break
-        if link in seen_links:
-            continue
-        seen_links.add(link)
-        chunk_start = max(0, pos - 400)
-        chunk = raw[chunk_start : pos + 1200]
-        title = sanitize_x_post_text(_telegram_html_fragment_to_title(chunk), status_link=link)
-        if not title or len(title) < 8:
-            title = f"X post {link.rsplit('/', 1)[-1]}"
-        items.append(
-            {
-                "title": title,
-                "body": title,
-                "link": link,
-                "published_at": "",
-                "feed": profile_url,
-                "source_collector": "social_browser_x",
-                "social_source_id": source_id,
-            }
-        )
-    if items:
-        return items[:limit]
+
     parts = re.split(r'<article[^>]+data-testid="tweet"', raw, flags=re.IGNORECASE)
     for part in parts[1:]:
         if len(items) >= limit:
@@ -2291,21 +2374,19 @@ def parse_x_timeline_html_items(
         if not link or link in seen_links:
             continue
         seen_links.add(link)
-        title = sanitize_x_post_text(
-            _telegram_html_fragment_to_title(part[:2500]),
-            status_link=link,
-        ) or f"X post {link.rsplit('/', 1)[-1]}"
-        items.append(
-            {
-                "title": title,
-                "body": title,
-                "link": link,
-                "published_at": "",
-                "feed": profile_url,
-                "source_collector": "social_browser_x",
-                "social_source_id": source_id,
-            }
-        )
+        items.append(_x_timeline_item_from_chunk(part[:4000], link, profile_url, source_id))
+    if items:
+        return items[:limit]
+
+    for link, pos in _iter_x_status_href_spans(raw):
+        if len(items) >= limit:
+            break
+        if link in seen_links:
+            continue
+        seen_links.add(link)
+        chunk_start = max(0, pos - 800)
+        chunk = raw[chunk_start : pos + 3500]
+        items.append(_x_timeline_item_from_chunk(chunk, link, profile_url, source_id))
     return items[:limit]
 
 
@@ -3528,6 +3609,7 @@ def load_event_cache() -> dict:
         loaded = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
         if "seen_semantic" not in loaded:
             loaded["seen_semantic"] = {}
+        loaded["seen_semantic"] = _prune_legacy_cluster_semantic_keys(loaded.get("seen_semantic", {}))
         return loaded
     except Exception:  # noqa: BLE001
         return {"seen_fingerprints": {}, "seen_semantic": {}, "updated_at": None}
@@ -3535,7 +3617,9 @@ def load_event_cache() -> dict:
 
 def save_event_cache(cache: dict) -> None:
     RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
-    CACHE_FILE.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8")
+    payload = dict(cache)
+    payload["seen_semantic"] = _prune_legacy_cluster_semantic_keys(payload.get("seen_semantic", {}))
+    CACHE_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def resolve_run_profile() -> dict:
@@ -3582,6 +3666,19 @@ def resolve_primary_link_from_aggregator(url: str) -> str | None:
             continue
         return match
     return None
+
+
+def _pick_evidence_cluster_primary(cluster_items: list[dict]) -> dict:
+    """Выбор primary в кластере: X status (xst_*) предпочтительнее агрегаторов с тем же embedding."""
+    xst_items = [it for it in cluster_items if str(it.get("semantic_key") or "").startswith("xst_")]
+    pool = xst_items if xst_items else cluster_items
+    return max(
+        pool,
+        key=lambda it: (
+            float(it.get("hybrid_relevance_score", 0.0) or 0.0),
+            it.get("_published_dt") or datetime.min.replace(tzinfo=timezone.utc),
+        ),
+    )
 
 
 def compute_confidence(cluster_items: list[dict], window_hours: int) -> tuple[float, dict]:
@@ -3854,12 +3951,9 @@ def build_evidence_table_from_candidates(
         for item in accepted_candidates:
             clusters.setdefault(item["semantic_key"], []).append(item)
 
-    for semantic_key, cluster_items in clusters.items():
-        cluster_items.sort(
-            key=lambda it: it.get("_published_dt") or datetime.now(timezone.utc),
-            reverse=True,
-        )
-        primary = cluster_items[0]
+    for cluster_key, cluster_items in clusters.items():
+        primary = _pick_evidence_cluster_primary(cluster_items)
+        semantic_key = str(primary.get("semantic_key") or cluster_key)
         fp = primary["fingerprint"]
         prev = seen.get(fp)
         is_duplicate = prev is not None
@@ -3907,6 +4001,8 @@ def build_evidence_table_from_candidates(
             "fingerprint": fp,
             "semantic_key": semantic_key,
             "title": primary.get("title"),
+            "body": primary.get("body") or "",
+            "full_text": primary.get("full_text") or primary.get("body") or "",
             "source_url": primary.get("source_url"),
             "source_feed": primary.get("source_feed"),
             "published_at": primary.get("published_at"),
@@ -3929,7 +4025,11 @@ def build_evidence_table_from_candidates(
                 "enabled": bool(vector_stage.get("enabled")),
                 "ok": bool(vector_stage.get("ok")),
                 "embedding_model": EMBEDDING_MODEL if vector_stage.get("ok") else None,
-                "cluster_id": vector_cluster_map.get(event_id),
+                "cluster_id": (
+                    cluster_key
+                    if vector_cluster_map and str(cluster_key).startswith("cluster_")
+                    else vector_cluster_map.get(event_id)
+                ),
                 "nearest_neighbors": neighbors_map.get(event_id, []),
                 "similarity_duplicate_flag": bool(duplicate_flags.get(event_id, False)),
                 "fallback_reason": vector_fallback_reason if not vector_stage.get("ok") else None,
@@ -3937,8 +4037,15 @@ def build_evidence_table_from_candidates(
             "semantic_strength": semantic_strength,
         }
         if event["vector"]["similarity_duplicate_flag"]:
-            duplicates += 1
-            continue
+            try:
+                from x_content_quality import keep_despite_vector_duplicate_flag
+
+                if not keep_despite_vector_duplicate_flag(primary):
+                    duplicates += 1
+                    continue
+            except ImportError:
+                duplicates += 1
+                continue
         evidence_events.append(event)
         seen[fp] = {
             "last_seen_at": now_iso,

@@ -28,6 +28,40 @@ def _x_status_id_from_url(url: str) -> str | None:
     return m.group(1) if m else None
 
 
+def _relax_x_status_duplicate_flags(
+    events: list[dict[str, Any]],
+    clustering: dict[str, Any],
+) -> dict[str, Any]:
+    """Stub-embedding разных постов X (разный status id) не помечаем in-run дубликатами."""
+    if os.getenv("HERMES_VECTOR_RELAX_X_STATUS_DEDUP", "1").strip().lower() in {
+        "0",
+        "false",
+        "no",
+        "off",
+    }:
+        return clustering
+    event_meta = {str(e.get("event_id")): e for e in events}
+    duplicate_flags = dict(clustering.get("duplicate_flags") or {})
+    neighbors = clustering.get("neighbors") or {}
+    for eid, flagged in list(duplicate_flags.items()):
+        if not flagged:
+            continue
+        ev = event_meta.get(eid, {})
+        sid_a = _x_status_id_from_url(str(ev.get("source_url") or ""))
+        if not sid_a:
+            continue
+        nb = neighbors.get(eid) or []
+        if not nb:
+            duplicate_flags[eid] = False
+            continue
+        other = event_meta.get(str(nb[0].get("event_id")), {})
+        sid_b = _x_status_id_from_url(str(other.get("source_url") or ""))
+        if sid_b and sid_a != sid_b:
+            duplicate_flags[eid] = False
+    clustering["duplicate_flags"] = duplicate_flags
+    return clustering
+
+
 def _build_embedding_text(event: dict[str, Any]) -> tuple[str, str]:
     source_url = _normalize_text(event.get("source_url"))
     source_feed = _normalize_text(event.get("source_feed"))
@@ -151,6 +185,7 @@ def run_vector_stage(
         threshold_dup=threshold_dup,
         threshold_update=threshold_update,
     )
+    clustering = _relax_x_status_duplicate_flags(events, clustering)
     db_path, parquet_dir = _vector_store_paths()
     store = VectorStore(db_path=db_path, parquet_dir=parquet_dir)
     historical: dict[str, list[dict[str, Any]]] = {}
@@ -169,6 +204,7 @@ def run_vector_stage(
             min_similarity=threshold_update,
         )
         clustering = _merge_historical_neighbors(clustering, historical, threshold_dup)
+        clustering = _relax_x_status_duplicate_flags(events, clustering)
     store_result = store.upsert_batch(
         events=events,
         vectors=vectors,

@@ -20,6 +20,32 @@ import yaml
 WEB_RENDER_URL = "http://127.0.0.1:8090"
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
 
+# * Профили, которые принимает services/web_render/app.py (RenderRequest.fetch_profile).
+_WEB_RENDER_FETCH_PROFILES = frozenset(
+    {
+        "static_http",
+        "playwright_local",
+        "playwright_stealth",
+        "playwright_stealth_geo",
+        "flaresolverr",
+    }
+)
+# ! В каталоге иногда путают collection_mode (browser_chromium) с fetch_profile.
+_LEGACY_FETCH_PROFILE_ALIASES = {
+    "browser_chromium": "playwright_stealth",
+    "browser": "playwright_stealth",
+}
+
+
+def normalize_web_render_fetch_profile(fetch_profile: str) -> str:
+    """Приводит fetch_profile каталога к значению, допустимому для POST /render."""
+    raw = (fetch_profile or "").strip().lower()
+    if raw in _LEGACY_FETCH_PROFILE_ALIASES:
+        return _LEGACY_FETCH_PROFILE_ALIASES[raw]
+    if raw in _WEB_RENDER_FETCH_PROFILES:
+        return raw
+    return "playwright_stealth"
+
 LINK_PATTERN = re.compile(
     r'<a[^>]+href=["\'](?P<href>[^"\']+)["\'][^>]*>(?P<title>.*?)</a>',
     re.IGNORECASE | re.DOTALL,
@@ -33,11 +59,12 @@ def load_profile(path: Path | str) -> dict:
 
 def render_section(url: str, *, fetch_profile: str = "playwright_stealth", timeout_s: int = 25) -> dict:
     """Запрос к web_render. Если сервис недоступен — возвращаем error."""
+    profile = normalize_web_render_fetch_profile(fetch_profile)
     body = json.dumps(
         {
             "url": url,
             "mode": "html",
-            "fetch_profile": fetch_profile,
+            "fetch_profile": profile,
             "simulate_human": True,
             "persistent": True,
             "accept_cookies": True,

@@ -2,7 +2,7 @@ model:
   default: qwen/qwen3.5-9b
   provider: lmstudio
   base_url: http://192.168.2.107:1234/v1
-  context_length: 262144
+  context_length: 131072
 providers: {}
 fallback_providers: []
 credential_pool_strategies: {}
@@ -551,7 +551,7 @@ custom_providers:
   model: qwen/qwen3.5-9b
   models:
     qwen/qwen3.5-9b:
-      context_length: 262144
+      context_length: 131072
     qwen3.5-9b-deepseek-v4-flash:
       context_length: 65536
     yandexgpt-5-lite-8b-instruct:
@@ -560,13 +560,13 @@ custom_providers:
       context_length: 32768
     text-embedding-mxbai-embed-large-v1: {}
     text-embedding-nomic-embed-text-v1.5: {}
-  context_length: 262144
+  context_length: 131072
 fallback_model:
   provider: GigaChat
   model: GigaChat
 digest_pipeline:
-  lmstudio_recommended_n_ctx: 262144
-  lmstudio_max_n_ctx_if_needed: 262144
+  lmstudio_recommended_n_ctx: 131072
+  lmstudio_max_n_ctx_if_needed: 131072
   ingest_queue_enabled: true
   ingest_queue_mode: worker
   ingest_queue_batch_size: 64
@@ -622,6 +622,8 @@ digest_pipeline:
     batch_timeout_sec: 180
     max_stage_sec: 1200
     needs_review_min_score: 0.55
+  orchestrator:
+    parallel_workers: 4
   publication:
     max_chars: 10000
     min_sources_per_event: 2

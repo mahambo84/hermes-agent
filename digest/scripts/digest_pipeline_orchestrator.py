@@ -20,7 +20,9 @@ import json
 import logging
 import os
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -34,6 +36,14 @@ ASSESSMENTS_FILE = RUNTIME_DIR / "news_assessments_latest.json"
 ORCHESTRATOR_DIAGNOSTICS_FILE = RUNTIME_DIR / "pipeline_diagnostics_latest.json"
 AUTHOR_RETRY_MAX = int(os.getenv("DIGEST_ORCHESTRATOR_AUTHOR_RETRIES", "2").strip() or "2")
 AUTHOR_RETRY_BACKOFF_SEC = float(os.getenv("DIGEST_ORCHESTRATOR_AUTHOR_RETRY_BACKOFF_SEC", "3").strip() or "3")
+
+
+def _orchestrator_parallel_workers() -> int:
+    raw = os.getenv("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", "4").strip() or "4"
+    try:
+        return max(1, min(16, int(raw)))
+    except ValueError:
+        return 4
 
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
@@ -58,11 +68,24 @@ def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _append_queue(run_dir: Path, record: dict[str, Any]) -> None:
+def _append_queue(
+    run_dir: Path,
+    record: dict[str, Any],
+    *,
+    io_lock: threading.Lock | None = None,
+) -> None:
     path = run_dir / "queue.jsonl"
     line = json.dumps({"ts_utc": _utc_now_iso(), **record}, ensure_ascii=False)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(line + "\n")
+
+    def _write() -> None:
+        with path.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+    if io_lock is not None:
+        with io_lock:
+            _write()
+    else:
+        _write()
 
 
 def _load_manifest(run_dir: Path) -> dict[str, Any]:
@@ -136,6 +159,7 @@ def process_one_event(
     backend: str,
     *,
     author_retry: bool = False,
+    io_lock: threading.Lock | None = None,
 ) -> dict[str, Any]:
     """Strict-каскад события без fallback."""
     eid = str(event.get("event_id") or "")
@@ -143,7 +167,7 @@ def process_one_event(
     item_dir.mkdir(parents=True, exist_ok=True)
     _write_json(item_dir / "event_in.json", event)
 
-    _append_queue(run_dir, {"event_id": eid, "action": "enqueue"})
+    _append_queue(run_dir, {"event_id": eid, "action": "enqueue"}, io_lock=io_lock)
 
     if backend != "hermes_delegate":
         raise RuntimeError("strict mode requires backend=hermes_delegate")
@@ -169,7 +193,11 @@ def process_one_event(
                 out.get("status"),
             )
         _write_json(item_dir / f"stage_{role}.json", out)
-        _append_queue(run_dir, {"event_id": eid, "action": "role_done", "role": role, "status": out.get("status")})
+        _append_queue(
+            run_dir,
+            {"event_id": eid, "action": "role_done", "role": role, "status": out.get("status")},
+            io_lock=io_lock,
+        )
 
     author_payload = (stages_out.get("event_author") or {}).get("payload") or {}
     analyst_payload = (stages_out.get("event_analyst") or {}).get("payload") or {}
@@ -224,14 +252,66 @@ def process_one_event(
         final_assessment=final,
         critic_payload=critic_payload,
     )
-    write_requirements_compliance(compliance)
     _write_json(item_dir / "requirements_compliance.json", compliance)
+    if io_lock is not None:
+        with io_lock:
+            write_requirements_compliance(compliance)
+    else:
+        write_requirements_compliance(compliance)
 
     _write_json(item_dir / "final_assessment.json", final)
-    manifest["item_status"][eid] = "done"
-    _save_manifest(run_dir, manifest)
-    _append_queue(run_dir, {"event_id": eid, "action": "done"})
+    if io_lock is not None:
+        with io_lock:
+            manifest["item_status"][eid] = "done"
+            _save_manifest(run_dir, manifest)
+    else:
+        manifest["item_status"][eid] = "done"
+        _save_manifest(run_dir, manifest)
+    _append_queue(run_dir, {"event_id": eid, "action": "done"}, io_lock=io_lock)
     return final
+
+
+def _try_process_event_with_retries(
+    run_dir: Path,
+    eid: str,
+    event: dict[str, Any],
+    manifest: dict[str, Any],
+    max_critique: int,
+    backend: str,
+    *,
+    io_lock: threading.Lock | None = None,
+) -> tuple[dict[str, Any] | None, BaseException | None]:
+    """Обрабатывает одно событие с ретраями author; без обновления manifest при ошибке."""
+    last_exc: BaseException | None = None
+    for attempt in range(max(1, AUTHOR_RETRY_MAX + 1)):
+        try:
+            final = process_one_event(
+                run_dir,
+                event,
+                manifest,
+                max_critique,
+                backend,
+                author_retry=attempt > 0,
+                io_lock=io_lock,
+            )
+            return final, None
+        except Exception as exc:
+            last_exc = exc
+            if attempt < AUTHOR_RETRY_MAX and _author_failure(exc, None):
+                time.sleep(AUTHOR_RETRY_BACKOFF_SEC * (attempt + 1))
+                _append_queue(
+                    run_dir,
+                    {
+                        "event_id": eid,
+                        "action": "author_retry",
+                        "attempt": attempt + 1,
+                        "reason": str(exc),
+                    },
+                    io_lock=io_lock,
+                )
+                continue
+            return None, last_exc
+    return None, last_exc
 
 
 def merge_news_assessments(final_items: list[dict[str, Any]], evidence: dict[str, Any]) -> dict[str, Any]:
@@ -286,6 +366,7 @@ def run_pipeline(
         "status_label": "SUCCESS",
         "alerts": [],
         "contracts": [],
+        "orchestrator_parallel_workers": _orchestrator_parallel_workers(),
     }
 
     if resume_run_id:
@@ -327,6 +408,10 @@ def run_pipeline(
     _save_manifest(run_dir, manifest)
 
     error_count = sum(1 for st in manifest.get("item_status", {}).values() if st == "error")
+    io_lock = threading.Lock()
+    parallel_workers = _orchestrator_parallel_workers()
+    pending_eids: list[str] = []
+
     for eid in manifest["event_ids"]:
         if manifest["item_status"].get(eid) == "done":
             final_path = run_dir / "items" / eid / "final_assessment.json"
@@ -334,47 +419,85 @@ def run_pipeline(
                 finals.append(json.loads(final_path.read_text(encoding="utf-8")))
             continue
         if eid not in events_by_id:
+            with io_lock:
+                manifest["item_status"][eid] = "error"
+                manifest["last_error"] = f"missing_event:{eid}"
+                error_count += 1
+                _save_manifest(run_dir, manifest)
+            _append_queue(
+                run_dir,
+                {"event_id": eid, "action": "error", "reason": "missing_event"},
+                io_lock=io_lock,
+            )
+            continue
+        pending_eids.append(eid)
+
+    def _mark_event_error(eid: str, exc: BaseException | None) -> None:
+        nonlocal error_count
+        with io_lock:
             manifest["item_status"][eid] = "error"
-            manifest["last_error"] = f"missing_event:{eid}"
+            err_msg = str(exc) if exc else "unknown"
+            manifest["last_error"] = err_msg
             error_count += 1
             _save_manifest(run_dir, manifest)
-            _append_queue(run_dir, {"event_id": eid, "action": "error", "reason": "missing_event"})
-            continue
-        event_failed = False
-        last_exc: Exception | None = None
-        for attempt in range(max(1, AUTHOR_RETRY_MAX + 1)):
-            try:
-                fa = process_one_event(
+        _append_queue(
+            run_dir,
+            {"event_id": eid, "action": "error", "reason": err_msg},
+            io_lock=io_lock,
+        )
+
+    if pending_eids and parallel_workers <= 1:
+        for eid in pending_eids:
+            fa, last_exc = _try_process_event_with_retries(
+                run_dir,
+                eid,
+                events_by_id[eid],
+                manifest,
+                max_critique,
+                effective_backend,
+                io_lock=io_lock,
+            )
+            if fa is not None:
+                finals.append(fa)
+                continue
+            _mark_event_error(eid, last_exc)
+            if _orchestrator_fail_fast() and last_exc is not None:
+                raise last_exc
+    elif pending_eids:
+        logger.info(
+            "Orchestrator parallel mode: workers=%s pending_events=%s",
+            parallel_workers,
+            len(pending_eids),
+        )
+        fail_fast_exc: BaseException | None = None
+        with ThreadPoolExecutor(max_workers=parallel_workers) as pool:
+            futures = {
+                pool.submit(
+                    _try_process_event_with_retries,
                     run_dir,
+                    eid,
                     events_by_id[eid],
                     manifest,
                     max_critique,
                     effective_backend,
-                    author_retry=attempt > 0,
-                )
-                finals.append(fa)
-                event_failed = False
-                break
-            except Exception as exc:
-                last_exc = exc
-                if attempt < AUTHOR_RETRY_MAX and _author_failure(exc, None):
-                    time.sleep(AUTHOR_RETRY_BACKOFF_SEC * (attempt + 1))
-                    _append_queue(
-                        run_dir,
-                        {"event_id": eid, "action": "author_retry", "attempt": attempt + 1, "reason": str(exc)},
-                    )
+                    io_lock=io_lock,
+                ): eid
+                for eid in pending_eids
+            }
+            for future in as_completed(futures):
+                eid = futures[future]
+                fa, last_exc = future.result()
+                if fa is not None:
+                    finals.append(fa)
                     continue
-                event_failed = True
-                break
-        if event_failed:
-            manifest["item_status"][eid] = "error"
-            manifest["last_error"] = str(last_exc) if last_exc else "unknown"
-            error_count += 1
-            _save_manifest(run_dir, manifest)
-            _append_queue(run_dir, {"event_id": eid, "action": "error", "reason": manifest["last_error"]})
-            if _orchestrator_fail_fast():
-                raise last_exc  # type: ignore[misc]
-            continue
+                _mark_event_error(eid, last_exc)
+                if _orchestrator_fail_fast() and last_exc is not None:
+                    fail_fast_exc = last_exc
+                    for pending in futures:
+                        pending.cancel()
+                    break
+        if fail_fast_exc is not None:
+            raise fail_fast_exc
 
     if not finals:
         _append_queue(run_dir, {"action": "merge_skipped", "reason": "no_completed_items"})

@@ -12,7 +12,10 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
-from digest_pipeline_orchestrator import _author_failure  # noqa: E402
+from digest_pipeline_orchestrator import (  # noqa: E402
+    _author_failure,
+    _orchestrator_parallel_workers,
+)
 
 
 class TestAuthorFailure(unittest.TestCase):
@@ -32,6 +35,24 @@ class TestAuthorFailure(unittest.TestCase):
             }
         }
         self.assertFalse(_author_failure(None, stages))
+
+
+class TestOrchestratorParallelWorkers(unittest.TestCase):
+    def test_default_workers(self) -> None:
+        self.assertGreaterEqual(_orchestrator_parallel_workers(), 1)
+
+    def test_env_override(self) -> None:
+        import os
+
+        prev = os.environ.get("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS")
+        try:
+            os.environ["DIGEST_ORCHESTRATOR_PARALLEL_WORKERS"] = "6"
+            self.assertEqual(_orchestrator_parallel_workers(), 6)
+        finally:
+            if prev is None:
+                os.environ.pop("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", None)
+            else:
+                os.environ["DIGEST_ORCHESTRATOR_PARALLEL_WORKERS"] = prev
 
 
 if __name__ == "__main__":

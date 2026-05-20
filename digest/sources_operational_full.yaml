@@ -1,0 +1,17 @@
+version: 4
+description: 'Операционный полный каталог: RSS + Telegram + X + aggregators (без websites)'
+metadata:
+  last_updated: 2026-05-20T19:41Z operational_full
+  total_sources: 0
+  rss_feeds: 0
+  telegram_open_channels: 0
+  websites: 0
+  social_browser: 0
+  aggregators: 0
+  manual_intake: 0
+  metadata_changes:
+  - date: '2026-05-20'
+    action: operational_full_no_websites
+    totals: {}
+    reason: 'Architect: websites (136) отложены; боевой прогон 3'
+[]

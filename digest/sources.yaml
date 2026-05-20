@@ -1401,8 +1401,9 @@ source_catalog:
   early_signal: false
   historical_usage: 0.5
   verification_success: 0.5
-  fetch_profile: browser_chromium
+  fetch_profile: playwright_stealth
   collection_mode: http
+  notes: 'browser_chromium — устаревший алиас collection_mode; web_render принимает только playwright_*'
 - id: bm_dzen_ru
   name: Дзэн Сирия
   url: https://dzen.ru/news/search?text=+++++%D1%81%D0%B8%D1%80%D0%B8%D1%8F+date%3A20250202&filter_date=1738462028000
