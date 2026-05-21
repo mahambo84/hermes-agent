@@ -614,6 +614,12 @@ digest_pipeline:
       strict_fulltext_workers: 6
       embedding_fallback_warn_ratio: 0.4
   relevance:
+    lemmatize_ru: true
+    prefilter_translate:
+      enabled: false
+      max_items: 80
+      body_chars: 600
+      batch_size: 8
     hybrid_include_threshold: 2.5
     hybrid_review_threshold: 0.75
     hybrid_hard_include_min_signals: 2

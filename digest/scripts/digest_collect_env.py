@@ -233,6 +233,11 @@ def _apply_ingress_and_relevance_from_config(profile: Profile) -> None:
             "HERMES_VECTOR_HISTORICAL_KNN",
             "1" if hist.get("enabled") else "0",
         )
+    if relevance.get("lemmatize_ru") is not None:
+        os.environ.setdefault(
+            "HERMES_HYBRID_LEMMATIZE_RU",
+            "1" if relevance.get("lemmatize_ru") else "0",
+        )
     if relevance.get("hybrid_include_threshold") is not None:
         os.environ.setdefault(
             "HERMES_HYBRID_INCLUDE_THRESHOLD",
@@ -253,6 +258,18 @@ def _apply_ingress_and_relevance_from_config(profile: Profile) -> None:
             "HERMES_LLM_DEGRADED_MIN_HYBRID",
             str(float(relevance["llm_degraded_min_hybrid_for_include"])),
         )
+    ptrans = relevance.get("prefilter_translate") if isinstance(relevance.get("prefilter_translate"), dict) else {}
+    if ptrans.get("enabled") is not None:
+        os.environ.setdefault(
+            "HERMES_PREFILTER_TRANSLATE",
+            "1" if ptrans.get("enabled") else "0",
+        )
+    if ptrans.get("max_items") is not None:
+        os.environ.setdefault("HERMES_PREFILTER_TRANSLATE_MAX_ITEMS", str(int(ptrans["max_items"])))
+    if ptrans.get("body_chars") is not None:
+        os.environ.setdefault("HERMES_PREFILTER_TRANSLATE_BODY_CHARS", str(int(ptrans["body_chars"])))
+    if ptrans.get("batch_size") is not None:
+        os.environ.setdefault("HERMES_PREFILTER_TRANSLATE_BATCH_SIZE", str(int(ptrans["batch_size"])))
     llm_sel = dp.get("llm_selection") if isinstance(dp.get("llm_selection"), dict) else {}
     if llm_sel.get("parallel_workers") is not None:
         os.environ.setdefault(
@@ -337,6 +354,7 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
     os.environ.setdefault("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", "4")
     os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
+    os.environ.setdefault("HERMES_HYBRID_LEMMATIZE_RU", "1")
     _apply_ingest_queue_from_config()
     _apply_ingress_and_relevance_from_config(profile)
     return sources

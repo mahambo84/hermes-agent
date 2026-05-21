@@ -244,9 +244,76 @@ HYBRID_MAX_EMBEDDING_BOOST = float(os.getenv("HERMES_HYBRID_MAX_EMBEDDING_BOOST"
 HYBRID_CANARY_DAYS = int(os.getenv("HERMES_HYBRID_CANARY_DAYS", "14").strip() or "14")
 HARD_INCLUDE_MIN_SIGNALS = int(os.getenv("HERMES_HYBRID_HARD_INCLUDE_MIN_SIGNALS", "2").strip() or "2")
 RELEVANCE_KEYWORDS = (
-    "ukraine", "israel", "iran", "gaza", "hamas", "hezbollah", "syria", "nato", "russia",
-    "china", "usa", "election", "summit", "sanction", "military", "defense", "war", "conflict",
-    "cuba", "venezuela", "taiwan",
+    # * Geopolitics: EN + RU stems + translit (substring / RU lemma; no extra matcher logic)
+    "ukraine",
+    "ukrain",
+    "ukraina",
+    "украин",
+    "украина",
+    "israel",
+    "israil",
+    "izrail",
+    "израил",
+    "израиль",
+    "iran",
+    "иран",
+    "иранск",
+    "gaza",
+    "газа",
+    "hamas",
+    "хамас",
+    "hezbollah",
+    "хезболл",
+    "syria",
+    "siria",
+    "сирия",
+    "сирий",
+    "nato",
+    "нато",
+    "russia",
+    "rossia",
+    "rossi",
+    "росси",
+    "россия",
+    "china",
+    "kitai",
+    "китай",
+    "usa",
+    "ssha",
+    "сша",
+    "election",
+    "vybory",
+    "выбор",
+    "summit",
+    "sammit",
+    "саммит",
+    "переговор",
+    "sanction",
+    "sankc",
+    "sankci",
+    "санкц",
+    "military",
+    "militar",
+    "военн",
+    "милитар",
+    "defense",
+    "defence",
+    "oboron",
+    "оборон",
+    "war",
+    "voyna",
+    "война",
+    "conflict",
+    "konflikt",
+    "конфликт",
+    "cuba",
+    "куба",
+    "venezuela",
+    "venezuel",
+    "венесуэл",
+    "taiwan",
+    "tayvan",
+    "тайван",
 )
 IRRELEVANT_KEYWORDS = (
     "la liga", "premier league", "mls", "теннис", "football", "soccer", "goal", "match",
@@ -1336,9 +1403,17 @@ def classify_hybrid_score(hybrid_score: float, strong_signals: int) -> str:
 
 
 def compute_hybrid_relevance(item: dict, dynamic_keywords: dict, embedding_boost: float = 0.0) -> dict:
-    title_lc = normalize_text(item.get("title", "")).lower()
-    body_lc = normalize_text(item.get("body", "")).lower()
-    feed_lc = normalize_text(item.get("source_feed") or item.get("feed", "")).lower()
+    try:
+        from prefilter_translate import hybrid_match_fields
+
+        title_raw, body_raw, feed_raw = hybrid_match_fields(item)
+    except ImportError:
+        title_raw = normalize_text(item.get("title", ""))
+        body_raw = normalize_text(item.get("body", ""))
+        feed_raw = normalize_text(item.get("source_feed") or item.get("feed", ""))
+    title_lc = title_raw.lower()
+    body_lc = body_raw.lower()
+    feed_lc = feed_raw.lower()
     static_score, static_hits = _compute_static_keyword_score(title_lc, body_lc, feed_lc)
     dynamic_score, dynamic_hits, dynamic_matched = _compute_dynamic_keyword_score(title_lc, body_lc, dynamic_keywords)
     context_bonus, context_pairs = _compute_context_bonus(title_lc, body_lc, feed_lc)
@@ -3821,6 +3896,15 @@ def build_evidence_table_from_candidates(
             filter_metrics["telegram_storyline_merged_groups"] = tg_merged
     except Exception:  # noqa: BLE001
         pass
+    try:
+        from prefilter_translate import apply_prefilter_translations
+
+        apply_prefilter_translations(candidates, filter_metrics=filter_metrics)
+    except ImportError:
+        pass
+    except Exception as exc:  # noqa: BLE001
+        if filter_metrics is not None:
+            filter_metrics["prefilter_translate"] = {"enabled": False, "error": str(exc)[:200]}
     cache = load_event_cache()
     seen = cache.get("seen_fingerprints", {})
     seen_semantic = cache.get("seen_semantic", {})
@@ -3846,8 +3930,18 @@ def build_evidence_table_from_candidates(
             os.getenv("HERMES_VECTOR_THRESHOLD_DUP_WEEKLY", str(ingress_policy.vector_threshold_dup_weekly))
         )
     stage_check = ensure_embedding_stage_dispatch()
+    vector_events: list[dict] = []
+    try:
+        from prefilter_translate import vector_match_fields
+
+        for c in candidates:
+            payload = vector_match_fields(c)
+            payload["event_id"] = f"ev_{c['semantic_key']}"
+            vector_events.append(payload)
+    except ImportError:
+        vector_events = [{"event_id": f"ev_{c['semantic_key']}", **c} for c in candidates]
     vector_stage = run_vector_stage(
-        events=[{"event_id": f"ev_{c['semantic_key']}", **c} for c in candidates],
+        events=vector_events,
         lmstudio_base_url=EMBEDDING_BASE_URL,
         embedding_model=EMBEDDING_MODEL,
         timeout_sec=EMBEDDING_TIMEOUT_SEC,
@@ -3894,6 +3988,9 @@ def build_evidence_table_from_candidates(
         item["hybrid_components"] = hybrid.get("components", {})
         item["hybrid_hits"] = hybrid.get("hits", {})
         item["hybrid_strong_signals"] = hybrid.get("strong_signals", 0)
+        override = str(item.get("hybrid_decision_prefilter_override") or "").strip().lower()
+        if override == "review" and item["hybrid_decision_prefilter"] == "exclude":
+            item["hybrid_decision_prefilter"] = "review"
         if item["hybrid_decision_prefilter"] == "include":
             prefilter_include.append(item)
         elif item["hybrid_decision_prefilter"] == "review":
@@ -4001,6 +4098,9 @@ def build_evidence_table_from_candidates(
             "fingerprint": fp,
             "semantic_key": semantic_key,
             "title": primary.get("title"),
+            "title_original": primary.get("title_original") or primary.get("title"),
+            "title_translated": primary.get("title_for_match") or "",
+            "translation_status": primary.get("translation_status") or "skipped_script",
             "body": primary.get("body") or "",
             "full_text": primary.get("full_text") or primary.get("body") or "",
             "source_url": primary.get("source_url"),
@@ -4093,6 +4193,7 @@ def build_evidence_table_from_candidates(
                 "prefilter_include": len(prefilter_include),
                 "prefilter_review": len(prefilter_review),
                 "prefilter_exclude": len(prefilter_exclude),
+                "prefilter_translate": (filter_metrics or {}).get("prefilter_translate"),
             },
         "events": evidence_events[:evidence_top_k],
         "ingress_policy_profile": ingress_policy.profile,

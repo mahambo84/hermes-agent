@@ -90,6 +90,43 @@ class DigestPublishFormatTests(unittest.TestCase):
         self.assertIn("BBCRussian/95129", sources)
         self.assertNotIn("moldpres", sources)
 
+    def test_china_russia_not_mapped_to_sierra_leone(self) -> None:
+        rows = [
+            {
+                "news_id": "ev_china",
+                "thesis": (
+                    "После визита Трампа в Пекин Китай и Россия усилили стратегическое партнерство, "
+                    "объявив о расширении военного сотрудничества"
+                ),
+                "url": "https://www.aljazeera.com/video/newsfeed/2026/5/20/china-and-russia-unite",
+                "tokens": __import__(
+                    "digest_publish_format", fromlist=["_token_set"]
+                )._token_set(
+                    "После визита Трампа в Пекин Китай и Россия усилили стратегическое партнерство"
+                ),
+                "significance": 9,
+            },
+            {
+                "news_id": "ev_sierra",
+                "thesis": "Сьерра-Леоне принимает первую волну депортированных мигрантов из США",
+                "url": "https://imnews.impulsradioafrica.online/sierra-leone-welcomes-first-wave-deported-migrants/",
+                "tokens": __import__(
+                    "digest_publish_format", fromlist=["_token_set"]
+                )._token_set("Сьерра-Леоне принимает первую волну депортированных мигрантов из США"),
+                "significance": 5,
+            },
+        ]
+        text = (
+            "Азия: После визита президента США Д.Трампа в Пекин Китай и Россия усилили "
+            "стратегическое партнёрство [1]. "
+            "Вместе с тем, поддержка Украины осуществляется через новые механизмы [2]. "
+            "Африка: Сьерра-Леоне принимает первую волну депортированных мигрантов из США [3]."
+        )
+        body, sources = renumber_citations_and_build_sources(text, assessment_rows=rows)
+        self.assertIn("china-and-russia", sources)
+        self.assertIn("sierra-leone", sources)
+        self.assertRegex(sources, r"\[2\][^\n]+china-and-russia")
+
     def test_duplicate_old_indices_get_distinct_numbers(self) -> None:
         rows = [
             {

@@ -117,8 +117,19 @@ def _run_daily_slot_locked(slot_label: str) -> int:
     print(f"## DIGEST_WINDOW_HOURS {os.environ.get('HERMES_DIGEST_WINDOW_HOURS', 'default')}", flush=True)
 
     collect_script = str(_SCRIPTS / "collect_sources.py")
+    collect_log = _RUNTIME / "collect_sources_stdout_latest.log"
     try:
-        subprocess.run([sys.executable, collect_script], check=True)
+        with collect_log.open("a", encoding="utf-8") as collect_out:
+            collect_out.write(
+                f"\n## COLLECT_STDOUT slot={slot_label} started={time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime())}\n"
+            )
+            collect_out.flush()
+            subprocess.run(
+                [sys.executable, collect_script],
+                check=True,
+                stdout=collect_out,
+                stderr=subprocess.STDOUT,
+            )
     except subprocess.CalledProcessError as exc:
         print(f"collect_sources exited with code {exc.returncode}", file=sys.stderr, flush=True)
         return int(exc.returncode)

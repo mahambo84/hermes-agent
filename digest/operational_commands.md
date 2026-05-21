@@ -193,6 +193,8 @@ jq '{status, stages, len: (.final_text|length)}' /home/maksim/.hermes/digest/run
 
 **Операционный полный каталог (прогон 3, с 2026-05-20):** RSS + Telegram + X + aggregators (**без** `type: website`, ~117 источников). Файл [`digest/sources_operational_full.yaml`](/home/maksim/.hermes/digest/sources_operational_full.yaml) — пересборка: `python3 digest/scripts/build_sources_operational_full.py`. Websites (136) — отдельная фаза, не блокирует cron.
 
+**Hybrid RU lemmatization:** `digest_pipeline.relevance.lemmatize_ru: true` → `HERMES_HYBRID_LEMMATIZE_RU=1` (pymorphy3, hybrid prefilter). По умолчанию в `apply_collect_env`.
+
 **LM Studio `qwen/qwen3.5-9b`:** Context Length **n_ctx = 131072** (синхронизировано с `config.yaml` → `digest_pipeline.lmstudio_recommended_n_ctx`). При OOM — не поднимать n_ctx; при `context length exceeded` — урезать промпты, не откатывать Hermes на 262144 без смены настроек в LM Studio.
 
 Импорт/аудит закладок:

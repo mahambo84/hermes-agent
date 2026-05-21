@@ -26,6 +26,48 @@ META_LINE_PATTERNS = (
 )
 MIN_THESIS_MATCH_TOKENS = 2
 MIN_BODY_ROW_OVERLAP = 2
+CONTEXT_CHARS_BEFORE_CITE = 900
+# * Weak tokens that appear in many theses and break fuzzy matching.
+GENERIC_MATCH_TOKENS = frozenset(
+    {
+        "trump",
+        "russia",
+        "china",
+        "ukraine",
+        "israel",
+        "iran",
+        "states",
+        "united",
+        "president",
+        "minister",
+        "official",
+        "military",
+        "security",
+        "international",
+        "conflict",
+        "war",
+        "visit",
+        "meeting",
+        "leaders",
+        "countries",
+        "region",
+        "global",
+        "cooperation",
+        "strategic",
+        "partnership",
+        "administration",
+        "government",
+        "defence",
+        "defense",
+        "forces",
+        "continues",
+        "including",
+        "according",
+        "statement",
+        "reported",
+        "sources",
+    }
+)
 
 
 def strip_meta_preamble(text: str) -> str:
@@ -55,10 +97,95 @@ def strip_meta_preamble(text: str) -> str:
     return joined
 
 
-def _token_set(text: str) -> set[str]:
+def _token_set(text: str, *, drop_generic: bool = True) -> set[str]:
     low = (text or "").lower()
-    tokens = re.findall(r"[а-яёa-z]{4,}", low)
-    return set(tokens)
+    tokens = set(re.findall(r"[а-яёa-z]{4,}", low))
+    if drop_generic:
+        specific = tokens - GENERIC_MATCH_TOKENS
+        return specific if len(specific) >= 2 else tokens
+    return tokens
+
+
+def _strip_existing_sources_block(text: str) -> str:
+    """Remove trailing ИСТОЧНИКИ block so publish can rebuild URLs."""
+    marker = "ИСТОЧНИКИ:"
+    if marker not in text:
+        return text
+    head, _, _tail = text.partition(marker)
+    return head.rstrip()
+
+
+def _latest_pipeline_run_dir(runtime: Path) -> Path | None:
+    pipe = runtime / "pipeline"
+    if not pipe.is_dir():
+        return None
+    candidates: list[tuple[float, Path]] = []
+    for run_dir in pipe.iterdir():
+        if not run_dir.is_dir():
+            continue
+        manifest_path = run_dir / "manifest.json"
+        if not manifest_path.is_file():
+            continue
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if not manifest.get("finished_at_utc"):
+            continue
+        candidates.append((manifest_path.stat().st_mtime, run_dir))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda t: t[0], reverse=True)
+    return candidates[0][1]
+
+
+def load_pipeline_assessment_rows(hermes_home: Path | None = None) -> list[dict[str, Any]]:
+    """Rows from latest finished orchestrator run (thesis + URL per event_id)."""
+    root = hermes_home or get_hermes_home()
+    run_dir = _latest_pipeline_run_dir(root / "digest" / "runtime")
+    if run_dir is None:
+        return []
+    try:
+        manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return []
+    event_ids = manifest.get("event_ids") or []
+    rows: list[dict[str, Any]] = []
+    for event_id in event_ids:
+        if not event_id:
+            continue
+        final_path = run_dir / "items" / str(event_id) / "final_assessment.json"
+        if not final_path.is_file():
+            continue
+        try:
+            item = json.loads(final_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            continue
+        if not isinstance(item, dict):
+            continue
+        thesis = str(item.get("thesis") or "").strip()
+        url = _primary_citation_url(item)
+        if not thesis or not url:
+            event_in = run_dir / "items" / str(event_id) / "event_in.json"
+            if event_in.is_file():
+                try:
+                    ev = json.loads(event_in.read_text(encoding="utf-8"))
+                    url = url or str(ev.get("source_url") or "").strip()
+                    thesis = thesis or str(ev.get("title") or "").strip()
+                except (json.JSONDecodeError, OSError):
+                    pass
+        if not thesis or not url:
+            continue
+        rows.append(
+            {
+                "news_id": str(item.get("news_id") or event_id),
+                "thesis": thesis,
+                "url": url,
+                "tokens": _token_set(thesis),
+                "significance": int(item.get("significance_1_10", 0) or 0),
+            }
+        )
+    return rows
 
 
 def _primary_citation_url(item: dict[str, Any]) -> str:
@@ -131,15 +258,33 @@ def _rows_relevant_to_digest(body: str, rows: list[dict[str, Any]]) -> list[dict
     return relevant or rows
 
 
+def _context_before_cite(body_prefix: str) -> str:
+    """Use regional block (e.g. «Азия:») or last paragraph so cite sees full facts."""
+    chunk = (body_prefix or "")[-1500:]
+    section = re.search(
+        r"(?:\n\n|^)((?:Азия|Ближний Восток|Африка|Европа|Украина|Глобальные|Дипломатия|ЗАКЛЮЧЕНИЕ)"
+        r"[^\n]*(?::[^\n]*)?[\s\S]*)$",
+        chunk,
+    )
+    if section:
+        return section.group(1)
+    parts = chunk.split("\n\n")
+    if len(parts) >= 2:
+        return "\n\n".join(parts[-2:])
+    return chunk[-CONTEXT_CHARS_BEFORE_CITE:]
+
+
 def _score_thesis_for_context(context: str, row: dict[str, Any]) -> float:
     ctx = _token_set(context)
     ev = row.get("tokens") or set()
     if not ctx or not ev:
         return 0.0
-    overlap = len(ctx & ev)
+    shared = ctx & ev
+    overlap = len(shared)
     if overlap < MIN_THESIS_MATCH_TOKENS:
         return 0.0
-    return overlap / max(1, len(ev))
+    specificity = sum(1.2 for _ in shared)
+    return specificity / max(1.0, len(ev) ** 0.5)
 
 
 def _pick_row_for_context(
@@ -196,7 +341,12 @@ def renumber_citations_and_build_sources(
     """
     Renumber [N] to 1..K in order of appearance; map each cite to news_assessment thesis match.
     """
-    rows = assessment_rows if assessment_rows is not None else load_assessment_rows(hermes_home)
+    if assessment_rows is None:
+        rows = load_pipeline_assessment_rows(hermes_home)
+        if not rows:
+            rows = load_assessment_rows(hermes_home)
+    else:
+        rows = assessment_rows
     if catalog and not rows:
         rows = [
             {
@@ -227,7 +377,7 @@ def renumber_citations_and_build_sources(
 
     for i in range(1, len(parts), 2):
         tail = parts[i + 1] if i + 1 < len(parts) else ""
-        context = out_chunks[-1][-500:]
+        context = _context_before_cite("".join(out_chunks))
         row = _pick_row_for_context(context, rows, used_news_ids, assembled_order)
         if not row:
             continue
@@ -268,6 +418,7 @@ def format_military_digest_delivery(
     """
     text = strip_meta_preamble(raw_text or "")
     body, notes = split_editorial_notes(text)
+    body = _strip_existing_sources_block(body)
     body, sources = renumber_citations_and_build_sources(body, hermes_home=hermes_home)
     if notes:
         body = f"{body}\n\n---\n\n{notes}"
