@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -11,7 +13,9 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from digest_publish_format import (  # noqa: E402
+    build_sources_block,
     renumber_citations_and_build_sources,
+    strip_inline_citation_markers,
     strip_meta_preamble,
 )
 
@@ -23,134 +27,67 @@ class DigestPublishFormatTests(unittest.TestCase):
         self.assertTrue(out.startswith("ВОЕННО-ПОЛИТИЧЕСКАЯ"))
         self.assertNotIn("Теперь сформирую", out)
 
-    def test_renumber_sequential(self) -> None:
-        rows = [
-            {
-                "news_id": "a",
-                "thesis": "Польша задержала агентов разведка",
-                "url": "https://a.example/1",
-                "tokens": {"польша", "задержала", "агентов", "разведка"},
-                "significance": 6,
-            },
-            {
-                "news_id": "b",
-                "thesis": "Учения в Турции EFES",
-                "url": "https://b.example/2",
-                "tokens": {"учения", "турции", "efes"},
-                "significance": 5,
-            },
-            {
-                "news_id": "c",
-                "thesis": "Россия и Китай за Украину",
-                "url": "https://c.example/3",
-                "tokens": {"россия", "китай", "украину"},
-                "significance": 8,
-            },
-        ]
-        text = (
-            "Польша задержала агентов [30]. "
-            "Учения в Турции [50]. "
-            "Россия и Китай за Украину [58]. "
-            "Повтор [30]."
-        )
-        body, sources = renumber_citations_and_build_sources(
-            text,
-            assessment_rows=rows,
-        )
-        self.assertIn("[1]", body)
-        self.assertIn("[2]", body)
-        self.assertIn("[3]", body)
-        self.assertNotIn("[30]", body)
-        self.assertIn("[1] https://", sources)
-        self.assertIn("ИСТОЧНИКИ:", sources)
+    def test_strip_inline_citations(self) -> None:
+        text = "Китай и Россия усилили партнёрство [1]. Повтор [2]."
+        out = strip_inline_citation_markers(text)
+        self.assertNotIn("[1]", out)
+        self.assertNotIn("[2]", out)
+        self.assertIn("партнёрство", out)
 
-    def test_poland_maps_to_polish_thesis_not_moldova(self) -> None:
-        rows = [
-            {
-                "news_id": "ev_cluster_16",
-                "thesis": "Dutch Prime Minister welcomed Moldovan President Netherlands Moldova",
-                "url": "https://moldpres.md/eng/politics/video-dutch-pm",
-                "tokens": {"dutch", "moldovan", "netherlands", "moldova"},
-                "significance": 5,
-            },
-            {
-                "news_id": "ev_cluster_33",
-                "thesis": "Агентство внутренней безопасности Польши задержание граждан разведка Польша",
-                "url": "https://t.me/BBCRussian/95129",
-                "tokens": {"агентство", "внутренней", "безопасности", "польши", "задержание", "разведка"},
-                "significance": 6,
-            },
-        ]
-        text = (
-            "Агентство внутренней безопасности Польши сообщило о задержании трёх граждан. "
-            "Подозреваются в действиях в интересах иностранной разведки [30]."
-        )
-        body, sources = renumber_citations_and_build_sources(text, assessment_rows=rows)
-        self.assertIn("[1]", body)
-        self.assertIn("BBCRussian/95129", sources)
-        self.assertNotIn("moldpres", sources)
-
-    def test_china_russia_not_mapped_to_sierra_leone(self) -> None:
+    def test_sources_ordered_by_events_used(self) -> None:
         rows = [
             {
                 "news_id": "ev_china",
-                "thesis": (
-                    "После визита Трампа в Пекин Китай и Россия усилили стратегическое партнерство, "
-                    "объявив о расширении военного сотрудничества"
-                ),
-                "url": "https://www.aljazeera.com/video/newsfeed/2026/5/20/china-and-russia-unite",
-                "tokens": __import__(
-                    "digest_publish_format", fromlist=["_token_set"]
-                )._token_set(
-                    "После визита Трампа в Пекин Китай и Россия усилили стратегическое партнерство"
-                ),
+                "thesis": "Китай и Россия партнёрство",
+                "url": "https://www.aljazeera.com/china-russia",
+                "tokens": {"китай", "россия"},
                 "significance": 9,
             },
             {
                 "news_id": "ev_sierra",
-                "thesis": "Сьерра-Леоне принимает первую волну депортированных мигрантов из США",
-                "url": "https://imnews.impulsradioafrica.online/sierra-leone-welcomes-first-wave-deported-migrants/",
-                "tokens": __import__(
-                    "digest_publish_format", fromlist=["_token_set"]
-                )._token_set("Сьерра-Леоне принимает первую волну депортированных мигрантов из США"),
+                "thesis": "Сьерра-Леоне мигранты",
+                "url": "https://imnews.example/sierra-leone",
+                "tokens": {"сьерра", "мигранты"},
                 "significance": 5,
             },
         ]
-        text = (
-            "Азия: После визита президента США Д.Трампа в Пекин Китай и Россия усилили "
-            "стратегическое партнёрство [1]. "
-            "Вместе с тем, поддержка Украины осуществляется через новые механизмы [2]. "
-            "Африка: Сьерра-Леоне принимает первую волну депортированных мигрантов из США [3]."
-        )
-        body, sources = renumber_citations_and_build_sources(text, assessment_rows=rows)
-        self.assertIn("china-and-russia", sources)
+        text = "Азия: Китай и Россия [1]. Африка: Сьерра-Леоне [2]."
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            runtime = root / "digest" / "runtime"
+            runtime.mkdir(parents=True)
+            (runtime / "digest_assembled_latest.json").write_text(
+                json.dumps({"status": "ok", "events_used": ["ev_china", "ev_sierra"]}),
+                encoding="utf-8",
+            )
+            body, sources = renumber_citations_and_build_sources(
+                text, assessment_rows=rows, hermes_home=root
+            )
+        self.assertNotIn("[1]", body)
+        self.assertIn("china-russia", sources)
         self.assertIn("sierra-leone", sources)
-        self.assertRegex(sources, r"\[2\][^\n]+china-and-russia")
+        self.assertIn("ИСТОЧНИКИ:", sources)
 
-    def test_duplicate_old_indices_get_distinct_numbers(self) -> None:
+    def test_build_sources_without_body_markers(self) -> None:
         rows = [
             {
-                "news_id": "mali",
-                "thesis": "Мали охотники Дозо угрожают фульбе",
-                "url": "https://a.example/mali",
-                "tokens": {"мали", "дозо", "фульбе", "охотники"},
-                "significance": 5,
-            },
-            {
-                "news_id": "castro",
-                "thesis": "США обвиняют Кастро Куба Минюст",
-                "url": "https://b.example/castro",
-                "tokens": {"сша", "кастро", "куба", "минюст", "обвиняют"},
+                "news_id": "a",
+                "thesis": "Польша задержала агентов",
+                "url": "https://a.example/1",
+                "tokens": {"польша"},
                 "significance": 6,
             },
+            {
+                "news_id": "b",
+                "thesis": "Учения в Турции",
+                "url": "https://b.example/2",
+                "tokens": {"турции"},
+                "significance": 5,
+            },
         ]
-        text = "В Мали угроза фульбе [49]. США обвиняют Кастро [49]."
-        body, sources = renumber_citations_and_build_sources(text, assessment_rows=rows)
-        self.assertIn("[1]", body)
-        self.assertIn("[2]", body)
-        self.assertNotIn("[49]", body)
-        self.assertIn("[1] https://a.example/mali", sources)
-        self.assertIn("[2] https://b.example/castro", sources)
+        sources = build_sources_block(assessment_rows=rows)
+        self.assertIn("[1] https://a.example/1", sources)
+        self.assertIn("[2] https://b.example/2", sources)
 
 
 if __name__ == "__main__":

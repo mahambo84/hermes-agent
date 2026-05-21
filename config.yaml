@@ -633,7 +633,7 @@ digest_pipeline:
     max_stage_sec: 1200
     needs_review_min_score: 0.55
   orchestrator:
-    parallel_workers: 4
+    parallel_workers: 2
   publication:
     max_chars: 10000
     min_sources_per_event: 2

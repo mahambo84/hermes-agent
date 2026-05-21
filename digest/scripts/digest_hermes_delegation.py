@@ -76,6 +76,45 @@ _JSON_ONLY_HINT = (
     " Ответ: ТОЛЬКО одна строка JSON в summary. Не используй write_file, patch, search_files."
 )
 _PIPELINE_DELEGATE_TOOLSETS = ["web"]
+_PIPELINE_DELEGATE_TOOLSETS_FILE = ["file"]
+_MIN_BODY_CHARS_FOR_FILE_TOOLSET = 400
+
+
+def _pipeline_toolsets_for_event(event: dict[str, Any]) -> list[str]:
+    """Prefer file-only delegates when collect already has body/full_text (avoids web hangs)."""
+    title = str(event.get("title") or "")
+    body = str(event.get("body") or event.get("full_text") or "")
+    if len(f"{title} {body}".strip()) >= _MIN_BODY_CHARS_FOR_FILE_TOOLSET:
+        return _PIPELINE_DELEGATE_TOOLSETS_FILE
+    return _PIPELINE_DELEGATE_TOOLSETS
+
+
+def _fallback_digest_text_from_draft(
+    draft: dict[str, Any] | None,
+    approved_events: list[dict[str, Any]],
+    *,
+    max_items: int = 18,
+) -> str:
+    """Build digest_text from assemble_digest draft when LLM assembler fails (no inline [N])."""
+    if not isinstance(draft, dict) or not draft.get("body_bullets"):
+        return ""
+    bullets = [b.lstrip("- ").strip() for b in str(draft.get("body_bullets", "")).split("\n") if b.strip()]
+    if not bullets:
+        return ""
+    ranked = sorted(
+        approved_events,
+        key=lambda x: (-int(x.get("significance_1_10", 0) or 0), str(x.get("news_id", ""))),
+    )
+    n = min(len(bullets), len(ranked), max_items)
+    lines: list[str] = []
+    for i in range(n):
+        lines.append(bullets[i])
+    header = "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА"
+    thesis = str(draft.get("main_thesis") or "").strip()
+    body = "\n\n".join(lines)
+    if thesis:
+        return f"{header}\n\n{thesis}\n\n{body}"
+    return f"{header}\n\n{body}"
 
 
 def _load_saved_stage(item_dir: Path, role: str) -> dict[str, Any] | None:
@@ -754,6 +793,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
     compact = json.dumps(_compact_event(event), ensure_ascii=False)
     source_ref = str(item_dir / "event_in.json")
     base_ctx = f"Событие: {compact}\nФайл события: {source_ref}\n"
+    toolsets = _pipeline_toolsets_for_event(event)
     author_goal = (
         "Ты eventAuthorAgent. Сформируй событие как JSON одной строкой: "
         '{"payload":{"title":"...","thesis":"...","source_url":"...","published_at":"...","citations":[{"source_url":"..."}]}} '
@@ -773,7 +813,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
         author = _run_single_delegate(
             goal=author_goal,
             context=base_ctx + "Правило: каждый факт должен иметь citation.",
-            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
+            toolsets=toolsets,
             item_dir=item_dir,
             pipeline_role="event_author",
         )
@@ -814,7 +854,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
                 + _JSON_ONLY_HINT
             ),
             context=base_ctx + f"Вход автора: {json.dumps(author['payload'], ensure_ascii=False)}",
-            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
+            toolsets=toolsets,
             item_dir=item_dir,
             pipeline_role="event_editor",
         )
@@ -833,7 +873,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
                 + _JSON_ONLY_HINT
             ),
             context=base_ctx + f"Автор: {json.dumps(author['payload'], ensure_ascii=False)}\nРедактор: {json.dumps(editor['payload'], ensure_ascii=False)}",
-            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
+            toolsets=toolsets,
             item_dir=item_dir,
             pipeline_role="event_critic",
         )
@@ -849,7 +889,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
                 + _JSON_ONLY_HINT
             ),
             context=base_ctx + f"Критика: {json.dumps(critic['payload'], ensure_ascii=False)}\nСоседи embedding: {json.dumps((event.get('vector') or {}).get('nearest_neighbors') or [], ensure_ascii=False)}",
-            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
+            toolsets=toolsets,
             item_dir=item_dir,
             pipeline_role="event_analyst",
         )
@@ -986,7 +1026,8 @@ def run_digest_full_cascade(
     assembler_goal = (
         "Ты digestAssemblerAgent. Собери связный черновик военно-политической сводки из approved событий. "
         "Только: отбор фактов, порядок абзацев (активные конфликты → Европа/NATO/США → прочие регионы → РФ), "
-        "связный русский текст (не маркированный список), каждый факт с [N], в конце блок ИСТОЧНИКИ с URL. "
+        "связный русский текст (не маркированный список), без индексов [N] и без блока ИСТОЧНИКИ в тексте. "
+        "Список events_used должен отражать порядок фактов в сводке. "
         "Не применяй полный YAML стиля и не пиши служебных фраз про агентов. "
         'Ответ одной строкой JSON: {"payload":{"digest_text":"...","events_used":["event_id"],'
         '"thesis":"краткий главный тезис периода"}}'
@@ -997,11 +1038,25 @@ def run_digest_full_cascade(
     )
     assembler_status = _digest_stage_status("digest_assembler", assembler)
     if assembler_status != "ok":
-        raise RuntimeError("digest_assembler failed or returned invalid payload")
+        fb_text = _fallback_digest_text_from_draft(draft, approved_events)
+        if fb_text:
+            assembler = {
+                **assembler,
+                "delegate_status": "completed",
+                "payload": {
+                    "digest_text": fb_text,
+                    "events_used": [str(e.get("news_id")) for e in approved_events[:18] if e.get("news_id")],
+                    "thesis": str((draft or {}).get("main_thesis") or ""),
+                },
+                "summary_tail": (assembler.get("summary_tail") or "") + "\n[fallback_assembler_from_digest_draft]",
+            }
+            assembler_status = "ok"
+        else:
+            raise RuntimeError("digest_assembler failed or returned invalid payload")
 
     editor_goal = (
         "Ты digestEditorAgent. Отредактируй digest_text: шапка «ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА», "
-        "строка даты только по Москве (ЧЧ.ММ (мск)), сохрани все [N] и блок ИСТОЧНИКИ, лимит 10000 символов основного текста. "
+        "строка даты только по Москве (ЧЧ.ММ (мск)), убери индексы [N] и блок ИСТОЧНИКИ из текста, лимит 10000 символов основного текста. "
         'Ответ одной строкой JSON: {"payload":{"digest_text":"...","editorial_notes":"..."}}'
     )
     editor = _run_digest_profile_delegate(

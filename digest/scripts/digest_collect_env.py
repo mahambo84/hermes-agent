@@ -260,10 +260,8 @@ def _apply_ingress_and_relevance_from_config(profile: Profile) -> None:
         )
     ptrans = relevance.get("prefilter_translate") if isinstance(relevance.get("prefilter_translate"), dict) else {}
     if ptrans.get("enabled") is not None:
-        os.environ.setdefault(
-            "HERMES_PREFILTER_TRANSLATE",
-            "1" if ptrans.get("enabled") else "0",
-        )
+        # * Config must override stale cron/parent env (setdefault left prefilter off).
+        os.environ["HERMES_PREFILTER_TRANSLATE"] = "1" if ptrans.get("enabled") else "0"
     if ptrans.get("max_items") is not None:
         os.environ.setdefault("HERMES_PREFILTER_TRANSLATE_MAX_ITEMS", str(int(ptrans["max_items"])))
     if ptrans.get("body_chars") is not None:
@@ -287,10 +285,7 @@ def _apply_ingress_and_relevance_from_config(profile: Profile) -> None:
         os.environ.setdefault("HERMES_LLM_SELECTION_MAX_STAGE_SEC", str(int(llm_sel["max_stage_sec"])))
     orch = dp.get("orchestrator") if isinstance(dp.get("orchestrator"), dict) else {}
     if orch.get("parallel_workers") is not None:
-        os.environ.setdefault(
-            "DIGEST_ORCHESTRATOR_PARALLEL_WORKERS",
-            str(int(orch["parallel_workers"])),
-        )
+        os.environ["DIGEST_ORCHESTRATOR_PARALLEL_WORKERS"] = str(int(orch["parallel_workers"]))
     if llm_sel.get("needs_review_min_score") is not None:
         os.environ.setdefault(
             "HERMES_LLM_NEEDS_REVIEW_MIN_SCORE",
@@ -352,8 +347,11 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("HERMES_VPN_PROFILE", "germaniya_156_118")
     os.environ.setdefault("HERMES_VPN_PROBE_URLS", "https://t.me,https://www.newsnow.co.uk")
     os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
-    os.environ.setdefault("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", "4")
+    os.environ.setdefault("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", "2")
     os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
+    os.environ.setdefault("DIGEST_PUBLISH_BY_REGION", "1")
+    os.environ.setdefault("DIGEST_REGION_BLOCKS", "ukraine,middle_east,europe")
+    os.environ.setdefault("DIGEST_BLOCKS_ASSEMBLY_TIMEOUT_SEC", "3600")
     os.environ.setdefault("HERMES_HYBRID_LEMMATIZE_RU", "1")
     _apply_ingest_queue_from_config()
     _apply_ingress_and_relevance_from_config(profile)

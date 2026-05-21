@@ -40,9 +40,7 @@ if __name__ == "__main__":
         ],
         check=True,
     )
-    runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
-    from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: E402
-    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: E402
+    from digest_post_assemble import run_assemble_digest, run_post_assemble  # noqa: E402
 
-    run_assembly_cascade_subprocess(mode=mode)
-    run_editorial_chain_subprocess()
+    run_assemble_digest()
+    run_post_assemble(mode=mode)

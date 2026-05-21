@@ -454,3 +454,37 @@ Browser/Chromium fallback:
 2. Проверка работы browser-fallback для веб-источников с JS-рендером
 3. Анализ раннего сигнала (early_signal) от Africa CDC и République Togolaise
 4. Документирование проблем при сборе данных и их решение
+
+## По-блочная публикация (пилот: Украина, Ближний Восток, Европа)
+
+Включено через env (см. [`digest_collect_env.py`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py)):
+
+- `DIGEST_PUBLISH_BY_REGION=1`
+- `DIGEST_REGION_BLOCKS=ukraine,middle_east,europe`
+
+**Порядок Telegram:** шапка + дата (мск) → для каждого региона текст (≤10k) → `ИСТОЧНИКИ:` → в конце `ЗАКЛЮЧЕНИЕ` + источники. Число сообщений — по факту (обычно 7–11).
+
+**Артефакт:** `digest/runtime/digest_blocks_latest.json`
+
+**Сборка вручную после orchestrator:**
+
+```bash
+python3 /home/maksim/.hermes/digest/scripts/digest_blocks_assembly.py --mode daily
+```
+
+**Прямая доставка в Telegram:**
+
+```bash
+python3 /home/maksim/.hermes/scripts/digest_telegram_publish_direct.py
+```
+
+**Откат:**
+
+```bash
+git checkout main
+# или
+git apply -R /home/maksim/.hermes/patches/region-blocks.patch
+export DIGEST_PUBLISH_BY_REGION=0
+```
+
+**Отключить без отката кода:** `DIGEST_PUBLISH_BY_REGION=0` в окружении cron / `.env`.

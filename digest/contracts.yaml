@@ -282,7 +282,10 @@ entities:
 
 policies:
   publication:
+    mode: region_blocks
+    region_block_ids: [ukraine, middle_east, europe]
     max_chars: 10000
+    max_chars_per_block: 10000
     min_sources_per_event: 1
     scenario_probability_min: 50
     significance_base_threshold: 6
@@ -296,9 +299,10 @@ policies:
     enforce_style_editor: true
     require_subject_mapping: true
     require_attribution_for_evaluative_claims: true
-    require_fact_source_index_citations: true
+    require_fact_source_index_citations: false
+    sources_in_separate_delivery_message: true
     citation_index_format: bracket_number
-    citation_index_scope: global_order_from_external_source_list
+    citation_index_scope: pipeline_events_used_then_significance
     require_availability_report: true
   source_availability:
     publish_when_partial_available: true

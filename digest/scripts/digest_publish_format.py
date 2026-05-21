@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Post-process Military Digest cron delivery: strip meta, renumber [N], sources block."""
+"""Post-process Military Digest cron delivery: strip meta, remove inline [N], sources block."""
 
 from __future__ import annotations
 
@@ -331,22 +331,28 @@ def load_url_catalog(
     ]
 
 
-def renumber_citations_and_build_sources(
-    text: str,
-    catalog: list[dict[str, Any]] | None = None,
+def strip_inline_citation_markers(text: str) -> str:
+    """Remove [N] indexes from digest body; they are not shown to readers."""
+    if not text:
+        return ""
+    out = CITE_RE.sub("", text)
+    out = re.sub(r"[ \t]+\n", "\n", out)
+    out = re.sub(r"  +", " ", out)
+    out = re.sub(r" ([,.;:!?])", r"\1", out)
+    return out.strip()
+
+
+def _resolve_assessment_rows(
+    catalog: list[dict[str, Any]] | None,
     *,
     hermes_home: Path | None = None,
     assessment_rows: list[dict[str, Any]] | None = None,
-) -> tuple[str, str]:
-    """
-    Renumber [N] to 1..K in order of appearance; map each cite to news_assessment thesis match.
-    """
-    if assessment_rows is None:
-        rows = load_pipeline_assessment_rows(hermes_home)
-        if not rows:
-            rows = load_assessment_rows(hermes_home)
-    else:
-        rows = assessment_rows
+) -> list[dict[str, Any]]:
+    if assessment_rows is not None:
+        return assessment_rows
+    rows = load_pipeline_assessment_rows(hermes_home)
+    if not rows:
+        rows = load_assessment_rows(hermes_home)
     if catalog and not rows:
         rows = [
             {
@@ -359,40 +365,89 @@ def renumber_citations_and_build_sources(
             for c in catalog
             if c.get("url")
         ]
-    if not rows:
-        return text, ""
+    return rows
 
-    body_for_filter = CITE_RE.sub("", text)
-    rows = _rows_relevant_to_digest(body_for_filter, rows)
-    assembled_order = load_assembled_event_order(hermes_home)
 
-    parts = CITE_RE.split(text)
-    if len(parts) < 2:
-        return text, ""
+def _order_rows_for_sources(
+    rows: list[dict[str, Any]],
+    assembled_order: list[str],
+    *,
+    body: str = "",
+) -> list[dict[str, Any]]:
+    """Order URL list by digestAssembler events_used, else significance, optional body filter."""
+    if body.strip() and not assembled_order:
+        rows = _rows_relevant_to_digest(body, rows)
+    by_id = {r["news_id"]: r for r in rows if r.get("news_id")}
+    ordered: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+    seen_ids: set[str] = set()
 
-    new_urls: dict[int, str] = {}
-    next_idx = 0
-    out_chunks: list[str] = [parts[0]]
-    used_news_ids: set[str] = set()
-
-    for i in range(1, len(parts), 2):
-        tail = parts[i + 1] if i + 1 < len(parts) else ""
-        context = _context_before_cite("".join(out_chunks))
-        row = _pick_row_for_context(context, rows, used_news_ids, assembled_order)
+    for nid in assembled_order:
+        row = by_id.get(nid)
         if not row:
             continue
-        next_idx += 1
-        new_urls[next_idx] = row["url"]
-        used_news_ids.add(row["news_id"])
-        out_chunks.append(f"[{next_idx}]")
-        out_chunks.append(tail)
+        url = str(row.get("url") or "").strip()
+        if not url or url in seen_urls:
+            continue
+        ordered.append(row)
+        seen_urls.add(url)
+        seen_ids.add(nid)
 
-    body = "".join(out_chunks)
+    rest = sorted(
+        [r for r in rows if r.get("news_id") not in seen_ids],
+        key=lambda r: (-int(r.get("significance") or 0), str(r.get("news_id") or "")),
+    )
+    for row in rest:
+        url = str(row.get("url") or "").strip()
+        if url and url not in seen_urls:
+            ordered.append(row)
+            seen_urls.add(url)
+    return ordered
+
+
+def build_sources_block(
+    *,
+    hermes_home: Path | None = None,
+    assessment_rows: list[dict[str, Any]] | None = None,
+    catalog: list[dict[str, Any]] | None = None,
+    body: str = "",
+    events_used_order: list[str] | None = None,
+) -> str:
+    """
+    Numbered ИСТОЧНИКИ block for a separate Telegram message (not counted in 10000-char body limit).
+    Order follows events_used_order, else digest_assembled events_used when present.
+    """
+    rows = _resolve_assessment_rows(catalog, hermes_home=hermes_home, assessment_rows=assessment_rows)
+    if not rows:
+        return ""
+    assembled_order = events_used_order if events_used_order else load_assembled_event_order(hermes_home)
+    ordered = _order_rows_for_sources(rows, assembled_order, body=body)
+    if not ordered:
+        return ""
     lines = ["ИСТОЧНИКИ:"]
-    for n in sorted(new_urls.keys()):
-        lines.append(f"[{n}] {new_urls[n]}")
-    sources_block = "\n".join(lines)
-    return body, sources_block
+    for idx, row in enumerate(ordered, start=1):
+        lines.append(f"[{idx}] {row['url']}")
+    return "\n".join(lines)
+
+
+def renumber_citations_and_build_sources(
+    text: str,
+    catalog: list[dict[str, Any]] | None = None,
+    *,
+    hermes_home: Path | None = None,
+    assessment_rows: list[dict[str, Any]] | None = None,
+) -> tuple[str, str]:
+    """
+    Strip inline [N] from body; build ИСТОЧНИКИ from pipeline assessments (not fuzzy-matched to prose).
+    """
+    body = strip_inline_citation_markers(text)
+    sources = build_sources_block(
+        hermes_home=hermes_home,
+        assessment_rows=assessment_rows,
+        catalog=catalog,
+        body=body,
+    )
+    return body, sources
 
 
 def split_editorial_notes(text: str) -> tuple[str, str]:
@@ -419,7 +474,8 @@ def format_military_digest_delivery(
     text = strip_meta_preamble(raw_text or "")
     body, notes = split_editorial_notes(text)
     body = _strip_existing_sources_block(body)
-    body, sources = renumber_citations_and_build_sources(body, hermes_home=hermes_home)
+    body = strip_inline_citation_markers(body)
+    sources = build_sources_block(hermes_home=hermes_home, body=body)
     if notes:
         body = f"{body}\n\n---\n\n{notes}"
     if attach_sources_to_body:
@@ -435,3 +491,74 @@ def format_digest_for_cron_response(raw_text: str) -> str:
     if not sources:
         return body
     return body
+
+
+def load_blocks_artifact(hermes_home: Path | None = None) -> dict[str, Any]:
+    root = hermes_home or get_hermes_home()
+    path = root / "digest" / "runtime" / "digest_blocks_latest.json"
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
+def format_region_blocks_delivery(
+    blocks_payload: dict[str, Any] | None = None,
+    *,
+    hermes_home: Path | None = None,
+) -> list[tuple[str, str | None]]:
+    """
+    Sequence of (body, sources_message) for Telegram: header, each region block, RF conclusion.
+    """
+    data = blocks_payload if blocks_payload is not None else load_blocks_artifact(hermes_home)
+    if str(data.get("status") or "").lower() not in ("ok", "degraded"):
+        return []
+
+    header = data.get("header") if isinstance(data.get("header"), dict) else {}
+    title = str(header.get("title") or DIGEST_HEADER).strip()
+    date_msk = str(header.get("date_msk") or "").strip()
+    header_lines = [title]
+    if date_msk:
+        header_lines.append(date_msk)
+    messages: list[tuple[str, str | None]] = [("\n".join(header_lines), None)]
+
+    rows = load_pipeline_assessment_rows(hermes_home)
+    if not rows:
+        rows = load_assessment_rows(hermes_home)
+
+    blocks = data.get("blocks") or []
+    if isinstance(blocks, list):
+        for block in blocks:
+            if not isinstance(block, dict):
+                continue
+            label = str(block.get("label") or block.get("id") or "").strip()
+            text = strip_inline_citation_markers(str(block.get("digest_text") or ""))
+            if not label and not text:
+                continue
+            body = f"{label}:\n\n{text}".strip() if label else text
+            used = block.get("events_used") or []
+            order = [str(x) for x in used if x] if isinstance(used, list) else []
+            sources = build_sources_block(
+                hermes_home=hermes_home,
+                assessment_rows=rows,
+                events_used_order=order,
+            )
+            messages.append((body, sources.strip() or None))
+
+    rf = data.get("rf_conclusion") if isinstance(data.get("rf_conclusion"), dict) else {}
+    rf_text = strip_inline_citation_markers(str(rf.get("digest_text") or "")).strip()
+    if rf_text:
+        body = f"ЗАКЛЮЧЕНИЕ:\n\n{rf_text}"
+        used = rf.get("events_used") or []
+        order = [str(x) for x in used if x] if isinstance(used, list) else []
+        sources = build_sources_block(
+            hermes_home=hermes_home,
+            assessment_rows=rows,
+            events_used_order=order,
+        )
+        messages.append((body, sources.strip() or None))
+
+    return messages

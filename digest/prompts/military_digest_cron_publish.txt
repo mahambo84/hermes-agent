@@ -4,12 +4,12 @@
 1. Прочитай /home/maksim/.hermes/digest_style_rules.yaml (редакционная политика).
 2. Прочитай /home/maksim/.hermes/digest/prompts/military_digest_prompt.txt (формат выпуска).
 3. Прочитай артефакты конвейера (полные тексты, не опирайся только на Script Output):
-   - /home/maksim/.hermes/digest/runtime/editorial_chain_latest.json — **основной** источник текста (`final_text`), если `status`=ok и есть `[N]`
-   - /home/maksim/.hermes/digest/runtime/digest_assembled_latest.json — запасной (`digest_text`), если editorial пуст или без цитат
+   - /home/maksim/.hermes/digest/runtime/editorial_chain_latest.json — **основной** источник текста (`final_text`), если `status`=ok
+   - /home/maksim/.hermes/digest/runtime/digest_assembled_latest.json — запасной (`digest_text`), если editorial пуст
    - /home/maksim/.hermes/digest/runtime/digest_draft_latest.json — только для метаданных и degraded
    - /home/maksim/.hermes/digest/runtime/evidence_table_latest.json
    - при необходимости: /home/maksim/.hermes/digest/runtime/news_assessments_latest.json (source_availability_report)
-4. **Не пересобирай** сводку с нуля из буллетов: возьми готовый текст editorial/assembled, при необходимости подправь шапку/нумерацию `[N]`/блок ИСТОЧНИКИ по YAML (минимальные правки).
+4. **Не пересобирай** сводку с нуля из буллетов: возьми готовый текст editorial/assembled, при необходимости подправь шапку и убери индексы `[N]`/блок ИСТОЧНИКИ из основного текста (минимальные правки). Список URL доставляется **отдельным сообщением** автоматически из `news_assessments` и `events_used`.
 5. Не повторяй этапы SourceCollectors/Normalizer/Embedder/digestAssembler вручную — они уже выполнены скриптом.
 6. При частичных данных укажи ограничения явно; не используй [SILENT] для планового cron-слота.
 7. Твой финальный ответ будет доставлен автоматически — не вызывай send_message.
@@ -17,10 +17,9 @@
 ## Формат ответа (обязательно)
 
 - Первые строки ответа — только шапка выпуска: `ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА` и дата `(мск)`.
-- Каждый факт в основном корпусе заканчивается индексом источника `[N]` (сквозная нумерация по выпуску).
-- После основного текста (вне лимита 10000 символов сводки, отдельным блоком в том же ответе) добавь нумерованный список источников:
-  `[1] URL` на каждую строку; порядок индексов строго соответствует появлению `[N]` в тексте.
-- Бери URL из `news_assessments[].citations`, `evidence_table.events[].source_url` и `storyline_merge.source_urls` при наличии.
+- В основном корпусе **не** используй индексы `[N]` и **не** включай блок `ИСТОЧНИКИ:` — читатель видит только связный текст (лимит 10000 символов).
+- Нумерованный список URL (`ИСТОЧНИКИ:`) формируется постобработкой и уходит **вторым сообщением** в Telegram (вне лимита 10000 символов сводки).
+- Для согласованности порядка URL опирайся на `digest_assembled_latest.json` → `events_used` и `news_assessments[].citations`.
 - Запрещено в доставляемом тексте: английский язык, рассуждения вслух, фразы вроде «Based on», «Let me», «I'll now», описание своих действий («прочитаю», «сформирую»).
 - Если `vector_metrics.ok` = false в Script Output — в [EDITORIAL_NOTES] укажи fallback на semantic_key; не пиши «embedding_model недоступен», если в метриках нет явной ошибки модели.
 

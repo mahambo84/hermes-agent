@@ -42,7 +42,12 @@ def main() -> int:
             "--backend",
             os.environ.get("DIGEST_PIPELINE_BACKEND", "hermes_delegate"),
         ]
-        print(f"## DIGEST_RESUME_ORCHESTRATOR slot={slot_label}", flush=True)
+        resume_run_id = os.environ.get("DIGEST_PIPELINE_RESUME_RUN_ID", "").strip()
+        if resume_run_id:
+            orch_argv.extend(["--resume", resume_run_id])
+            print(f"## DIGEST_RESUME_ORCHESTRATOR run_id={resume_run_id}", flush=True)
+        else:
+            print(f"## DIGEST_RESUME_ORCHESTRATOR slot={slot_label}", flush=True)
         orch_started = time.time()
         orch_proc = subprocess.run(orch_argv, check=False)
         print(f"## DIGEST_ORCHESTRATOR rc={orch_proc.returncode}", flush=True)
@@ -50,12 +55,10 @@ def main() -> int:
             print("## DIGEST_RESUME_FAILED orchestrator incomplete", flush=True)
             return 2
 
-        runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
-        from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433
-        from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: WPS433
+        from digest_post_assemble import run_assemble_digest, run_post_assemble  # noqa: WPS433
 
-        cascade_rc = run_assembly_cascade_subprocess(mode=mode)
-        editorial_rc = run_editorial_chain_subprocess()
+        run_assemble_digest()
+        cascade_rc, editorial_rc = run_post_assemble(mode=mode)
         if cascade_rc != 0 or editorial_rc != 0:
             print(
                 f"## DIGEST_PIPELINE_DEGRADED slot={slot_label} "
@@ -64,6 +67,11 @@ def main() -> int:
             )
             return 2 if editorial_rc != 0 else cascade_rc
         print(f"## DIGEST_PIPELINE_COMPLETE slot={slot_label}", flush=True)
+        publish_script = Path(__file__).resolve().parent / "digest_telegram_publish_direct.py"
+        if publish_script.is_file():
+            pub = subprocess.run([sys.executable, str(publish_script)], check=False)
+            print(f"## DIGEST_TELEGRAM_PUBLISH rc={pub.returncode}", flush=True)
+            return pub.returncode if pub.returncode != 0 else 0
         return 0
 
 

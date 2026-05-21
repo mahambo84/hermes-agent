@@ -165,11 +165,16 @@ def _run_daily_slot_locked(slot_label: str) -> int:
         )
         return 2
 
-    runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
-    from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433
-    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: WPS433
+    from digest_post_assemble import run_assemble_digest, run_post_assemble  # noqa: WPS433
 
-    run_assembly_cascade_subprocess(mode=os.environ.get("HERMES_DIGEST_MODE", "daily"))
-    run_editorial_chain_subprocess()
+    run_assemble_digest()
+    primary_rc, editorial_rc = run_post_assemble(mode=os.environ.get("HERMES_DIGEST_MODE", "daily"))
+    if primary_rc != 0 or editorial_rc != 0:
+        print(
+            f"## DIGEST_PIPELINE_DEGRADED slot={slot_label} "
+            f"primary_rc={primary_rc} editorial_rc={editorial_rc}",
+            flush=True,
+        )
+        return 2 if primary_rc != 0 else editorial_rc
     print("## DIGEST_PIPELINE_COMPLETE slot={}".format(slot_label), flush=True)
     return 0
