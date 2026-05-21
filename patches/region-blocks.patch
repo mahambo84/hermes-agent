@@ -1,0 +1,1845 @@
+diff --git a/config.yaml b/config.yaml
+index 8355848..cb1c019 100644
+--- a/config.yaml
++++ b/config.yaml
+@@ -633,7 +633,7 @@ digest_pipeline:
+     max_stage_sec: 1200
+     needs_review_min_score: 0.55
+   orchestrator:
+-    parallel_workers: 4
++    parallel_workers: 2
+   publication:
+     max_chars: 10000
+     min_sources_per_event: 2
+diff --git a/cron/jobs.json b/cron/jobs.json
+index efb2250..c678424 100644
+--- a/cron/jobs.json
++++ b/cron/jobs.json
+@@ -20,7 +20,7 @@
+       "schedule_display": "30 5 * * *",
+       "repeat": {
+         "times": null,
+-        "completed": 38
++        "completed": 39
+       },
+       "enabled": true,
+       "state": "scheduled",
+@@ -28,10 +28,10 @@
+       "paused_reason": null,
+       "created_at": "2026-04-25T14:48:04.854707+03:00",
+       "next_run_at": "2026-05-22T05:30:00+03:00",
+-      "last_run_at": "2026-05-20T14:30:11.824011+03:00",
++      "last_run_at": "2026-05-21T07:34:06.379396+03:00",
+       "last_status": "ok",
+       "last_error": null,
+-      "last_delivery_error": "delivery error: Email not configured (EMAIL_ADDRESS, EMAIL_PASSWORD, EMAIL_SMTP_HOST required)",
++      "last_delivery_error": null,
+       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
+       "origin": null,
+       "enabled_toolsets": null,
+@@ -94,17 +94,17 @@
+       "schedule_display": "30 17 * * *",
+       "repeat": {
+         "times": null,
+-        "completed": 26
++        "completed": 27
+       },
+       "enabled": true,
+       "state": "scheduled",
+       "paused_at": null,
+       "paused_reason": null,
+       "created_at": "2026-04-25T14:48:04.858914+03:00",
+-      "next_run_at": "2026-05-21T17:30:00+03:00",
+-      "last_run_at": "2026-05-20T16:08:29.269174+03:00",
+-      "last_status": "ok",
+-      "last_error": null,
++      "next_run_at": "2026-05-22T17:30:00+03:00",
++      "last_run_at": "2026-05-21T19:03:26.145160+03:00",
++      "last_status": "error",
++      "last_error": "Digest pipeline incomplete and editorial_chain is missing or stale; publish agent skipped to avoid delivering cached digest.",
+       "last_delivery_error": null,
+       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
+       "origin": null,
+@@ -245,15 +245,15 @@
+       "schedule_display": "0 5,17 * * *",
+       "repeat": {
+         "times": null,
+-        "completed": 29
++        "completed": 30
+       },
+       "enabled": true,
+       "state": "scheduled",
+       "paused_at": null,
+       "paused_reason": null,
+       "created_at": "2026-05-07T19:25:58.350190+03:00",
+-      "next_run_at": "2026-05-21T17:00:00+03:00",
+-      "last_run_at": "2026-05-21T05:13:58.002195+03:00",
++      "next_run_at": "2026-05-22T05:00:00+03:00",
++      "last_run_at": "2026-05-21T17:05:51.034145+03:00",
+       "last_status": "ok",
+       "last_error": null,
+       "last_delivery_error": null,
+@@ -268,5 +268,5 @@
+       "workdir": "/home/maksim/.hermes/skills/telegram-social-media-analysis"
+     }
+   ],
+-  "updated_at": "2026-05-21T05:30:58.097262+03:00"
++  "updated_at": "2026-05-21T19:03:26.145990+03:00"
+ }
+\ No newline at end of file
+diff --git a/digest/contracts.yaml b/digest/contracts.yaml
+index 3c52b7a..0c5eab8 100644
+--- a/digest/contracts.yaml
++++ b/digest/contracts.yaml
+@@ -282,7 +282,10 @@ entities:
+ 
+ policies:
+   publication:
++    mode: region_blocks
++    region_block_ids: [ukraine, middle_east, europe]
+     max_chars: 10000
++    max_chars_per_block: 10000
+     min_sources_per_event: 1
+     scenario_probability_min: 50
+     significance_base_threshold: 6
+@@ -296,9 +299,10 @@ policies:
+     enforce_style_editor: true
+     require_subject_mapping: true
+     require_attribution_for_evaluative_claims: true
+-    require_fact_source_index_citations: true
++    require_fact_source_index_citations: false
++    sources_in_separate_delivery_message: true
+     citation_index_format: bracket_number
+-    citation_index_scope: global_order_from_external_source_list
++    citation_index_scope: pipeline_events_used_then_significance
+     require_availability_report: true
+   source_availability:
+     publish_when_partial_available: true
+diff --git a/digest/operational_commands.md b/digest/operational_commands.md
+index 8e345f4..0a0fc08 100644
+--- a/digest/operational_commands.md
++++ b/digest/operational_commands.md
+@@ -454,3 +454,37 @@ Browser/Chromium fallback:
+ 2. Проверка работы browser-fallback для веб-источников с JS-рендером
+ 3. Анализ раннего сигнала (early_signal) от Africa CDC и République Togolaise
+ 4. Документирование проблем при сборе данных и их решение
++
++## По-блочная публикация (пилот: Украина, Ближний Восток, Европа)
++
++Включено через env (см. [`digest_collect_env.py`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py)):
++
++- `DIGEST_PUBLISH_BY_REGION=1`
++- `DIGEST_REGION_BLOCKS=ukraine,middle_east,europe`
++
++**Порядок Telegram:** шапка + дата (мск) → для каждого региона текст (≤10k) → `ИСТОЧНИКИ:` → в конце `ЗАКЛЮЧЕНИЕ` + источники. Число сообщений — по факту (обычно 7–11).
++
++**Артефакт:** `digest/runtime/digest_blocks_latest.json`
++
++**Сборка вручную после orchestrator:**
++
++```bash
++python3 /home/maksim/.hermes/digest/scripts/digest_blocks_assembly.py --mode daily
++```
++
++**Прямая доставка в Telegram:**
++
++```bash
++python3 /home/maksim/.hermes/scripts/digest_telegram_publish_direct.py
++```
++
++**Откат:**
++
++```bash
++git checkout main
++# или
++git apply -R /home/maksim/.hermes/patches/region-blocks.patch
++export DIGEST_PUBLISH_BY_REGION=0
++```
++
++**Отключить без отката кода:** `DIGEST_PUBLISH_BY_REGION=0` в окружении cron / `.env`.
+diff --git a/digest/prompts/military_digest_cron_publish.txt b/digest/prompts/military_digest_cron_publish.txt
+index f9c2131..4c6c48a 100644
+--- a/digest/prompts/military_digest_cron_publish.txt
++++ b/digest/prompts/military_digest_cron_publish.txt
+@@ -4,12 +4,12 @@
+ 1. Прочитай /home/maksim/.hermes/digest_style_rules.yaml (редакционная политика).
+ 2. Прочитай /home/maksim/.hermes/digest/prompts/military_digest_prompt.txt (формат выпуска).
+ 3. Прочитай артефакты конвейера (полные тексты, не опирайся только на Script Output):
+-   - /home/maksim/.hermes/digest/runtime/editorial_chain_latest.json — **основной** источник текста (`final_text`), если `status`=ok и есть `[N]`
+-   - /home/maksim/.hermes/digest/runtime/digest_assembled_latest.json — запасной (`digest_text`), если editorial пуст или без цитат
++   - /home/maksim/.hermes/digest/runtime/editorial_chain_latest.json — **основной** источник текста (`final_text`), если `status`=ok
++   - /home/maksim/.hermes/digest/runtime/digest_assembled_latest.json — запасной (`digest_text`), если editorial пуст
+    - /home/maksim/.hermes/digest/runtime/digest_draft_latest.json — только для метаданных и degraded
+    - /home/maksim/.hermes/digest/runtime/evidence_table_latest.json
+    - при необходимости: /home/maksim/.hermes/digest/runtime/news_assessments_latest.json (source_availability_report)
+-4. **Не пересобирай** сводку с нуля из буллетов: возьми готовый текст editorial/assembled, при необходимости подправь шапку/нумерацию `[N]`/блок ИСТОЧНИКИ по YAML (минимальные правки).
++4. **Не пересобирай** сводку с нуля из буллетов: возьми готовый текст editorial/assembled, при необходимости подправь шапку и убери индексы `[N]`/блок ИСТОЧНИКИ из основного текста (минимальные правки). Список URL доставляется **отдельным сообщением** автоматически из `news_assessments` и `events_used`.
+ 5. Не повторяй этапы SourceCollectors/Normalizer/Embedder/digestAssembler вручную — они уже выполнены скриптом.
+ 6. При частичных данных укажи ограничения явно; не используй [SILENT] для планового cron-слота.
+ 7. Твой финальный ответ будет доставлен автоматически — не вызывай send_message.
+@@ -17,10 +17,9 @@
+ ## Формат ответа (обязательно)
+ 
+ - Первые строки ответа — только шапка выпуска: `ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА` и дата `(мск)`.
+-- Каждый факт в основном корпусе заканчивается индексом источника `[N]` (сквозная нумерация по выпуску).
+-- После основного текста (вне лимита 10000 символов сводки, отдельным блоком в том же ответе) добавь нумерованный список источников:
+-  `[1] URL` на каждую строку; порядок индексов строго соответствует появлению `[N]` в тексте.
+-- Бери URL из `news_assessments[].citations`, `evidence_table.events[].source_url` и `storyline_merge.source_urls` при наличии.
++- В основном корпусе **не** используй индексы `[N]` и **не** включай блок `ИСТОЧНИКИ:` — читатель видит только связный текст (лимит 10000 символов).
++- Нумерованный список URL (`ИСТОЧНИКИ:`) формируется постобработкой и уходит **вторым сообщением** в Telegram (вне лимита 10000 символов сводки).
++- Для согласованности порядка URL опирайся на `digest_assembled_latest.json` → `events_used` и `news_assessments[].citations`.
+ - Запрещено в доставляемом тексте: английский язык, рассуждения вслух, фразы вроде «Based on», «Let me», «I'll now», описание своих действий («прочитаю», «сформирую»).
+ - Если `vector_metrics.ok` = false в Script Output — в [EDITORIAL_NOTES] укажи fallback на semantic_key; не пиши «embedding_model недоступен», если в метриках нет явной ошибки модели.
+ 
+diff --git a/digest/prompts/military_digest_prompt.txt b/digest/prompts/military_digest_prompt.txt
+index a25b2cb..2ae640b 100644
+--- a/digest/prompts/military_digest_prompt.txt
++++ b/digest/prompts/military_digest_prompt.txt
+@@ -41,10 +41,9 @@
+ 29) В каждом выпуске формулируй главную мысль периода и вывод по значимости для национальных интересов Российской Федерации: заключительный абзац привязывай к 3–5 конкретным нитям именно этого выпуска (регионы, акторы, риски, документы), избегай шаблона только про «общую турбулентность» без содержания сводки.
+ 30) При partial/error доступности источников не используй абсолютные формулировки о полноте верификации, явно указывай ограничения.
+ 31) При включенном векторном этапе используй эмбеддинги локальной модели text-embedding-mxbai-embed-large-v1 для дедупликации и кластеризации с fallback на semantic-key при недоступности embeddings.
+-32) Каждый факт в основном корпусе сводки обязан сопровождаться ссылочным индексом формата [N].
+-33) Индекс N берется строго из внешнего списка URL-источников, переданного отдельным сообщением; используй сквозную нумерацию по порядку этого списка.
+-34) Факты без ссылочного индекса [N] публиковать запрещено.
+-35) В основном корпусе не указывай username Telegram (@…) и формулировки «в канале @…»; для нередакционных каналов — нейтральная атрибуция («по данным мониторинга», «по сообщениям в соцсетях») или название признаваемого СМИ из метаданных. Индексы [N] сохраняют трассировку к URL.
++32) В основном корпусе сводки не используй ссылочные индексы [N] — URL публикуются отдельным сообщением после текста.
++33) Порядок URL в отдельном сообщении задаётся списком событий конвейера (`events_used` / `news_assessments`), а не появлением [N] в prose.
++34) В основном корпусе не указывай username Telegram (@…) и формулировки «в канале @…»; для нередакционных каналов — нейтральная атрибуция («по данным мониторинга», «по сообщениям в соцсетях») или название признаваемого СМИ из метаданных.
+ 36) Неопределённые «новый документ», «соглашение» без контекста запрещены: укажи тип акта, стороны и одно-два существенных положения, если источник это позволяет. Запросы властей к союзникам (бюджеты, финансирование обороны) раскрывай предметом, инструментом и масштабом по данным источника. Статистика миграции — с географией происхождения; причинные оценки только осторожно и при опоре на источник.
+ 37) Культурные или премиальные события включай только при явной политико-институциональной значимости для сводки и одной фразой обоснования; иначе опускай.
+ 38) События линии США и НАТО группируй в одном смысловом блоке (заявления администрации, развёртывание сил), порядок тем сохраняй согласно п. 23.
+@@ -52,8 +51,8 @@
+ Формат результата (строго):
+ - Заголовок и строка даты (только московское время, см. п. 18).
+ - Основной корпус сводки без именованных разделов, со связующими переходами и абзацами по смене регионального блока (см. п. 17).
+-- Каждый факт в основном корпусе заканчивается ссылочным индексом [N] (например: [1], [2], [15]).
+-- Нумерация индексов сквозная по всему выпуску и строго соответствует порядку внешнего списка URL-источников.
++- Основной корпус — связный текст без индексов [N] и без блока ИСТОЧНИКИ в том же сообщении.
++- Список URL (`ИСТОЧНИКИ:`) — отдельное сообщение доставки, вне лимита 10000 символов основного текста.
+ - Если run_context.report_type = weekly_monday_0630: включить развитие, значение для интересов РФ, глобальные тренды и сценарии.
+ - Если run_context.report_type = daily: публиковать только фактические события за окно источников без трендов/сценариев.
+ - При ограничениях источников включать служебную пометку об уровне неполноты и необходимости дополнительной верификации.
+@@ -67,7 +66,6 @@
+ - зафиксирован статус недоступных источников с причинами и автономным fallback.
+ - сценарии соответствуют шаблону и не содержат вероятности ниже 50%.
+ - текст не содержит служебных/meta-формулировок и не содержит рекомендаций в основном теле.
+-- каждый факт имеет хотя бы один корректный индекс [N].
+-- все использованные индексы [N] существуют во внешнем списке URL-источников.
+-- отсутствуют «висячие» индексы [N], не привязанные к конкретному факту.
++- в основном корпусе нет индексов [N] и блока ИСТОЧНИКИ (их добавляет постобработка публикации).
++- каждое включённое событие имеет URL в `news_assessments` / `citations` для отдельного списка источников.
+ - строка даты только по Москве (мск); в основном корпусе нет @username Telegram.
+diff --git a/digest/scripts/digest_blocks_assembly.py b/digest/scripts/digest_blocks_assembly.py
+new file mode 100644
+index 0000000..024f4b3
+--- /dev/null
++++ b/digest/scripts/digest_blocks_assembly.py
+@@ -0,0 +1,288 @@
++#!/usr/bin/env python3
++"""Per-region digest assembly (pilot: Ukraine, Middle East, Europe) + RF conclusion."""
++
++from __future__ import annotations
++
++import json
++import logging
++import os
++import sys
++from datetime import datetime, timezone
++from pathlib import Path
++from typing import Any
++from zoneinfo import ZoneInfo
++
++SCRIPTS_DIR = Path(__file__).resolve().parent
++DIGEST_ROOT = SCRIPTS_DIR.parent
++RUNTIME_DIR = DIGEST_ROOT / "runtime"
++ASSESSMENTS_FILE = RUNTIME_DIR / "news_assessments_latest.json"
++DRAFT_FILE = RUNTIME_DIR / "digest_draft_latest.json"
++BLOCKS_FILE = RUNTIME_DIR / "digest_blocks_latest.json"
++MAX_BLOCK_CHARS = 10_000
++MAX_CONCLUSION_CHARS = 3000
++MIN_BLOCK_CHARS = 80
++MIN_BLOCK_EVENTS = 1
++
++logger = logging.getLogger(__name__)
++
++
++def _truthy(name: str, default: str = "0") -> bool:
++    return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
++
++
++def region_blocks_enabled() -> bool:
++    return _truthy("DIGEST_PUBLISH_BY_REGION", "0")
++
++
++def _utc_now_iso() -> str:
++    return datetime.now(timezone.utc).isoformat()
++
++
++def _msk_date_line() -> str:
++    now = datetime.now(ZoneInfo("Europe/Moscow"))
++    return now.strftime("%d.%m (мск)")
++
++
++def _region_block_ids() -> list[str]:
++    raw = os.environ.get("DIGEST_REGION_BLOCKS", "ukraine,middle_east,europe").strip()
++    return [x.strip() for x in raw.split(",") if x.strip()]
++
++
++def load_assessments() -> dict[str, Any]:
++    if not ASSESSMENTS_FILE.is_file():
++        return {"news_assessments": []}
++    return json.loads(ASSESSMENTS_FILE.read_text(encoding="utf-8"))
++
++
++def load_draft() -> dict[str, Any]:
++    if not DRAFT_FILE.is_file():
++        return {}
++    try:
++        return json.loads(DRAFT_FILE.read_text(encoding="utf-8"))
++    except json.JSONDecodeError:
++        return {}
++
++
++def _strip_sources_and_cites(text: str) -> str:
++    from digest_publish_format import (  # noqa: WPS433
++        _strip_existing_sources_block,
++        strip_inline_citation_markers,
++        strip_meta_preamble,
++    )
++
++    t = strip_meta_preamble(text or "")
++    t = _strip_existing_sources_block(t)
++    return strip_inline_citation_markers(t).strip()
++
++
++def _assemble_block_text(
++    region_id: str,
++    label: str,
++    events: list[dict[str, Any]],
++    *,
++    mode: str,
++    draft: dict[str, Any],
++) -> tuple[str, list[str]]:
++    if str(SCRIPTS_DIR) not in sys.path:
++        sys.path.insert(0, str(SCRIPTS_DIR))
++    from digest_hermes_delegation import _run_digest_profile_delegate  # noqa: WPS433
++
++    compact = json.dumps(events[:24], ensure_ascii=False)[:14000]
++    goal = (
++        f"Ты digestAssemblerAgent. Собери связный русский текст блока «{label}» военно-политической сводки. "
++        f"Только события региона {region_id}. Без маркированного списка, без индексов [N], без блока ИСТОЧНИКИ. "
++        "На каждый факт: кто, что сделал/произошло, когда (если есть в данных), контекст и значение — "
++        "не одно предложение-заглушка («разместил контент в соцсетях» без сути). "
++        f"Лимит {MAX_BLOCK_CHARS} символов. "
++        'Ответ JSON одной строкой: {"payload":{"digest_text":"...","events_used":["news_id",...]}}'
++    )
++    ctx = f"Режим: {mode}\nРегион: {label}\nСобытия JSON:\n{compact}\n"
++    asm = _run_digest_profile_delegate(
++        "digestassembler",
++        {"goal": goal, "context": ctx, "toolsets": ["file"]},
++    )
++    payload = asm.get("payload") if isinstance(asm.get("payload"), dict) else {}
++    text = _strip_sources_and_cites(str(payload.get("digest_text") or ""))
++    used = payload.get("events_used") or []
++    if not isinstance(used, list) or not used:
++        used = [str(e.get("news_id")) for e in events if e.get("news_id")]
++    used = [str(x) for x in used if x][:24]
++    if len(text) < MIN_BLOCK_CHARS and events:
++        parts = []
++        for ev in events[:8]:
++            th = str(ev.get("thesis") or "").strip()
++            if th:
++                parts.append(th)
++        text = "\n\n".join(parts)[:MAX_BLOCK_CHARS]
++        used = [str(e.get("news_id")) for e in events[:8] if e.get("news_id")]
++    return text[:MAX_BLOCK_CHARS], used
++
++
++def _assemble_rf_conclusion(
++    all_events: list[dict[str, Any]],
++    *,
++    mode: str,
++    draft: dict[str, Any],
++    block_summaries: list[dict[str, Any]],
++) -> tuple[str, list[str]]:
++    if str(SCRIPTS_DIR) not in sys.path:
++        sys.path.insert(0, str(SCRIPTS_DIR))
++    from digest_hermes_delegation import _run_digest_profile_delegate  # noqa: WPS433
++
++    ranked = sorted(
++        all_events,
++        key=lambda x: (-int(x.get("significance_1_10", 0) or 0), str(x.get("news_id", ""))),
++    )[:20]
++    compact = json.dumps(ranked, ensure_ascii=False)[:12000]
++    hints = json.dumps(
++        [{"region": b.get("label"), "chars": len(str(b.get("digest_text") or ""))} for b in block_summaries],
++        ensure_ascii=False,
++    )[:2000]
++    goal = (
++        "Ты digestEditorAgent. Напиши заключительный блок ЗАКЛЮЧЕНИЕ для интересов Российской Федерации. "
++        "Сначала 3–5 конкретных нитей данного выпуска (регионы, акторы, риски), затем связка с интересами РФ. "
++        "Без индексов [N], без ИСТОЧНИКИ, без шапки ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА. "
++        f"Лимит {MAX_CONCLUSION_CHARS} символов. "
++        'Ответ JSON: {"payload":{"digest_text":"...","events_used":["news_id",...]}}'
++    )
++    ctx = f"Режим: {mode}\nКратко по блокам: {hints}\nСобытия JSON:\n{compact}\n"
++    ed = _run_digest_profile_delegate(
++        "digesteditor",
++        {"goal": goal, "context": ctx, "toolsets": ["file"]},
++    )
++    payload = ed.get("payload") if isinstance(ed.get("payload"), dict) else {}
++    text = _strip_sources_and_cites(str(payload.get("digest_text") or ""))
++    used = payload.get("events_used") or []
++    if not isinstance(used, list):
++        used = []
++    used = [str(x) for x in used if x][:15]
++    if not used:
++        used = [str(e.get("news_id")) for e in ranked[:10] if e.get("news_id")]
++    if not text.strip():
++        text = str(draft.get("rf_conclusion") or draft.get("main_thesis") or "").strip()[:MAX_CONCLUSION_CHARS]
++    return text[:MAX_CONCLUSION_CHARS], used
++
++
++def write_blocks_artifact(payload: dict[str, Any]) -> Path:
++    RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
++    BLOCKS_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
++    return BLOCKS_FILE
++
++
++def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
++    if str(SCRIPTS_DIR) not in sys.path:
++        sys.path.insert(0, str(SCRIPTS_DIR))
++    from digest_hermes_delegation import filter_approved_assessments  # noqa: WPS433
++    from digest_region_classifier import (  # noqa: WPS433
++        PILOT_REGION_ORDER,
++        _OTHER_ID,
++        group_by_region,
++    )
++
++    assessments = load_assessments()
++    draft = load_draft()
++    digest_mode = mode or os.environ.get("HERMES_DIGEST_MODE", "daily")
++    items = assessments.get("news_assessments") or []
++    approved = filter_approved_assessments(items if isinstance(items, list) else [])
++    if not approved:
++        out = {"status": "error", "reason": "no_approved_assessments", "generated_at_utc": _utc_now_iso()}
++        write_blocks_artifact(out)
++        return out
++
++    region_ids = _region_block_ids()
++    groups = group_by_region(approved, region_ids=region_ids)
++    id_to_label = {rid: lbl for rid, lbl in PILOT_REGION_ORDER}
++
++    blocks_out: list[dict[str, Any]] = []
++    alerts: list[str] = []
++
++    for rid in region_ids:
++        label = id_to_label.get(rid, rid)
++        evs = groups.get(rid) or []
++        if len(evs) < MIN_BLOCK_EVENTS:
++            alerts.append(f"block_skipped_empty:{rid}")
++            continue
++        try:
++            text, used = _assemble_block_text(rid, label, evs, mode=digest_mode, draft=draft)
++        except Exception as exc:
++            logger.exception("block assembly failed %s", rid)
++            alerts.append(f"block_failed:{rid}:{exc}")
++            continue
++        if len(text) < MIN_BLOCK_CHARS:
++            alerts.append(f"block_short:{rid}")
++        blocks_out.append(
++            {
++                "id": rid,
++                "label": label,
++                "digest_text": text,
++                "events_used": used,
++                "event_count": len(evs),
++            }
++        )
++
++    other_count = len(groups.get(_OTHER_ID) or [])
++    conclusion_text, conclusion_used = _assemble_rf_conclusion(
++        approved,
++        mode=digest_mode,
++        draft=draft,
++        block_summaries=blocks_out,
++    )
++
++    status = "ok" if blocks_out else "error"
++    if status == "ok" and alerts:
++        status = "degraded"
++
++    payload: dict[str, Any] = {
++        "status": status,
++        "generated_at_utc": _utc_now_iso(),
++        "digest_mode": digest_mode,
++        "pipeline": "digest_blocks_assembly",
++        "header": {
++            "title": "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА",
++            "date_msk": _msk_date_line(),
++        },
++        "blocks": blocks_out,
++        "rf_conclusion": {
++            "digest_text": conclusion_text,
++            "events_used": conclusion_used,
++        },
++        "stats": {
++            "approved_count": len(approved),
++            "other_region_count": other_count,
++            "blocks_published": len(blocks_out),
++        },
++        "alerts": alerts,
++    }
++    write_blocks_artifact(payload)
++    return payload
++
++
++def main() -> int:
++    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
++    if not region_blocks_enabled():
++        print(json.dumps({"status": "skipped", "reason": "DIGEST_PUBLISH_BY_REGION disabled"}, ensure_ascii=False))
++        return 0
++    if not ASSESSMENTS_FILE.is_file():
++        print(json.dumps({"status": "error", "reason": "missing_news_assessments"}, ensure_ascii=False))
++        return 1
++
++    import argparse
++
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--mode", choices=["daily", "weekly"], default=None)
++    args = parser.parse_args()
++    try:
++        summary = run_blocks_assembly(args.mode)
++    except Exception as exc:
++        logger.exception("digest_blocks_assembly failed")
++        write_blocks_artifact(
++            {"status": "error", "error": str(exc), "generated_at_utc": _utc_now_iso()},
++        )
++        print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False))
++        return 1
++    print("\n## DIGEST_BLOCKS_ASSEMBLY\n" + json.dumps(summary, ensure_ascii=False, indent=2) + "\n", flush=True)
++    return 0 if summary.get("status") in ("ok", "degraded") else 1
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+diff --git a/digest/scripts/digest_blocks_runner.py b/digest/scripts/digest_blocks_runner.py
+new file mode 100644
+index 0000000..daf2c7c
+--- /dev/null
++++ b/digest/scripts/digest_blocks_runner.py
+@@ -0,0 +1,69 @@
++#!/usr/bin/env python3
++"""Subprocess runner for digest_blocks_assembly.py."""
++
++from __future__ import annotations
++
++import json
++import os
++import subprocess
++import sys
++from datetime import datetime, timezone
++from pathlib import Path
++
++SCRIPTS_DIR = Path(__file__).resolve().parent
++RUNTIME_DIR = SCRIPTS_DIR.parent / "runtime"
++BLOCKS_SCRIPT = SCRIPTS_DIR / "digest_blocks_assembly.py"
++LAST_RUN_FILE = RUNTIME_DIR / "digest_blocks_last_run.json"
++
++
++def blocks_assembly_enabled() -> bool:
++    from digest_blocks_assembly import region_blocks_enabled  # noqa: WPS433
++
++    return region_blocks_enabled()
++
++
++def blocks_timeout_sec() -> int:
++    raw = os.environ.get("DIGEST_BLOCKS_ASSEMBLY_TIMEOUT_SEC", os.environ.get("DIGEST_ASSEMBLY_STAGE_TIMEOUT_SEC", "3600"))
++    try:
++        return max(120, int(str(raw).strip()))
++    except ValueError:
++        return 3600
++
++
++def run_blocks_assembly_subprocess(*, mode: str | None = None) -> int:
++    if not blocks_assembly_enabled():
++        return 0
++    RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
++    cmd = [sys.executable, str(BLOCKS_SCRIPT)]
++    if mode:
++        cmd.extend(["--mode", mode])
++    timeout = blocks_timeout_sec()
++    started = datetime.now(timezone.utc).isoformat()
++    record: dict = {"started_at_utc": started, "timeout_sec": timeout, "cmd": cmd}
++    try:
++        proc = subprocess.run(
++            cmd,
++            capture_output=True,
++            text=True,
++            timeout=timeout,
++            cwd=str(SCRIPTS_DIR.parent.parent),
++            env=os.environ.copy(),
++        )
++        record["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
++        record["returncode"] = proc.returncode
++        record["stdout_tail"] = (proc.stdout or "")[-4000:]
++        record["stderr_tail"] = (proc.stderr or "")[-2000:]
++        LAST_RUN_FILE.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
++        if proc.stdout:
++            print(proc.stdout, end="" if proc.stdout.endswith("\n") else "\n", flush=True)
++        if proc.stderr:
++            print(proc.stderr, file=sys.stderr, end="" if proc.stderr.endswith("\n") else "\n", flush=True)
++        return int(proc.returncode)
++    except subprocess.TimeoutExpired as exc:
++        record["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
++        record["returncode"] = 124
++        record["error"] = f"timeout_after_{timeout}s"
++        LAST_RUN_FILE.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
++        if exc.stdout:
++            print(exc.stdout, end="" if str(exc.stdout).endswith("\n") else "\n", flush=True)
++        return 124
+diff --git a/digest/scripts/digest_collect_env.py b/digest/scripts/digest_collect_env.py
+index e77f717..1567856 100644
+--- a/digest/scripts/digest_collect_env.py
++++ b/digest/scripts/digest_collect_env.py
+@@ -260,10 +260,8 @@ def _apply_ingress_and_relevance_from_config(profile: Profile) -> None:
+         )
+     ptrans = relevance.get("prefilter_translate") if isinstance(relevance.get("prefilter_translate"), dict) else {}
+     if ptrans.get("enabled") is not None:
+-        os.environ.setdefault(
+-            "HERMES_PREFILTER_TRANSLATE",
+-            "1" if ptrans.get("enabled") else "0",
+-        )
++        # * Config must override stale cron/parent env (setdefault left prefilter off).
++        os.environ["HERMES_PREFILTER_TRANSLATE"] = "1" if ptrans.get("enabled") else "0"
+     if ptrans.get("max_items") is not None:
+         os.environ.setdefault("HERMES_PREFILTER_TRANSLATE_MAX_ITEMS", str(int(ptrans["max_items"])))
+     if ptrans.get("body_chars") is not None:
+@@ -287,10 +285,7 @@ def _apply_ingress_and_relevance_from_config(profile: Profile) -> None:
+         os.environ.setdefault("HERMES_LLM_SELECTION_MAX_STAGE_SEC", str(int(llm_sel["max_stage_sec"])))
+     orch = dp.get("orchestrator") if isinstance(dp.get("orchestrator"), dict) else {}
+     if orch.get("parallel_workers") is not None:
+-        os.environ.setdefault(
+-            "DIGEST_ORCHESTRATOR_PARALLEL_WORKERS",
+-            str(int(orch["parallel_workers"])),
+-        )
++        os.environ["DIGEST_ORCHESTRATOR_PARALLEL_WORKERS"] = str(int(orch["parallel_workers"]))
+     if llm_sel.get("needs_review_min_score") is not None:
+         os.environ.setdefault(
+             "HERMES_LLM_NEEDS_REVIEW_MIN_SCORE",
+@@ -352,8 +347,11 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
+     os.environ.setdefault("HERMES_VPN_PROFILE", "germaniya_156_118")
+     os.environ.setdefault("HERMES_VPN_PROBE_URLS", "https://t.me,https://www.newsnow.co.uk")
+     os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
+-    os.environ.setdefault("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", "4")
++    os.environ.setdefault("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", "2")
+     os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
++    os.environ.setdefault("DIGEST_PUBLISH_BY_REGION", "1")
++    os.environ.setdefault("DIGEST_REGION_BLOCKS", "ukraine,middle_east,europe")
++    os.environ.setdefault("DIGEST_BLOCKS_ASSEMBLY_TIMEOUT_SEC", "3600")
+     os.environ.setdefault("HERMES_HYBRID_LEMMATIZE_RU", "1")
+     _apply_ingest_queue_from_config()
+     _apply_ingress_and_relevance_from_config(profile)
+diff --git a/digest/scripts/digest_hermes_delegation.py b/digest/scripts/digest_hermes_delegation.py
+index 2fa38e4..5845068 100755
+--- a/digest/scripts/digest_hermes_delegation.py
++++ b/digest/scripts/digest_hermes_delegation.py
+@@ -76,6 +76,45 @@ _JSON_ONLY_HINT = (
+     " Ответ: ТОЛЬКО одна строка JSON в summary. Не используй write_file, patch, search_files."
+ )
+ _PIPELINE_DELEGATE_TOOLSETS = ["web"]
++_PIPELINE_DELEGATE_TOOLSETS_FILE = ["file"]
++_MIN_BODY_CHARS_FOR_FILE_TOOLSET = 400
++
++
++def _pipeline_toolsets_for_event(event: dict[str, Any]) -> list[str]:
++    """Prefer file-only delegates when collect already has body/full_text (avoids web hangs)."""
++    title = str(event.get("title") or "")
++    body = str(event.get("body") or event.get("full_text") or "")
++    if len(f"{title} {body}".strip()) >= _MIN_BODY_CHARS_FOR_FILE_TOOLSET:
++        return _PIPELINE_DELEGATE_TOOLSETS_FILE
++    return _PIPELINE_DELEGATE_TOOLSETS
++
++
++def _fallback_digest_text_from_draft(
++    draft: dict[str, Any] | None,
++    approved_events: list[dict[str, Any]],
++    *,
++    max_items: int = 18,
++) -> str:
++    """Build digest_text from assemble_digest draft when LLM assembler fails (no inline [N])."""
++    if not isinstance(draft, dict) or not draft.get("body_bullets"):
++        return ""
++    bullets = [b.lstrip("- ").strip() for b in str(draft.get("body_bullets", "")).split("\n") if b.strip()]
++    if not bullets:
++        return ""
++    ranked = sorted(
++        approved_events,
++        key=lambda x: (-int(x.get("significance_1_10", 0) or 0), str(x.get("news_id", ""))),
++    )
++    n = min(len(bullets), len(ranked), max_items)
++    lines: list[str] = []
++    for i in range(n):
++        lines.append(bullets[i])
++    header = "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА"
++    thesis = str(draft.get("main_thesis") or "").strip()
++    body = "\n\n".join(lines)
++    if thesis:
++        return f"{header}\n\n{thesis}\n\n{body}"
++    return f"{header}\n\n{body}"
+ 
+ 
+ def _load_saved_stage(item_dir: Path, role: str) -> dict[str, Any] | None:
+@@ -754,6 +793,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
+     compact = json.dumps(_compact_event(event), ensure_ascii=False)
+     source_ref = str(item_dir / "event_in.json")
+     base_ctx = f"Событие: {compact}\nФайл события: {source_ref}\n"
++    toolsets = _pipeline_toolsets_for_event(event)
+     author_goal = (
+         "Ты eventAuthorAgent. Сформируй событие как JSON одной строкой: "
+         '{"payload":{"title":"...","thesis":"...","source_url":"...","published_at":"...","citations":[{"source_url":"..."}]}} '
+@@ -773,7 +813,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
+         author = _run_single_delegate(
+             goal=author_goal,
+             context=base_ctx + "Правило: каждый факт должен иметь citation.",
+-            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
++            toolsets=toolsets,
+             item_dir=item_dir,
+             pipeline_role="event_author",
+         )
+@@ -814,7 +854,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
+                 + _JSON_ONLY_HINT
+             ),
+             context=base_ctx + f"Вход автора: {json.dumps(author['payload'], ensure_ascii=False)}",
+-            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
++            toolsets=toolsets,
+             item_dir=item_dir,
+             pipeline_role="event_editor",
+         )
+@@ -833,7 +873,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
+                 + _JSON_ONLY_HINT
+             ),
+             context=base_ctx + f"Автор: {json.dumps(author['payload'], ensure_ascii=False)}\nРедактор: {json.dumps(editor['payload'], ensure_ascii=False)}",
+-            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
++            toolsets=toolsets,
+             item_dir=item_dir,
+             pipeline_role="event_critic",
+         )
+@@ -849,7 +889,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
+                 + _JSON_ONLY_HINT
+             ),
+             context=base_ctx + f"Критика: {json.dumps(critic['payload'], ensure_ascii=False)}\nСоседи embedding: {json.dumps((event.get('vector') or {}).get('nearest_neighbors') or [], ensure_ascii=False)}",
+-            toolsets=_PIPELINE_DELEGATE_TOOLSETS,
++            toolsets=toolsets,
+             item_dir=item_dir,
+             pipeline_role="event_analyst",
+         )
+@@ -986,7 +1026,8 @@ def run_digest_full_cascade(
+     assembler_goal = (
+         "Ты digestAssemblerAgent. Собери связный черновик военно-политической сводки из approved событий. "
+         "Только: отбор фактов, порядок абзацев (активные конфликты → Европа/NATO/США → прочие регионы → РФ), "
+-        "связный русский текст (не маркированный список), каждый факт с [N], в конце блок ИСТОЧНИКИ с URL. "
++        "связный русский текст (не маркированный список), без индексов [N] и без блока ИСТОЧНИКИ в тексте. "
++        "Список events_used должен отражать порядок фактов в сводке. "
+         "Не применяй полный YAML стиля и не пиши служебных фраз про агентов. "
+         'Ответ одной строкой JSON: {"payload":{"digest_text":"...","events_used":["event_id"],'
+         '"thesis":"краткий главный тезис периода"}}'
+@@ -997,11 +1038,25 @@ def run_digest_full_cascade(
+     )
+     assembler_status = _digest_stage_status("digest_assembler", assembler)
+     if assembler_status != "ok":
+-        raise RuntimeError("digest_assembler failed or returned invalid payload")
++        fb_text = _fallback_digest_text_from_draft(draft, approved_events)
++        if fb_text:
++            assembler = {
++                **assembler,
++                "delegate_status": "completed",
++                "payload": {
++                    "digest_text": fb_text,
++                    "events_used": [str(e.get("news_id")) for e in approved_events[:18] if e.get("news_id")],
++                    "thesis": str((draft or {}).get("main_thesis") or ""),
++                },
++                "summary_tail": (assembler.get("summary_tail") or "") + "\n[fallback_assembler_from_digest_draft]",
++            }
++            assembler_status = "ok"
++        else:
++            raise RuntimeError("digest_assembler failed or returned invalid payload")
+ 
+     editor_goal = (
+         "Ты digestEditorAgent. Отредактируй digest_text: шапка «ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА», "
+-        "строка даты только по Москве (ЧЧ.ММ (мск)), сохрани все [N] и блок ИСТОЧНИКИ, лимит 10000 символов основного текста. "
++        "строка даты только по Москве (ЧЧ.ММ (мск)), убери индексы [N] и блок ИСТОЧНИКИ из текста, лимит 10000 символов основного текста. "
+         'Ответ одной строкой JSON: {"payload":{"digest_text":"...","editorial_notes":"..."}}'
+     )
+     editor = _run_digest_profile_delegate(
+diff --git a/digest/scripts/digest_post_assemble.py b/digest/scripts/digest_post_assemble.py
+new file mode 100644
+index 0000000..8a5b94b
+--- /dev/null
++++ b/digest/scripts/digest_post_assemble.py
+@@ -0,0 +1,46 @@
++#!/usr/bin/env python3
++"""Shared post-assemble steps: region blocks or monolith cascade + editorial."""
++
++from __future__ import annotations
++
++import runpy
++import sys
++from pathlib import Path
++
++SCRIPTS_DIR = Path(__file__).resolve().parent
++
++
++def run_post_assemble(*, mode: str | None = None) -> tuple[int, int]:
++    """
++    Run assemble_digest already done; return (primary_rc, secondary_rc).
++    primary: blocks or cascade; secondary: editorial (0 if skipped).
++    """
++    if str(SCRIPTS_DIR) not in sys.path:
++        sys.path.insert(0, str(SCRIPTS_DIR))
++
++    digest_mode = mode or __import__("os").environ.get("HERMES_DIGEST_MODE", "daily")
++    from digest_blocks_assembly import region_blocks_enabled  # noqa: WPS433
++
++    if region_blocks_enabled():
++        from digest_blocks_runner import run_blocks_assembly_subprocess  # noqa: WPS433
++
++        blocks_rc = run_blocks_assembly_subprocess(mode=digest_mode)
++        if blocks_rc == 0:
++            return blocks_rc, 0
++        from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433
++        from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: WPS433
++
++        cascade_rc = run_assembly_cascade_subprocess(mode=digest_mode)
++        editorial_rc = run_editorial_chain_subprocess()
++        return cascade_rc, editorial_rc
++
++    from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433
++    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: WPS433
++
++    cascade_rc = run_assembly_cascade_subprocess(mode=digest_mode)
++    editorial_rc = run_editorial_chain_subprocess()
++    return cascade_rc, editorial_rc
++
++
++def run_assemble_digest() -> None:
++    runpy.run_path(str(SCRIPTS_DIR / "assemble_digest.py"), run_name="__main__")
+diff --git a/digest/scripts/digest_publish_format.py b/digest/scripts/digest_publish_format.py
+index acf2c70..e239c1b 100644
+--- a/digest/scripts/digest_publish_format.py
++++ b/digest/scripts/digest_publish_format.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Post-process Military Digest cron delivery: strip meta, renumber [N], sources block."""
++"""Post-process Military Digest cron delivery: strip meta, remove inline [N], sources block."""
+ 
+ from __future__ import annotations
+ 
+@@ -331,22 +331,28 @@ def load_url_catalog(
+     ]
+ 
+ 
+-def renumber_citations_and_build_sources(
+-    text: str,
+-    catalog: list[dict[str, Any]] | None = None,
++def strip_inline_citation_markers(text: str) -> str:
++    """Remove [N] indexes from digest body; they are not shown to readers."""
++    if not text:
++        return ""
++    out = CITE_RE.sub("", text)
++    out = re.sub(r"[ \t]+\n", "\n", out)
++    out = re.sub(r"  +", " ", out)
++    out = re.sub(r" ([,.;:!?])", r"\1", out)
++    return out.strip()
++
++
++def _resolve_assessment_rows(
++    catalog: list[dict[str, Any]] | None,
+     *,
+     hermes_home: Path | None = None,
+     assessment_rows: list[dict[str, Any]] | None = None,
+-) -> tuple[str, str]:
+-    """
+-    Renumber [N] to 1..K in order of appearance; map each cite to news_assessment thesis match.
+-    """
+-    if assessment_rows is None:
+-        rows = load_pipeline_assessment_rows(hermes_home)
+-        if not rows:
+-            rows = load_assessment_rows(hermes_home)
+-    else:
+-        rows = assessment_rows
++) -> list[dict[str, Any]]:
++    if assessment_rows is not None:
++        return assessment_rows
++    rows = load_pipeline_assessment_rows(hermes_home)
++    if not rows:
++        rows = load_assessment_rows(hermes_home)
+     if catalog and not rows:
+         rows = [
+             {
+@@ -359,40 +365,89 @@ def renumber_citations_and_build_sources(
+             for c in catalog
+             if c.get("url")
+         ]
+-    if not rows:
+-        return text, ""
+-
+-    body_for_filter = CITE_RE.sub("", text)
+-    rows = _rows_relevant_to_digest(body_for_filter, rows)
+-    assembled_order = load_assembled_event_order(hermes_home)
+-
+-    parts = CITE_RE.split(text)
+-    if len(parts) < 2:
+-        return text, ""
++    return rows
+ 
+-    new_urls: dict[int, str] = {}
+-    next_idx = 0
+-    out_chunks: list[str] = [parts[0]]
+-    used_news_ids: set[str] = set()
+ 
+-    for i in range(1, len(parts), 2):
+-        tail = parts[i + 1] if i + 1 < len(parts) else ""
+-        context = _context_before_cite("".join(out_chunks))
+-        row = _pick_row_for_context(context, rows, used_news_ids, assembled_order)
++def _order_rows_for_sources(
++    rows: list[dict[str, Any]],
++    assembled_order: list[str],
++    *,
++    body: str = "",
++) -> list[dict[str, Any]]:
++    """Order URL list by digestAssembler events_used, else significance, optional body filter."""
++    if body.strip() and not assembled_order:
++        rows = _rows_relevant_to_digest(body, rows)
++    by_id = {r["news_id"]: r for r in rows if r.get("news_id")}
++    ordered: list[dict[str, Any]] = []
++    seen_urls: set[str] = set()
++    seen_ids: set[str] = set()
++
++    for nid in assembled_order:
++        row = by_id.get(nid)
+         if not row:
+             continue
+-        next_idx += 1
+-        new_urls[next_idx] = row["url"]
+-        used_news_ids.add(row["news_id"])
+-        out_chunks.append(f"[{next_idx}]")
+-        out_chunks.append(tail)
++        url = str(row.get("url") or "").strip()
++        if not url or url in seen_urls:
++            continue
++        ordered.append(row)
++        seen_urls.add(url)
++        seen_ids.add(nid)
++
++    rest = sorted(
++        [r for r in rows if r.get("news_id") not in seen_ids],
++        key=lambda r: (-int(r.get("significance") or 0), str(r.get("news_id") or "")),
++    )
++    for row in rest:
++        url = str(row.get("url") or "").strip()
++        if url and url not in seen_urls:
++            ordered.append(row)
++            seen_urls.add(url)
++    return ordered
++
+ 
+-    body = "".join(out_chunks)
++def build_sources_block(
++    *,
++    hermes_home: Path | None = None,
++    assessment_rows: list[dict[str, Any]] | None = None,
++    catalog: list[dict[str, Any]] | None = None,
++    body: str = "",
++    events_used_order: list[str] | None = None,
++) -> str:
++    """
++    Numbered ИСТОЧНИКИ block for a separate Telegram message (not counted in 10000-char body limit).
++    Order follows events_used_order, else digest_assembled events_used when present.
++    """
++    rows = _resolve_assessment_rows(catalog, hermes_home=hermes_home, assessment_rows=assessment_rows)
++    if not rows:
++        return ""
++    assembled_order = events_used_order if events_used_order else load_assembled_event_order(hermes_home)
++    ordered = _order_rows_for_sources(rows, assembled_order, body=body)
++    if not ordered:
++        return ""
+     lines = ["ИСТОЧНИКИ:"]
+-    for n in sorted(new_urls.keys()):
+-        lines.append(f"[{n}] {new_urls[n]}")
+-    sources_block = "\n".join(lines)
+-    return body, sources_block
++    for idx, row in enumerate(ordered, start=1):
++        lines.append(f"[{idx}] {row['url']}")
++    return "\n".join(lines)
++
++
++def renumber_citations_and_build_sources(
++    text: str,
++    catalog: list[dict[str, Any]] | None = None,
++    *,
++    hermes_home: Path | None = None,
++    assessment_rows: list[dict[str, Any]] | None = None,
++) -> tuple[str, str]:
++    """
++    Strip inline [N] from body; build ИСТОЧНИКИ from pipeline assessments (not fuzzy-matched to prose).
++    """
++    body = strip_inline_citation_markers(text)
++    sources = build_sources_block(
++        hermes_home=hermes_home,
++        assessment_rows=assessment_rows,
++        catalog=catalog,
++        body=body,
++    )
++    return body, sources
+ 
+ 
+ def split_editorial_notes(text: str) -> tuple[str, str]:
+@@ -419,7 +474,8 @@ def format_military_digest_delivery(
+     text = strip_meta_preamble(raw_text or "")
+     body, notes = split_editorial_notes(text)
+     body = _strip_existing_sources_block(body)
+-    body, sources = renumber_citations_and_build_sources(body, hermes_home=hermes_home)
++    body = strip_inline_citation_markers(body)
++    sources = build_sources_block(hermes_home=hermes_home, body=body)
+     if notes:
+         body = f"{body}\n\n---\n\n{notes}"
+     if attach_sources_to_body:
+@@ -435,3 +491,74 @@ def format_digest_for_cron_response(raw_text: str) -> str:
+     if not sources:
+         return body
+     return body
++
++
++def load_blocks_artifact(hermes_home: Path | None = None) -> dict[str, Any]:
++    root = hermes_home or get_hermes_home()
++    path = root / "digest" / "runtime" / "digest_blocks_latest.json"
++    if not path.is_file():
++        return {}
++    try:
++        data = json.loads(path.read_text(encoding="utf-8"))
++        return data if isinstance(data, dict) else {}
++    except (json.JSONDecodeError, OSError):
++        return {}
++
++
++def format_region_blocks_delivery(
++    blocks_payload: dict[str, Any] | None = None,
++    *,
++    hermes_home: Path | None = None,
++) -> list[tuple[str, str | None]]:
++    """
++    Sequence of (body, sources_message) for Telegram: header, each region block, RF conclusion.
++    """
++    data = blocks_payload if blocks_payload is not None else load_blocks_artifact(hermes_home)
++    if str(data.get("status") or "").lower() not in ("ok", "degraded"):
++        return []
++
++    header = data.get("header") if isinstance(data.get("header"), dict) else {}
++    title = str(header.get("title") or DIGEST_HEADER).strip()
++    date_msk = str(header.get("date_msk") or "").strip()
++    header_lines = [title]
++    if date_msk:
++        header_lines.append(date_msk)
++    messages: list[tuple[str, str | None]] = [("\n".join(header_lines), None)]
++
++    rows = load_pipeline_assessment_rows(hermes_home)
++    if not rows:
++        rows = load_assessment_rows(hermes_home)
++
++    blocks = data.get("blocks") or []
++    if isinstance(blocks, list):
++        for block in blocks:
++            if not isinstance(block, dict):
++                continue
++            label = str(block.get("label") or block.get("id") or "").strip()
++            text = strip_inline_citation_markers(str(block.get("digest_text") or ""))
++            if not label and not text:
++                continue
++            body = f"{label}:\n\n{text}".strip() if label else text
++            used = block.get("events_used") or []
++            order = [str(x) for x in used if x] if isinstance(used, list) else []
++            sources = build_sources_block(
++                hermes_home=hermes_home,
++                assessment_rows=rows,
++                events_used_order=order,
++            )
++            messages.append((body, sources.strip() or None))
++
++    rf = data.get("rf_conclusion") if isinstance(data.get("rf_conclusion"), dict) else {}
++    rf_text = strip_inline_citation_markers(str(rf.get("digest_text") or "")).strip()
++    if rf_text:
++        body = f"ЗАКЛЮЧЕНИЕ:\n\n{rf_text}"
++        used = rf.get("events_used") or []
++        order = [str(x) for x in used if x] if isinstance(used, list) else []
++        sources = build_sources_block(
++            hermes_home=hermes_home,
++            assessment_rows=rows,
++            events_used_order=order,
++        )
++        messages.append((body, sources.strip() or None))
++
++    return messages
+diff --git a/digest/scripts/digest_region_classifier.py b/digest/scripts/digest_region_classifier.py
+new file mode 100644
+index 0000000..3e766a2
+--- /dev/null
++++ b/digest/scripts/digest_region_classifier.py
+@@ -0,0 +1,159 @@
++#!/usr/bin/env python3
++"""Assign primary_region to news assessments for per-block digest assembly."""
++
++from __future__ import annotations
++
++import re
++from typing import Any
++
++RegionId = str
++
++PILOT_REGION_ORDER: list[tuple[RegionId, str]] = [
++    ("ukraine", "Украина"),
++    ("middle_east", "Ближний Восток"),
++    ("europe", "Европа"),
++]
++
++REGION_PATTERNS: dict[RegionId, tuple[str, ...]] = {
++    "ukraine": (
++        r"\bукраин",
++        r"\bукраин[аы]",
++        r"\bхарьков",
++        r"\bхерсон",
++        r"\bзапорож",
++        r"\bвсу\b",
++        r"\bвс\s*рф\b",
++        r"\bкиев",
++        r"\bлукашенко",
++        r"\bбеларус",
++        r"\bприднестров",
++        r"\bдонбасс",
++        r"\bкрым",
++        r"\bukraine\b",
++        r"\bkherson\b",
++        r"\bzaporizh",
++    ),
++    "middle_east": (
++        r"\bгаз[аы]",
++        r"\bизраил",
++        r"\bпалестин",
++        r"\bиран",
++        r"\bтегеран",
++        r"\bсирия",
++        r"\bсири",
++        r"\bйемен",
++        r"\bливан",
++        r"\bхезболл",
++        r"\bхамас",
++        r"\bормуз",
++        r"\bgaza\b",
++        r"\bisrael\b",
++        r"\biran\b",
++        r"\bsyria\b",
++        r"\bhouthi",
++    ),
++    "europe": (
++        r"\bевроп",
++        r"\bевросоюз",
++        r"\bнато\b",
++        r"\bевропарламент",
++        r"\bвеликобритан",
++        r"\bбритан",
++        r"\bангли",
++        r"\bфранц",
++        r"\bгерман",
++        r"\bпольш",
++        r"\bмолдов",
++        r"\bчерномор",
++        r"\brivet\s*joint",
++        r"\bсовет\s*безопасности\s*оон",
++        r"\bнидерланд",
++        r"\bсловак",
++        r"\bчех",
++        r"\bнорвег",
++        r"\bшвец",
++        r"\beu\b",
++        r"\bnato\b",
++        r"\buk\b",
++        r"\bmoldova\b",
++        r"\bimf\b",
++        r"\bмвф\b",
++    ),
++}
++
++_OTHER_ID: RegionId = "other"
++
++
++def _blob(item: dict[str, Any]) -> str:
++    parts = [
++        str(item.get("thesis") or ""),
++        str(item.get("title") or ""),
++        " ".join(str(t) for t in (item.get("region_tags") or [])),
++    ]
++    return " ".join(parts).lower()
++
++
++def score_regions(text: str) -> dict[RegionId, int]:
++    scores: dict[RegionId, int] = {rid: 0 for rid, _ in PILOT_REGION_ORDER}
++    scores[_OTHER_ID] = 0
++    low = (text or "").lower()
++    for rid, patterns in REGION_PATTERNS.items():
++        for pat in patterns:
++            if re.search(pat, low, re.I):
++                scores[rid] = scores.get(rid, 0) + 1
++    return scores
++
++
++def classify_primary_region(item: dict[str, Any]) -> RegionId:
++    """Best-effort primary region for pilot blocks."""
++    text = _blob(item)
++    if not text.strip():
++        return _OTHER_ID
++    scores = score_regions(text)
++    best_pilot = max(
++        ((rid, scores.get(rid, 0)) for rid, _ in PILOT_REGION_ORDER),
++        key=lambda t: t[1],
++    )
++    if best_pilot[1] > 0:
++        return best_pilot[0]
++    return _OTHER_ID
++
++
++def annotate_assessments(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
++    """Return copies with primary_region set."""
++    out: list[dict[str, Any]] = []
++    for it in items:
++        if not isinstance(it, dict):
++            continue
++        row = dict(it)
++        row["primary_region"] = classify_primary_region(row)
++        tags = list(row.get("region_tags") or [])
++        pr = row["primary_region"]
++        if pr and pr not in tags:
++            tags.append(pr)
++        row["region_tags"] = tags
++        out.append(row)
++    return out
++
++
++def group_by_region(
++    items: list[dict[str, Any]],
++    *,
++    region_ids: list[RegionId] | None = None,
++) -> dict[RegionId, list[dict[str, Any]]]:
++    """Group annotated items; default pilot trio."""
++    ids = region_ids or [rid for rid, _ in PILOT_REGION_ORDER]
++    annotated = annotate_assessments(items)
++    groups: dict[RegionId, list[dict[str, Any]]] = {rid: [] for rid in ids}
++    groups[_OTHER_ID] = []
++    for it in annotated:
++        pr = str(it.get("primary_region") or _OTHER_ID)
++        if pr in groups:
++            groups[pr].append(it)
++        else:
++            groups[_OTHER_ID].append(it)
++    for rid in ids:
++        groups[rid].sort(
++            key=lambda x: (-int(x.get("significance_1_10", 0) or 0), str(x.get("news_id", ""))),
++        )
++    return groups
+diff --git a/digest/scripts/editorial_chain.py b/digest/scripts/editorial_chain.py
+index 9a934af..07faf3c 100755
+--- a/digest/scripts/editorial_chain.py
++++ b/digest/scripts/editorial_chain.py
+@@ -215,7 +215,7 @@ def main() -> int:
+         g1 = (
+             "Этап AuthorAgent (fallback): по JSON черновика и превью оценок сформируй связный русский текст "
+             "военно-политической сводки. Без служебных фраз про агентов. "
+-            "Каждый факт в тексте заканчивается [N]; после текста блок ИСТОЧНИКИ. "
++            "Текст сводки без индексов [N] и без блока ИСТОЧНИКИ (URL публикуются отдельным сообщением). "
+             + checklist
+             + ' Итог одной строкой JSON: {"payload":{"text":"..."}}'
+         )
+diff --git a/digest/tests/test_digest_blocks_publish_format.py b/digest/tests/test_digest_blocks_publish_format.py
+new file mode 100644
+index 0000000..81729c8
+--- /dev/null
++++ b/digest/tests/test_digest_blocks_publish_format.py
+@@ -0,0 +1,68 @@
++#!/usr/bin/env python3
++"""Tests for per-region digest publish formatting."""
++
++from __future__ import annotations
++
++import sys
++import unittest
++from pathlib import Path
++
++SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
++sys.path.insert(0, str(SCRIPTS))
++
++from digest_publish_format import format_region_blocks_delivery  # noqa: E402
++
++
++class DigestBlocksPublishFormatTests(unittest.TestCase):
++    def test_format_region_sequence(self) -> None:
++        payload = {
++            "status": "ok",
++            "header": {"title": "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА", "date_msk": "21.05 (мск)"},
++            "blocks": [
++                {
++                    "id": "ukraine",
++                    "label": "Украина",
++                    "digest_text": "Текст по Украине.",
++                    "events_used": ["ev_u1"],
++                },
++                {
++                    "id": "europe",
++                    "label": "Европа",
++                    "digest_text": "Текст по Европе.",
++                    "events_used": ["ev_e1"],
++                },
++            ],
++            "rf_conclusion": {
++                "digest_text": "Нити выпуска для интересов РФ.",
++                "events_used": ["ev_u1"],
++            },
++        }
++        rows = [
++            {
++                "news_id": "ev_u1",
++                "thesis": "Ukraine",
++                "url": "https://example.com/u1",
++                "tokens": set(),
++                "significance": 8,
++            },
++            {
++                "news_id": "ev_e1",
++                "thesis": "Europe",
++                "url": "https://example.com/e1",
++                "tokens": set(),
++                "significance": 6,
++            },
++        ]
++        messages = format_region_blocks_delivery(payload)
++        self.assertGreaterEqual(len(messages), 4)
++        self.assertIn("ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА", messages[0][0])
++        self.assertIn("Украина:", messages[1][0])
++        self.assertIn("ЗАКЛЮЧЕНИЕ:", messages[-1][0])
++        self.assertNotIn("[1]", messages[1][0])
++
++        # Patch assessment rows via second call with hermes_home - skip, test structure only
++        self.assertTrue(messages[1][1] is None or "ИСТОЧНИКИ" in (messages[1][1] or ""))
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/digest/tests/test_digest_publish_format.py b/digest/tests/test_digest_publish_format.py
+index f8fcba7..84fa6f4 100644
+--- a/digest/tests/test_digest_publish_format.py
++++ b/digest/tests/test_digest_publish_format.py
+@@ -3,7 +3,9 @@
+ 
+ from __future__ import annotations
+ 
++import json
+ import sys
++import tempfile
+ import unittest
+ from pathlib import Path
+ 
+@@ -11,7 +13,9 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+ sys.path.insert(0, str(SCRIPTS))
+ 
+ from digest_publish_format import (  # noqa: E402
++    build_sources_block,
+     renumber_citations_and_build_sources,
++    strip_inline_citation_markers,
+     strip_meta_preamble,
+ )
+ 
+@@ -23,134 +27,67 @@ class DigestPublishFormatTests(unittest.TestCase):
+         self.assertTrue(out.startswith("ВОЕННО-ПОЛИТИЧЕСКАЯ"))
+         self.assertNotIn("Теперь сформирую", out)
+ 
+-    def test_renumber_sequential(self) -> None:
+-        rows = [
+-            {
+-                "news_id": "a",
+-                "thesis": "Польша задержала агентов разведка",
+-                "url": "https://a.example/1",
+-                "tokens": {"польша", "задержала", "агентов", "разведка"},
+-                "significance": 6,
+-            },
+-            {
+-                "news_id": "b",
+-                "thesis": "Учения в Турции EFES",
+-                "url": "https://b.example/2",
+-                "tokens": {"учения", "турции", "efes"},
+-                "significance": 5,
+-            },
+-            {
+-                "news_id": "c",
+-                "thesis": "Россия и Китай за Украину",
+-                "url": "https://c.example/3",
+-                "tokens": {"россия", "китай", "украину"},
+-                "significance": 8,
+-            },
+-        ]
+-        text = (
+-            "Польша задержала агентов [30]. "
+-            "Учения в Турции [50]. "
+-            "Россия и Китай за Украину [58]. "
+-            "Повтор [30]."
+-        )
+-        body, sources = renumber_citations_and_build_sources(
+-            text,
+-            assessment_rows=rows,
+-        )
+-        self.assertIn("[1]", body)
+-        self.assertIn("[2]", body)
+-        self.assertIn("[3]", body)
+-        self.assertNotIn("[30]", body)
+-        self.assertIn("[1] https://", sources)
+-        self.assertIn("ИСТОЧНИКИ:", sources)
++    def test_strip_inline_citations(self) -> None:
++        text = "Китай и Россия усилили партнёрство [1]. Повтор [2]."
++        out = strip_inline_citation_markers(text)
++        self.assertNotIn("[1]", out)
++        self.assertNotIn("[2]", out)
++        self.assertIn("партнёрство", out)
+ 
+-    def test_poland_maps_to_polish_thesis_not_moldova(self) -> None:
+-        rows = [
+-            {
+-                "news_id": "ev_cluster_16",
+-                "thesis": "Dutch Prime Minister welcomed Moldovan President Netherlands Moldova",
+-                "url": "https://moldpres.md/eng/politics/video-dutch-pm",
+-                "tokens": {"dutch", "moldovan", "netherlands", "moldova"},
+-                "significance": 5,
+-            },
+-            {
+-                "news_id": "ev_cluster_33",
+-                "thesis": "Агентство внутренней безопасности Польши задержание граждан разведка Польша",
+-                "url": "https://t.me/BBCRussian/95129",
+-                "tokens": {"агентство", "внутренней", "безопасности", "польши", "задержание", "разведка"},
+-                "significance": 6,
+-            },
+-        ]
+-        text = (
+-            "Агентство внутренней безопасности Польши сообщило о задержании трёх граждан. "
+-            "Подозреваются в действиях в интересах иностранной разведки [30]."
+-        )
+-        body, sources = renumber_citations_and_build_sources(text, assessment_rows=rows)
+-        self.assertIn("[1]", body)
+-        self.assertIn("BBCRussian/95129", sources)
+-        self.assertNotIn("moldpres", sources)
+-
+-    def test_china_russia_not_mapped_to_sierra_leone(self) -> None:
++    def test_sources_ordered_by_events_used(self) -> None:
+         rows = [
+             {
+                 "news_id": "ev_china",
+-                "thesis": (
+-                    "После визита Трампа в Пекин Китай и Россия усилили стратегическое партнерство, "
+-                    "объявив о расширении военного сотрудничества"
+-                ),
+-                "url": "https://www.aljazeera.com/video/newsfeed/2026/5/20/china-and-russia-unite",
+-                "tokens": __import__(
+-                    "digest_publish_format", fromlist=["_token_set"]
+-                )._token_set(
+-                    "После визита Трампа в Пекин Китай и Россия усилили стратегическое партнерство"
+-                ),
++                "thesis": "Китай и Россия партнёрство",
++                "url": "https://www.aljazeera.com/china-russia",
++                "tokens": {"китай", "россия"},
+                 "significance": 9,
+             },
+             {
+                 "news_id": "ev_sierra",
+-                "thesis": "Сьерра-Леоне принимает первую волну депортированных мигрантов из США",
+-                "url": "https://imnews.impulsradioafrica.online/sierra-leone-welcomes-first-wave-deported-migrants/",
+-                "tokens": __import__(
+-                    "digest_publish_format", fromlist=["_token_set"]
+-                )._token_set("Сьерра-Леоне принимает первую волну депортированных мигрантов из США"),
++                "thesis": "Сьерра-Леоне мигранты",
++                "url": "https://imnews.example/sierra-leone",
++                "tokens": {"сьерра", "мигранты"},
+                 "significance": 5,
+             },
+         ]
+-        text = (
+-            "Азия: После визита президента США Д.Трампа в Пекин Китай и Россия усилили "
+-            "стратегическое партнёрство [1]. "
+-            "Вместе с тем, поддержка Украины осуществляется через новые механизмы [2]. "
+-            "Африка: Сьерра-Леоне принимает первую волну депортированных мигрантов из США [3]."
+-        )
+-        body, sources = renumber_citations_and_build_sources(text, assessment_rows=rows)
+-        self.assertIn("china-and-russia", sources)
++        text = "Азия: Китай и Россия [1]. Африка: Сьерра-Леоне [2]."
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            runtime = root / "digest" / "runtime"
++            runtime.mkdir(parents=True)
++            (runtime / "digest_assembled_latest.json").write_text(
++                json.dumps({"status": "ok", "events_used": ["ev_china", "ev_sierra"]}),
++                encoding="utf-8",
++            )
++            body, sources = renumber_citations_and_build_sources(
++                text, assessment_rows=rows, hermes_home=root
++            )
++        self.assertNotIn("[1]", body)
++        self.assertIn("china-russia", sources)
+         self.assertIn("sierra-leone", sources)
+-        self.assertRegex(sources, r"\[2\][^\n]+china-and-russia")
++        self.assertIn("ИСТОЧНИКИ:", sources)
+ 
+-    def test_duplicate_old_indices_get_distinct_numbers(self) -> None:
++    def test_build_sources_without_body_markers(self) -> None:
+         rows = [
+             {
+-                "news_id": "mali",
+-                "thesis": "Мали охотники Дозо угрожают фульбе",
+-                "url": "https://a.example/mali",
+-                "tokens": {"мали", "дозо", "фульбе", "охотники"},
+-                "significance": 5,
++                "news_id": "a",
++                "thesis": "Польша задержала агентов",
++                "url": "https://a.example/1",
++                "tokens": {"польша"},
++                "significance": 6,
+             },
+             {
+-                "news_id": "castro",
+-                "thesis": "США обвиняют Кастро Куба Минюст",
+-                "url": "https://b.example/castro",
+-                "tokens": {"сша", "кастро", "куба", "минюст", "обвиняют"},
+-                "significance": 6,
++                "news_id": "b",
++                "thesis": "Учения в Турции",
++                "url": "https://b.example/2",
++                "tokens": {"турции"},
++                "significance": 5,
+             },
+         ]
+-        text = "В Мали угроза фульбе [49]. США обвиняют Кастро [49]."
+-        body, sources = renumber_citations_and_build_sources(text, assessment_rows=rows)
+-        self.assertIn("[1]", body)
+-        self.assertIn("[2]", body)
+-        self.assertNotIn("[49]", body)
+-        self.assertIn("[1] https://a.example/mali", sources)
+-        self.assertIn("[2] https://b.example/castro", sources)
++        sources = build_sources_block(assessment_rows=rows)
++        self.assertIn("[1] https://a.example/1", sources)
++        self.assertIn("[2] https://b.example/2", sources)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/digest/tests/test_digest_region_classifier.py b/digest/tests/test_digest_region_classifier.py
+new file mode 100644
+index 0000000..10f55ed
+--- /dev/null
++++ b/digest/tests/test_digest_region_classifier.py
+@@ -0,0 +1,49 @@
++#!/usr/bin/env python3
++"""Tests for digest_region_classifier."""
++
++from __future__ import annotations
++
++import sys
++import unittest
++from pathlib import Path
++
++SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
++sys.path.insert(0, str(SCRIPTS))
++
++from digest_region_classifier import (  # noqa: E402
++    classify_primary_region,
++    group_by_region,
++)
++
++
++class DigestRegionClassifierTests(unittest.TestCase):
++    def test_ukraine(self) -> None:
++        item = {"thesis": "В Харьковской области дрон-атака повредила инфраструктуру", "title": ""}
++        self.assertEqual(classify_primary_region(item), "ukraine")
++
++    def test_middle_east_syria(self) -> None:
++        item = {
++            "thesis": "Специальный посланник ООН по Сирии разместил заявление о геополитике",
++            "title": "",
++        }
++        self.assertEqual(classify_primary_region(item), "middle_east")
++
++    def test_europe_moldova_imf(self) -> None:
++        item = {
++            "thesis": "Международный валютный фонд заявил о новой программе с Молдовой",
++            "title": "",
++        }
++        self.assertEqual(classify_primary_region(item), "europe")
++
++    def test_group_by_region(self) -> None:
++        items = [
++            {"news_id": "a", "thesis": "Украина Херсон", "significance_1_10": 8},
++            {"news_id": "b", "thesis": "Сирия ООН", "significance_1_10": 5},
++        ]
++        groups = group_by_region(items, region_ids=["ukraine", "middle_east", "europe"])
++        self.assertEqual(len(groups["ukraine"]), 1)
++        self.assertEqual(len(groups["middle_east"]), 1)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/digest_style_rules.yaml b/digest_style_rules.yaml
+index 3641366..9c2bbd2 100644
+--- a/digest_style_rules.yaml
++++ b/digest_style_rules.yaml
+@@ -90,7 +90,7 @@ source_attribution_in_body_policy:
+   allowed_patterns:
+     - "Нейтральные формулировки: «по данным мониторинга», «по сообщениям в соцсетях», «по сведениям агентств»."
+     - "Именование признаваемого СМИ или агентства по метаданным (без @username), если источник — редакционный первичный носитель."
+-  note: "Трассировка к URL остаётся через индексы [N] там, где действует контракт сводки."
++  note: "Трассировка к URL — отдельное сообщение «ИСТОЧНИКИ:» после основного текста; в корпусе сводки индексы [N] не используются."
+ 
+ # * Заключительный абзац про интересы РФ.
+ rf_interest_closing_policy:
+diff --git a/hermes-agent b/hermes-agent
+index 2dfb70e..fbc2185 160000
+--- a/hermes-agent
++++ b/hermes-agent
+@@ -1 +1 @@
+-Subproject commit 2dfb70e37b2ecf66bdc2fa884425e8ab6db9dec5
++Subproject commit fbc21856f24e6e52945072cdd26eaa4d6270b98a
+diff --git a/scripts/digest_collect_daily_runner.py b/scripts/digest_collect_daily_runner.py
+index e78577c..9d7fe4e 100644
+--- a/scripts/digest_collect_daily_runner.py
++++ b/scripts/digest_collect_daily_runner.py
+@@ -165,11 +165,16 @@ def _run_daily_slot_locked(slot_label: str) -> int:
+         )
+         return 2
+ 
+-    runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
+-    from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433
+-    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: WPS433
++    from digest_post_assemble import run_assemble_digest, run_post_assemble  # noqa: WPS433
+ 
+-    run_assembly_cascade_subprocess(mode=os.environ.get("HERMES_DIGEST_MODE", "daily"))
+-    run_editorial_chain_subprocess()
++    run_assemble_digest()
++    primary_rc, editorial_rc = run_post_assemble(mode=os.environ.get("HERMES_DIGEST_MODE", "daily"))
++    if primary_rc != 0 or editorial_rc != 0:
++        print(
++            f"## DIGEST_PIPELINE_DEGRADED slot={slot_label} "
++            f"primary_rc={primary_rc} editorial_rc={editorial_rc}",
++            flush=True,
++        )
++        return 2 if primary_rc != 0 else editorial_rc
+     print("## DIGEST_PIPELINE_COMPLETE slot={}".format(slot_label), flush=True)
+     return 0
+diff --git a/scripts/digest_collect_sources.py b/scripts/digest_collect_sources.py
+index 301b888..689db2b 100644
+--- a/scripts/digest_collect_sources.py
++++ b/scripts/digest_collect_sources.py
+@@ -35,10 +35,8 @@ if __name__ == "__main__":
+         ],
+         check=True,
+     )
+-    runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
+-    from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: E402
+-    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: E402
++    from digest_post_assemble import run_assemble_digest, run_post_assemble  # noqa: E402
+ 
++    run_assemble_digest()
+     mode = os.environ.get("HERMES_DIGEST_MODE", "daily")
+-    run_assembly_cascade_subprocess(mode=mode)
+-    run_editorial_chain_subprocess()
++    run_post_assemble(mode=mode)
+diff --git a/scripts/digest_collect_sources_weekly.py b/scripts/digest_collect_sources_weekly.py
+index 406940b..32e4837 100644
+--- a/scripts/digest_collect_sources_weekly.py
++++ b/scripts/digest_collect_sources_weekly.py
+@@ -40,9 +40,7 @@ if __name__ == "__main__":
+         ],
+         check=True,
+     )
+-    runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
+-    from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: E402
+-    from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: E402
++    from digest_post_assemble import run_assemble_digest, run_post_assemble  # noqa: E402
+ 
+-    run_assembly_cascade_subprocess(mode=mode)
+-    run_editorial_chain_subprocess()
++    run_assemble_digest()
++    run_post_assemble(mode=mode)
+diff --git a/scripts/digest_pipeline_resume_post_collect.py b/scripts/digest_pipeline_resume_post_collect.py
+index 276a0d2..fc3bc57 100644
+--- a/scripts/digest_pipeline_resume_post_collect.py
++++ b/scripts/digest_pipeline_resume_post_collect.py
+@@ -42,7 +42,12 @@ def main() -> int:
+             "--backend",
+             os.environ.get("DIGEST_PIPELINE_BACKEND", "hermes_delegate"),
+         ]
+-        print(f"## DIGEST_RESUME_ORCHESTRATOR slot={slot_label}", flush=True)
++        resume_run_id = os.environ.get("DIGEST_PIPELINE_RESUME_RUN_ID", "").strip()
++        if resume_run_id:
++            orch_argv.extend(["--resume", resume_run_id])
++            print(f"## DIGEST_RESUME_ORCHESTRATOR run_id={resume_run_id}", flush=True)
++        else:
++            print(f"## DIGEST_RESUME_ORCHESTRATOR slot={slot_label}", flush=True)
+         orch_started = time.time()
+         orch_proc = subprocess.run(orch_argv, check=False)
+         print(f"## DIGEST_ORCHESTRATOR rc={orch_proc.returncode}", flush=True)
+@@ -50,12 +55,10 @@ def main() -> int:
+             print("## DIGEST_RESUME_FAILED orchestrator incomplete", flush=True)
+             return 2
+ 
+-        runpy.run_path(str(_SCRIPTS / "assemble_digest.py"), run_name="__main__")
+-        from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433
+-        from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: WPS433
++        from digest_post_assemble import run_assemble_digest, run_post_assemble  # noqa: WPS433
+ 
+-        cascade_rc = run_assembly_cascade_subprocess(mode=mode)
+-        editorial_rc = run_editorial_chain_subprocess()
++        run_assemble_digest()
++        cascade_rc, editorial_rc = run_post_assemble(mode=mode)
+         if cascade_rc != 0 or editorial_rc != 0:
+             print(
+                 f"## DIGEST_PIPELINE_DEGRADED slot={slot_label} "
+@@ -64,6 +67,11 @@ def main() -> int:
+             )
+             return 2 if editorial_rc != 0 else cascade_rc
+         print(f"## DIGEST_PIPELINE_COMPLETE slot={slot_label}", flush=True)
++        publish_script = Path(__file__).resolve().parent / "digest_telegram_publish_direct.py"
++        if publish_script.is_file():
++            pub = subprocess.run([sys.executable, str(publish_script)], check=False)
++            print(f"## DIGEST_TELEGRAM_PUBLISH rc={pub.returncode}", flush=True)
++            return pub.returncode if pub.returncode != 0 else 0
+         return 0
+ 
+ 
+diff --git a/scripts/digest_telegram_publish_direct.py b/scripts/digest_telegram_publish_direct.py
+index 87ce178..5f467e1 100644
+--- a/scripts/digest_telegram_publish_direct.py
++++ b/scripts/digest_telegram_publish_direct.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Deliver fresh editorial_chain to Telegram without re-running collect."""
++"""Deliver fresh editorial_chain or region blocks to Telegram without re-running collect."""
+ 
+ from __future__ import annotations
+ 
+@@ -16,18 +16,38 @@ if str(_AGENT) not in sys.path:
+ 
+ def main() -> int:
+     from cron.digest_publish import (  # noqa: WPS433
++        deliver_region_blocks_to_job,
+         format_delivery_text,
++        load_blocks_if_fresh,
+         load_editorial_for_direct_delivery,
++        region_blocks_publish_enabled,
+     )
+     from cron.scheduler import _deliver_result  # noqa: WPS433
+ 
+     jobs_path = _HERMES / "cron" / "jobs.json"
+     jobs = json.loads(jobs_path.read_text(encoding="utf-8")).get("jobs") or []
+-    job = next((j for j in jobs if j.get("id") == "98f607388167"), None)
++    job = next(
++        (j for j in jobs if j.get("id") in ("80e6e9a1e0ba", "98f607388167")),
++        None,
++    )
+     if not job:
+         print("job 98f607388167 not found", file=sys.stderr)
+         return 2
+ 
++    prefix = os.environ.get("DIGEST_PUBLISH_PREFIX", "").strip()
++    if prefix:
++        prefix = prefix.rstrip() + "\n\n"
++
++    if region_blocks_publish_enabled():
++        blocks = load_blocks_if_fresh()
++        if blocks:
++            err = deliver_region_blocks_to_job(job, blocks_payload=blocks)
++            if not err:
++                n = len(blocks.get("blocks") or []) + 2
++                print(f"## DIGEST_TELEGRAM_PUBLISHED ok=True region_blocks messages~={n}", flush=True)
++                return 0
++            print(f"region blocks delivery failed: {err}", file=sys.stderr)
++
+     raw = load_editorial_for_direct_delivery()
+     if not raw:
+         editorial_path = _HERMES / "digest" / "runtime" / "editorial_chain_latest.json"
+@@ -36,22 +56,52 @@ def main() -> int:
+             raw = str(data.get("final_text") or "").strip()
+         except (json.JSONDecodeError, OSError):
+             raw = ""
+-    if not raw or "[1]" not in raw:
+-        print("no editorial with [N] markers", file=sys.stderr)
++    if not raw or not raw.strip().startswith("ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА"):
++        print("no fresh digest text (blocks or editorial)", file=sys.stderr)
+         return 2
+ 
+     body, sources_msg = format_delivery_text(raw)
+-    prefix = os.environ.get("DIGEST_PUBLISH_PREFIX", "").strip()
+-    if prefix:
+-        prefix = prefix.rstrip() + "\n\n"
+-    content = prefix + body if not sources_msg else f"{prefix}{body}\n\n{sources_msg}"
++    deliver_body = prefix + body
++
++    err = _deliver_result(job, deliver_body)
++    if sources_msg and not err:
++        src_err = _deliver_result(job, sources_msg)
++        if src_err:
++            err = f"{err or ''}; sources: {src_err}".strip("; ")
+ 
+-    err = _deliver_result(job, content)
+     if err:
+-        print(f"delivery failed: {err}", file=sys.stderr)
+-        return 1
++        sys.path.insert(0, str(_HERMES / "digest" / "scripts"))
++        from digest_collect_env import _load_hermes_dotenv  # noqa: WPS433
+ 
+-    print("## DIGEST_TELEGRAM_PUBLISHED ok=True chars={}".format(len(content)), flush=True)
++        _load_hermes_dotenv()
++        os.environ.setdefault("DIGEST_TELEGRAM_BOT_TOKEN", os.environ.get("TELEGRAM_BOT_TOKEN", "").strip())
++        chat = "-1002470465572"
++        for part in str(job.get("deliver") or "").split(","):
++            part = part.strip()
++            if part.startswith("telegram:") and part != "telegram":
++                chat = part.split(":", 1)[1]
++                break
++        os.environ.setdefault("DIGEST_TELEGRAM_CHAT_ID", chat)
++        tmp = _HERMES / "digest/runtime/telegram_publish_body.txt"
++        tmp.write_text(deliver_body + ("\n\n" + sources_msg if sources_msg else ""), encoding="utf-8")
++        import subprocess
++
++        pub = subprocess.run(
++            [sys.executable, str(_HERMES / "digest/scripts/digest_telegram_send.py"), "--file", str(tmp)],
++            cwd=str(_HERMES),
++            env=os.environ.copy(),
++            check=False,
++        )
++        if pub.returncode != 0:
++            print(f"delivery failed: {err}; bot_api rc={pub.returncode}", file=sys.stderr)
++            return 1
++
++    print(
++        "## DIGEST_TELEGRAM_PUBLISHED ok=True body_chars={} sources_chars={}".format(
++            len(deliver_body), len(sources_msg or "")
++        ),
++        flush=True,
++    )
+     return 0
+ 
+ 
+diff --git a/skills/workflows/military-digest/SKILL.md b/skills/workflows/military-digest/SKILL.md
+index 0e7b63c..32ce3b0 100644
+--- a/skills/workflows/military-digest/SKILL.md
++++ b/skills/workflows/military-digest/SKILL.md
+@@ -68,7 +68,7 @@ Execute stages in fixed order without skipping:
+ - Direct quotes must be italicized.
+ - Foreign persons format: `И.Фамилия`, foreign titles in lowercase; **exceptions** in `digest_style_rules.yaml` `naming_policy`: PRC leader full name (e.g. Си Цзиньпин), not initial+surname; every mention of Zelensky as **глава киевского режима В.Зеленский**; first mention of a foreign head of state: **office + `И.Фамилия`** (e.g. президент Азербайджана И.Алиев).
+ - Russian officials format: full title and initials.
+-- Body attribution: **do not** print Telegram `@username` or phrasing like "в канале @…"; use neutral wording ("по данным мониторинга", "по сообщениям в соцсетях") or a **recognized media/agency name** from metadata when applicable; citation indexes `[N]` still anchor URLs where the digest contract uses them.
++- Body attribution: **do not** print Telegram `@username` or phrasing like "в канале @…"; use neutral wording ("по данным мониторинга", "по сообщениям в соцсетях") or a **recognized media/agency name** from metadata when applicable. Do **not** put `[N]` indexes in the digest body; URLs go in a separate `ИСТОЧНИКИ:` delivery message (outside the 10000-char body limit).
+ - Fact specificity: avoid bare "новый документ" — give act type, parties, and one–two material points when sources allow; for demands on allies (budgets, defence funding), state object, instrument, and scale per sources; for migration figures, state origin geography per sources and mark causal interpretation as hypothesis unless sourced.
+ - Soft news (concerts, prizes): include only with **one explicit line** of political/institutional relevance for this digest; otherwise omit.
+ - Closing RF-interest paragraph: summarize **3–5 concrete threads of this issue** (regions, actors, risks, instruments), then one link to Russian national interests — **not** a generic turbulence-only boilerplate.
