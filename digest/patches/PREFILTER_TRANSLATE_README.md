@@ -8,7 +8,7 @@
 2. Повторный hybrid и vector по полям `title_for_match` / `body_for_match`.
 3. В evidence сохраняются `title_original`, `title_translated`, `translation_status`.
 
-По умолчанию **выключено** (`config.yaml`: `prefilter_translate.enabled: false`).
+В боевом контуре **включено** (`config.yaml`: `prefilter_translate.enabled: true`). Отключение: `false` или `HERMES_PREFILTER_TRANSLATE=0`.
 
 ## Файлы
 

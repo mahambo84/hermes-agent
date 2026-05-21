@@ -616,7 +616,7 @@ digest_pipeline:
   relevance:
     lemmatize_ru: true
     prefilter_translate:
-      enabled: false
+      enabled: true
       max_items: 80
       body_chars: 600
       batch_size: 8

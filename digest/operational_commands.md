@@ -195,6 +195,8 @@ jq '{status, stages, len: (.final_text|length)}' /home/maksim/.hermes/digest/run
 
 **Hybrid RU lemmatization:** `digest_pipeline.relevance.lemmatize_ru: true` → `HERMES_HYBRID_LEMMATIZE_RU=1` (pymorphy3, hybrid prefilter). По умолчанию в `apply_collect_env`.
 
+**Pre-hybrid translate (AR/CJK без латиницы):** `digest_pipeline.relevance.prefilter_translate.enabled: true` → `HERMES_PREFILTER_TRANSLATE=1`. Перевод title/body на RU до hybrid/vector; лимиты: `max_items` 80, `body_chars` 600, `batch_size` 8. Метрики: `evidence_table_latest.json` → `hybrid_filter.prefilter_translate`. Откат: `enabled: false` или `git apply -R digest/patches/prefilter_translate_no_latin.patch`.
+
 **LM Studio `qwen/qwen3.5-9b`:** Context Length **n_ctx = 131072** (синхронизировано с `config.yaml` → `digest_pipeline.lmstudio_recommended_n_ctx`). При OOM — не поднимать n_ctx; при `context length exceeded` — урезать промпты, не откатывать Hermes на 262144 без смены настроек в LM Studio.
 
 Импорт/аудит закладок:
