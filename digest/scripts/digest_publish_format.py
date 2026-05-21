@@ -293,12 +293,12 @@ def _pick_row_for_context(
     used_news_ids: set[str],
     assembled_order: list[str],
 ) -> dict[str, Any] | None:
-    candidates = [r for r in rows if r["news_id"] not in used_news_ids]
-    if not candidates:
-        candidates = list(rows)
+    candidates = list(rows)
     scored: list[tuple[float, int, dict[str, Any]]] = []
     for row in candidates:
         score = _score_thesis_for_context(context, row)
+        if row["news_id"] in used_news_ids:
+            score *= 0.55
         order_bonus = 0
         if row["news_id"] in assembled_order:
             order_bonus = len(assembled_order) - assembled_order.index(row["news_id"])
