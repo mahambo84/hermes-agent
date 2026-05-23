@@ -189,28 +189,14 @@ def _clamp_events_used(used: list[str], events: list[dict[str, Any]]) -> list[st
     return out
 
 
-def _strip_out_of_region_paragraphs(
+def _polish_assembled_block(
     text: str,
     region_id: str,
     events: list[dict[str, Any]],
 ) -> str:
-    """Remove Africa/Mali paragraphs from non-tail blocks when no such events in pool."""
-    import re
+    from digest_content_quality import polish_block_prose  # noqa: WPS433
 
-    if region_id in ("tails", "other"):
-        return text
-    africa_in_pool = any(
-        re.search(r"\b(мали|африк|сахел)\b", str(e.get("thesis") or ""), re.I) for e in events
-    )
-    if africa_in_pool:
-        return text
-    parts = re.split(r"\n\s*\n", (text or "").strip())
-    kept: list[str] = []
-    for part in parts:
-        if re.search(r"\b(мали|африк|сахел)\b", part, re.I):
-            continue
-        kept.append(part)
-    return "\n\n".join(kept).strip() if kept else (text or "").strip()
+    return polish_block_prose(text, region_id, events)
 
 
 def _parse_delegate_text(payload_key: str, asm: dict[str, Any]) -> tuple[str, list[str]]:
@@ -223,30 +209,38 @@ def _parse_delegate_text(payload_key: str, asm: dict[str, Any]) -> tuple[str, li
     return text, [str(x) for x in used if x]
 
 
-def _build_intro_from_blocks(block_summaries: list[dict[str, Any]]) -> tuple[str, list[str]]:
-    """Deterministic Russian intro from already assembled region blocks."""
+def _build_intro_fallback(
+    approved: list[dict[str, Any]],
+    block_summaries: list[dict[str, Any]],
+) -> tuple[str, list[str]]:
+    """Deterministic intro without copying block opening paragraphs."""
+    from digest_content_quality import (  # noqa: WPS433
+        _truthy,
+        build_intro_from_assessments,
+    )
     from digest_language_guard import is_russian_digest_text  # noqa: WPS433
+
+    if _truthy("DIGEST_INTRO_FROM_ASSESSMENTS", "1"):
+        text, used = build_intro_from_assessments(approved, block_summaries)
+        if text.strip():
+            return text[:MAX_INTRO_CHARS], used
 
     parts: list[str] = []
     used: list[str] = []
     for block in block_summaries:
-        label = str(block.get("label") or "").strip()
         raw = str(block.get("digest_text") or "").strip()
         if not raw:
             continue
-        chunk = raw.split("\n\n")[0].strip()[:700]
+        chunk = raw.split("\n\n")[0].strip()[:320]
         if len(chunk) < 40 or not is_russian_digest_text(chunk):
             continue
-        if label:
-            parts.append(f"По линии «{label}» — {chunk}")
-        else:
-            parts.append(chunk)
+        parts.append(chunk)
         for nid in block.get("events_used") or []:
             if nid and str(nid) not in used:
                 used.append(str(nid))
     if not parts:
         return "", []
-    intro = "Основная динамика периода: " + " ".join(parts[:3])
+    intro = "Основная динамика периода: " + " ".join(parts[:2])
     return intro[:MAX_INTRO_CHARS], used[:8]
 
 
@@ -353,7 +347,7 @@ def _assemble_block_text(
         if not used:
             used = [str(e.get("news_id")) for e in events if e.get("news_id")]
         used = _clamp_events_used(used, events)[:24]
-        text = _strip_out_of_region_paragraphs(text, region_id, events)
+        text = _polish_assembled_block(text, region_id, events)
         if len(text) < MIN_BLOCK_CHARS and events:
             text, used = _thesis_fallback(events)
             used = _clamp_events_used(used, events)
@@ -449,33 +443,38 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         sys.path.insert(0, str(SCRIPTS_DIR))
     from digest_hermes_delegation import filter_approved_assessments  # noqa: WPS433
     from digest_language_guard import apply_language_fields  # noqa: WPS433
+    from digest_content_quality import (  # noqa: WPS433
+        dedupe_blocks_payload,
+        explode_multi_topic_items,
+        filter_events_for_block,
+        normalize_publication_lexicon,
+    )
     from digest_region_classifier import (  # noqa: WPS433
         REGION_LABELS,
-        TAILS_BLOCK_ID,
-        TAILS_BLOCK_LABEL,
-        _OTHER_ID,
-        group_by_region,
+        plan_assembly_pools,
     )
+    from digest_source_policy import apply_marks_to_events  # noqa: WPS433
 
     assessments = load_assessments()
     draft = load_draft()
     digest_mode = mode or os.environ.get("HERMES_DIGEST_MODE", "daily")
     items = assessments.get("news_assessments") or []
     approved = filter_approved_assessments(items if isinstance(items, list) else [])
+    approved = explode_multi_topic_items(approved)
+    approved = apply_marks_to_events(approved)
     if not approved:
         out = {"status": "error", "reason": "no_approved_assessments", "generated_at_utc": _utc_now_iso()}
         write_blocks_artifact(out)
         return out
 
-    region_ids = _region_block_ids()
-    groups = group_by_region(approved, region_ids=region_ids)
+    assemble_ids, pools = plan_assembly_pools(approved)
 
     blocks_out: list[dict[str, Any]] = []
     alerts: list[str] = []
 
-    for rid in region_ids:
+    for rid in assemble_ids:
         label = REGION_LABELS.get(rid, rid)
-        evs = groups.get(rid) or []
+        evs = filter_events_for_block(pools.get(rid) or [], rid, mode=digest_mode)
         if len(evs) < MIN_BLOCK_EVENTS:
             alerts.append(f"block_skipped_empty:{rid}")
             continue
@@ -512,7 +511,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
     intro_text = intro_text[:MAX_INTRO_CHARS]
     if not intro_lang.get("language_ok") or not intro_text.strip():
         alerts.append("intro_language_rejected")
-        intro_text, intro_used = _build_intro_from_blocks(blocks_out)
+        intro_text, intro_used = _build_intro_fallback(approved, blocks_out)
         from digest_language_guard import language_quality_report  # noqa: WPS433
 
         intro_lang = language_quality_report(intro_text)
@@ -520,27 +519,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
             intro_text = ""
             intro_used = []
 
-    other_evs = groups.get(_OTHER_ID) or []
     tails_block: dict[str, Any] | None = None
-    if len(other_evs) >= MIN_BLOCK_EVENTS:
-        try:
-            t_text, t_used, t_lang = _assemble_tails_block(other_evs, mode=digest_mode)
-            if t_lang.get("language_ok") and len(t_text) >= MIN_BLOCK_CHARS:
-                tails_block = apply_language_fields(
-                    {
-                        "id": TAILS_BLOCK_ID,
-                        "label": TAILS_BLOCK_LABEL,
-                        "digest_text": t_text,
-                        "events_used": t_used,
-                        "event_count": len(other_evs),
-                    },
-                    t_text,
-                )
-            else:
-                alerts.append("tails_language_rejected")
-        except Exception as exc:
-            logger.exception("tails assembly failed")
-            alerts.append(f"tails_failed:{exc}")
 
     all_for_conclusion = blocks_out + ([tails_block] if tails_block else [])
     conclusion_text, conclusion_used, con_lang = _assemble_rf_conclusion(
@@ -556,16 +535,21 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         from digest_language_guard import language_quality_report  # noqa: WPS433
 
         con_lang = language_quality_report(conclusion_text)
-    if not con_lang.get("language_ok"):
+    if not con_lang.get("language_ok") or _conclusion_duplicates_blocks(conclusion_text, all_for_conclusion):
         alerts.append("conclusion_language_rejected")
-        from digest_language_guard import language_quality_report  # noqa: WPS433
-
-        conclusion_text = _rf_conclusion_template_fallback(all_for_conclusion)
-        con_lang = language_quality_report(conclusion_text)
+        conclusion_text = ""
+        con_lang = {"language_ok": False, "language_alerts": ["rf_conclusion_skipped"]}
 
     status = "ok" if blocks_out else "error"
     if status == "ok" and alerts:
         status = "degraded"
+
+    intro_text = normalize_publication_lexicon(intro_text)
+    for block in blocks_out:
+        if isinstance(block, dict) and block.get("digest_text"):
+            block["digest_text"] = normalize_publication_lexicon(str(block["digest_text"]))
+    if tails_block and isinstance(tails_block, dict) and tails_block.get("digest_text"):
+        tails_block["digest_text"] = normalize_publication_lexicon(str(tails_block["digest_text"]))
 
     payload: dict[str, Any] = {
         "status": status,
@@ -599,12 +583,13 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         ),
         "stats": {
             "approved_count": len(approved),
-            "other_region_count": len(other_evs),
             "blocks_published": len(blocks_out),
-            "tails_published": 1 if tails_block else 0,
+            "assemble_block_ids": assemble_ids,
         },
         "alerts": alerts,
+        "quality_flag": "low" if "intro_language_rejected" in alerts or status == "degraded" else "ok",
     }
+    payload = dedupe_blocks_payload(payload)
     write_blocks_artifact(payload)
     return payload
 

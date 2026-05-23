@@ -656,3 +656,67 @@ def format_region_blocks_delivery(
         )
 
     return messages
+
+
+MAX_EMAIL_BODY_CHARS = 10_000
+
+
+def format_digest_email_body(
+    blocks_payload: dict[str, Any] | None = None,
+    *,
+    hermes_home: Path | None = None,
+) -> tuple[str, str | None]:
+    """
+  Single email: header + intro + all region blocks with subheadings + one ИСТОЧНИКИ block.
+    """
+    data = blocks_payload if blocks_payload is not None else load_blocks_artifact(hermes_home)
+    if str(data.get("status") or "").lower() not in ("ok", "degraded"):
+        return "", None
+
+    header = data.get("header") if isinstance(data.get("header"), dict) else {}
+    title = str(header.get("title") or DIGEST_HEADER).strip()
+    date_msk = str(header.get("date_msk") or "").strip()
+    parts: list[str] = [title]
+    if date_msk:
+        parts.append(date_msk)
+
+    intro = data.get("intro_overture") if isinstance(data.get("intro_overture"), dict) else {}
+    if _block_publishable(intro):
+        intro_text = strip_inline_citation_markers(str(intro.get("digest_text") or "")).strip()
+        if intro_text:
+            parts.extend(["", intro_text])
+
+    rows = load_pipeline_assessment_rows(hermes_home)
+    if not rows:
+        rows = load_assessment_rows(hermes_home)
+    all_used: list[str] = []
+
+    for block in data.get("blocks") or []:
+        if not isinstance(block, dict) or not _block_publishable(block):
+            continue
+        label = str(block.get("label") or block.get("id") or "").strip()
+        text = strip_inline_citation_markers(str(block.get("digest_text") or "")).strip()
+        if not text:
+            continue
+        parts.extend(["", f"{label}:", "", text])
+        for nid in block.get("events_used") or []:
+            if nid:
+                all_used.append(str(nid))
+
+    rf = data.get("rf_conclusion") if isinstance(data.get("rf_conclusion"), dict) else {}
+    if _block_publishable(rf):
+        rf_text = strip_inline_citation_markers(str(rf.get("digest_text") or "")).strip()
+        if rf_text:
+            parts.extend(["", "ЗАКЛЮЧЕНИЕ:", "", rf_text])
+
+    body = "\n".join(parts).strip()
+    if len(body) > MAX_EMAIL_BODY_CHARS:
+        body = body[: MAX_EMAIL_BODY_CHARS - 20].rsplit("\n", 1)[0] + "\n\n[…усечено]"
+
+    sources = build_sources_block(
+        hermes_home=hermes_home,
+        assessment_rows=rows,
+        events_used_order=all_used,
+        body=body,
+    )
+    return body, sources.strip() if sources else None

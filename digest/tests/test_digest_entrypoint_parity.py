@@ -16,7 +16,7 @@ class DigestEntrypointParityTests(unittest.TestCase):
         text = DIGEST_COLLECT.read_text(encoding="utf-8")
         self.assertIn("collect_sources.py", text)
         self.assertIn("digest_pipeline_orchestrator.py", text)
-        self.assertIn("assemble_digest.py", text)
+        self.assertIn("digest_post_assemble", text)
 
     def test_run_digest_pipeline_keeps_orchestrator_by_default(self) -> None:
         text = RUN_PIPELINE.read_text(encoding="utf-8")

@@ -351,8 +351,24 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
     os.environ.setdefault("DIGEST_PUBLISH_BY_REGION", "1")
     os.environ.setdefault("DIGEST_EVENT_DELEGATE_SUBPROCESS", "1")
-    os.environ.setdefault("DIGEST_REGION_BLOCKS", "europe,ukraine,middle_east")
-    os.environ.setdefault("DIGEST_REGION_BLOCK_ORDER", "europe,ukraine,middle_east")
+    os.environ.setdefault(
+        "DIGEST_REGION_BLOCKS",
+        "ukraine_line,middle_east,usa_nato,russia_internal,europe,cis,asia,africa,"
+        "north_america,latin_america,oceania,other_world",
+    )
+    os.environ.setdefault(
+        "DIGEST_REGION_BLOCK_ORDER",
+        os.environ.get("DIGEST_REGION_BLOCKS", ""),
+    )
+    os.environ.setdefault("DIGEST_BLOCK_MIN_SIGNIFICANCE", "4")
+    os.environ.setdefault("DIGEST_BLOCK_MIN_SIGNIFICANCE_WEEKLY", "3")
+    os.environ.setdefault("DIGEST_BLOCK_MAX_EVENTS", "10")
+    os.environ.setdefault("DIGEST_BLOCKS_EDITORIAL", "1")
+    os.environ.setdefault("DIGEST_EXPLODE_MULTI_TOPIC", "1")
+    os.environ.setdefault("DIGEST_INTRO_FROM_ASSESSMENTS", "1")
+    os.environ.setdefault("DIGEST_OKSM_MIN_EVENTS_OWN_MESSAGE", "2")
+    if not os.environ.get("DIGEST_OPS_TELEGRAM_CHAT_ID"):
+        os.environ.setdefault("DIGEST_OPS_TELEGRAM_CHAT_ID", "607040221")
     os.environ.setdefault("DIGEST_BLOCKS_ASSEMBLY_TIMEOUT_SEC", "3600")
     os.environ.setdefault("HERMES_HYBRID_LEMMATIZE_RU", "1")
     _apply_ingest_queue_from_config()

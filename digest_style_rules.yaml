@@ -40,9 +40,51 @@ style_constraints:
       - новые проверяемые факты
 
 # * По-блочная публикация v2 (Telegram): запевка → регионы → хвосты → заключение.
+# * Детерминированное качество по-блочной сборки (digest_content_quality.py).
+block_quality_policy:
+  explode_multi_topic_env: DIGEST_EXPLODE_MULTI_TOPIC
+  min_significance_daily_env: DIGEST_BLOCK_MIN_SIGNIFICANCE
+  max_events_per_block_env: DIGEST_BLOCK_MAX_EVENTS
+  intro_from_assessments_env: DIGEST_INTRO_FROM_ASSESSMENTS
+  defaults:
+    explode_multi_topic: true
+    min_significance_daily: 6
+    min_significance_weekly: 5
+    max_events_per_block: 8
+    intro_from_assessments: true
+  rules:
+    - Склеенные мульти-региональные тезисы (Telegram-дайджесты) разбивать на части до группировки по блокам.
+    - Абзацы с маркерами чужого региона (США, Москва, Мали без пула) вырезать из текста блока после LLM.
+    - Мягкие новости (низкая significance без военных маркеров) не включать в пилотные блоки.
+    - Запевка — из топ-тезисов assessments, не копия первых абзацев регионов.
+
+oksm_publication_policy:
+  classifier: digest_oksm_classifier
+  min_events_own_message_env: DIGEST_OKSM_MIN_EVENTS_OWN_MESSAGE
+  min_events_own_message: 2
+  single_event_pool: other_world
+  empty_macro_regions: omit
+  overlay_blocks: [ukraine_line, middle_east, usa_nato, russia_internal]
+  macro_blocks: [europe, cis, asia, africa, north_america, latin_america, oceania, other_world]
+  propaganda_mark: "требует верификации"
+  degraded_publish: true
+  ops_alerts_chat_env: DIGEST_OPS_TELEGRAM_CHAT_ID
+
 region_blocks_publication_policy:
   enabled_env: DIGEST_PUBLISH_BY_REGION
-  block_order: [europe, ukraine, middle_east]
+  block_order:
+    - ukraine_line
+    - middle_east
+    - usa_nato
+    - russia_internal
+    - europe
+    - cis
+    - asia
+    - africa
+    - north_america
+    - latin_america
+    - oceania
+    - other_world
   intro_overture:
     required: true
     language: ru

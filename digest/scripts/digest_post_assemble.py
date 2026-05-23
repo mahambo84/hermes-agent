@@ -8,6 +8,59 @@ import sys
 from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
+BLOCKS_FILE = SCRIPTS_DIR.parent / "runtime" / "digest_blocks_latest.json"
+
+
+def _run_blocks_editorial() -> None:
+    import os
+
+    if os.environ.get("DIGEST_BLOCKS_EDITORIAL", "1").strip().lower() in ("0", "false", "no", "off"):
+        return
+    try:
+        if str(SCRIPTS_DIR) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS_DIR))
+        from digest_blocks_editorial import run_blocks_editorial  # noqa: WPS433
+
+        run_blocks_editorial()
+    except Exception:
+        return
+
+
+def _run_quality_report() -> None:
+    try:
+        if str(SCRIPTS_DIR) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS_DIR))
+        from digest_quality_report import write_quality_report  # noqa: WPS433
+
+        write_quality_report()
+    except Exception:
+        return
+
+
+def _apply_blocks_lexicon_pass() -> None:
+    """Final lexicon pass on blocks artifact (idempotent)."""
+    if not BLOCKS_FILE.is_file():
+        return
+    try:
+        import json
+
+        from digest_content_quality import normalize_publication_lexicon  # noqa: WPS433
+
+        data = json.loads(BLOCKS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return
+        intro = data.get("intro_overture")
+        if isinstance(intro, dict) and intro.get("digest_text"):
+            intro["digest_text"] = normalize_publication_lexicon(str(intro["digest_text"]))
+        for block in data.get("blocks") or []:
+            if isinstance(block, dict) and block.get("digest_text"):
+                block["digest_text"] = normalize_publication_lexicon(str(block["digest_text"]))
+        tails = data.get("tails_block")
+        if isinstance(tails, dict) and tails.get("digest_text"):
+            tails["digest_text"] = normalize_publication_lexicon(str(tails["digest_text"]))
+        BLOCKS_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        return
 
 
 def run_post_assemble(*, mode: str | None = None) -> tuple[int, int]:
@@ -26,6 +79,9 @@ def run_post_assemble(*, mode: str | None = None) -> tuple[int, int]:
 
         blocks_rc = run_blocks_assembly_subprocess(mode=digest_mode)
         if blocks_rc == 0:
+            _apply_blocks_lexicon_pass()
+            _run_blocks_editorial()
+            _run_quality_report()
             return blocks_rc, 0
         from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433
         from digest_editorial_runner import run_editorial_chain_subprocess  # noqa: WPS433

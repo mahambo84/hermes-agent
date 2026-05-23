@@ -1,0 +1,12 @@
+version: 1
+propaganda_markers:
+  thesis_patterns:
+    - "трибунал.*неонацист"
+    - "rutube"
+    - "киевск(?:ий|ого) режим"
+  source_url_patterns:
+    - "rutube\\.ru"
+    - "t\\.me/boris_rozhin"
+verification:
+  low_confidence_threshold: 0.5
+  mark_prefix_ru: "По данным мониторинга; требует верификации. "

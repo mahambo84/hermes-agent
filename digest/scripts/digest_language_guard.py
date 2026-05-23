@@ -16,7 +16,13 @@ DEFAULT_MAX_LATIN_WORD_RATIO = 0.30
 _EN_MARKERS = re.compile(
     r"\b(the|and|said|president|minister|according|military|forces|government|"
     r"announced|reported|officials|conflict|region|countries|launched|exercises|"
-    r"involving|connected|significant|cooperation)\b",
+    r"involving|connected|significant|cooperation|outright)\b",
+    re.I,
+)
+
+# * Явные непереведённые вставки в русском тексте сводки.
+_FORBIDDEN_LOANWORDS = re.compile(
+    r"\b(outright|USCIS)\b",
     re.I,
 )
 
@@ -97,6 +103,8 @@ def is_russian_digest_text(
     if has_english_body_paragraph(body):
         return False
     if has_untranslated_english_fragment(body):
+        return False
+    if _FORBIDDEN_LOANWORDS.search(body):
         return False
     return True
 

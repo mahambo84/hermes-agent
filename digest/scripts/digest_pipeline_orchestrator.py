@@ -314,8 +314,24 @@ def _try_process_event_with_retries(
     return None, last_exc
 
 
+def _expand_final_items(final_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Split multi-topic assessments before merge (preserve events, no reject)."""
+    try:
+        from digest_thesis_validator import expand_assessment_rows  # noqa: WPS433
+    except ImportError:
+        return final_items
+    expanded: list[dict[str, Any]] = []
+    for item in final_items:
+        if not isinstance(item, dict):
+            continue
+        eid = str(item.get("news_id") or item.get("event_id") or "")
+        expanded.extend(expand_assessment_rows(item, event_id=eid))
+    return expanded if expanded else final_items
+
+
 def merge_news_assessments(final_items: list[dict[str, Any]], evidence: dict[str, Any]) -> dict[str, Any]:
     """Собирает payload news_assessments_latest.json."""
+    final_items = _expand_final_items(final_items)
     prior: dict[str, Any] = {}
     if ASSESSMENTS_FILE.is_file():
         try:

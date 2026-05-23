@@ -18,9 +18,17 @@ from digest_hermes_delegation import filter_approved_assessments  # noqa: E402
 
 class DigestAssemblyFilterTests(unittest.TestCase):
     def test_filter_approved_skips_strict_rejected(self) -> None:
+        long_thesis = (
+            "По данным открытых источников, на линии фронта зафиксированы новые обстрелы "
+            "и уточнения по последствиям для инфраструктуры."
+        )
         items = [
-            {"event_id": "a", "thesis": "Тезис A", "pipeline_meta": {}},
-            {"event_id": "b", "thesis": "Тезис B", "pipeline_meta": {"strict_rejected": True}},
+            {"event_id": "a", "thesis": long_thesis, "pipeline_meta": {}},
+            {
+                "event_id": "b",
+                "thesis": long_thesis + " Дополнительный контекст для второго события.",
+                "pipeline_meta": {"strict_rejected": True},
+            },
             {"event_id": "c", "thesis": "", "pipeline_meta": {}},
         ]
         out = filter_approved_assessments(items)
