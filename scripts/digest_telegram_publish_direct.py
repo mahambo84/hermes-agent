@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 _HERMES = Path(__file__).resolve().parent.parent
@@ -14,10 +16,74 @@ if str(_AGENT) not in sys.path:
     sys.path.insert(0, str(_AGENT))
 
 
+def _apply_publish_env() -> None:
+    sys.path.insert(0, str(_HERMES / "digest" / "scripts"))
+    from digest_collect_env import apply_collect_env, _load_hermes_dotenv  # noqa: WPS433
+
+    _load_hermes_dotenv()
+    apply_collect_env("daily_full", mode=os.environ.get("HERMES_DIGEST_MODE", "daily"))
+
+
+def _chat_id_from_job(job: dict) -> str:
+    chat = "-1002470465572"
+    for part in str(job.get("deliver") or "").split(","):
+        part = part.strip()
+        if part.startswith("telegram:") and part != "telegram":
+            chat = part.split(":", 1)[1]
+            break
+    return chat
+
+
+def _setup_telegram_bot_env(job: dict) -> None:
+    os.environ.setdefault("DIGEST_TELEGRAM_BOT_TOKEN", os.environ.get("TELEGRAM_BOT_TOKEN", "").strip())
+    os.environ.setdefault("DIGEST_TELEGRAM_CHAT_ID", _chat_id_from_job(job))
+
+
+def _deliver_parts_via_bot_api(
+    parts: list[str],
+    *,
+    prefix: str = "",
+    idem_prefix: str = "digest",
+) -> int:
+    """Send each non-empty part via digest_telegram_send.py (urllib Bot API)."""
+    tmpdir = _HERMES / "digest/runtime/telegram_publish_parts"
+    tmpdir.mkdir(parents=True, exist_ok=True)
+    sent = 0
+    stamp = int(time.time())
+    for idx, part in enumerate(parts):
+        if not part or not part.strip():
+            continue
+        text = (prefix + part) if idx == 0 and prefix else part
+        path = tmpdir / f"{idem_prefix}_{stamp}_{idx}.txt"
+        path.write_text(text, encoding="utf-8")
+        key = f"{idem_prefix}-{stamp}-{idx}"
+        proc = subprocess.run(
+            [
+                sys.executable,
+                str(_HERMES / "digest/scripts/digest_telegram_send.py"),
+                "--file",
+                str(path),
+                "--idempotency-key",
+                key,
+            ],
+            cwd=str(_HERMES),
+            env=os.environ.copy(),
+            check=False,
+        )
+        if proc.returncode != 0:
+            return proc.returncode
+        sent += 1
+        time.sleep(1.0)
+    return 0 if sent else 3
+
+
 def main() -> int:
+    _apply_publish_env()
+
     from cron.digest_publish import (  # noqa: WPS433
         deliver_region_blocks_to_job,
         format_delivery_text,
+        format_region_delivery_messages,
         load_blocks_if_fresh,
         load_editorial_for_direct_delivery,
         region_blocks_publish_enabled,
@@ -41,12 +107,27 @@ def main() -> int:
     if region_blocks_publish_enabled():
         blocks = load_blocks_if_fresh()
         if blocks:
-            err = deliver_region_blocks_to_job(job, blocks_payload=blocks)
+            err = deliver_region_blocks_to_job(job, blocks_payload=blocks, skip_if_duplicate=False)
             if not err:
-                n = len(blocks.get("blocks") or []) + 2
-                print(f"## DIGEST_TELEGRAM_PUBLISHED ok=True region_blocks messages~={n}", flush=True)
+                n = len(format_region_delivery_messages(blocks))
+                print(f"## DIGEST_TELEGRAM_PUBLISHED ok=True region_blocks messages={n}", flush=True)
                 return 0
-            print(f"region blocks delivery failed: {err}", file=sys.stderr)
+            print(f"region blocks scheduler delivery failed: {err}", file=sys.stderr)
+            _setup_telegram_bot_env(job)
+            parts: list[str] = []
+            for body, sources in format_region_delivery_messages(blocks):
+                if body.strip():
+                    parts.append(body)
+                if sources and sources.strip():
+                    parts.append(sources)
+            rc = _deliver_parts_via_bot_api(parts, prefix=prefix, idem_prefix="region-blocks")
+            if rc == 0:
+                print(
+                    f"## DIGEST_TELEGRAM_PUBLISHED ok=True region_blocks bot_api parts={len(parts)}",
+                    flush=True,
+                )
+                return 0
+            print(f"region blocks bot_api failed rc={rc}", file=sys.stderr)
 
     raw = load_editorial_for_direct_delivery()
     if not raw:
@@ -70,30 +151,13 @@ def main() -> int:
             err = f"{err or ''}; sources: {src_err}".strip("; ")
 
     if err:
-        sys.path.insert(0, str(_HERMES / "digest" / "scripts"))
-        from digest_collect_env import _load_hermes_dotenv  # noqa: WPS433
-
-        _load_hermes_dotenv()
-        os.environ.setdefault("DIGEST_TELEGRAM_BOT_TOKEN", os.environ.get("TELEGRAM_BOT_TOKEN", "").strip())
-        chat = "-1002470465572"
-        for part in str(job.get("deliver") or "").split(","):
-            part = part.strip()
-            if part.startswith("telegram:") and part != "telegram":
-                chat = part.split(":", 1)[1]
-                break
-        os.environ.setdefault("DIGEST_TELEGRAM_CHAT_ID", chat)
-        tmp = _HERMES / "digest/runtime/telegram_publish_body.txt"
-        tmp.write_text(deliver_body + ("\n\n" + sources_msg if sources_msg else ""), encoding="utf-8")
-        import subprocess
-
-        pub = subprocess.run(
-            [sys.executable, str(_HERMES / "digest/scripts/digest_telegram_send.py"), "--file", str(tmp)],
-            cwd=str(_HERMES),
-            env=os.environ.copy(),
-            check=False,
-        )
-        if pub.returncode != 0:
-            print(f"delivery failed: {err}; bot_api rc={pub.returncode}", file=sys.stderr)
+        _setup_telegram_bot_env(job)
+        parts = [deliver_body]
+        if sources_msg:
+            parts.append(sources_msg)
+        rc = _deliver_parts_via_bot_api(parts, idem_prefix="editorial")
+        if rc != 0:
+            print(f"delivery failed: {err}; bot_api rc={rc}", file=sys.stderr)
             return 1
 
     print(

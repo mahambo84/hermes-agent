@@ -9,10 +9,15 @@ from typing import Any
 RegionId = str
 
 PILOT_REGION_ORDER: list[tuple[RegionId, str]] = [
+    ("europe", "Европа"),
     ("ukraine", "Украина"),
     ("middle_east", "Ближний Восток"),
-    ("europe", "Европа"),
 ]
+
+REGION_LABELS: dict[RegionId, str] = {rid: lbl for rid, lbl in PILOT_REGION_ORDER}
+
+TAILS_BLOCK_ID: RegionId = "tails"
+TAILS_BLOCK_LABEL = "Прочее и выпавшие хвосты"
 
 REGION_PATTERNS: dict[RegionId, tuple[str, ...]] = {
     "ukraine": (
@@ -142,7 +147,7 @@ def group_by_region(
     region_ids: list[RegionId] | None = None,
 ) -> dict[RegionId, list[dict[str, Any]]]:
     """Group annotated items; default pilot trio."""
-    ids = region_ids or [rid for rid, _ in PILOT_REGION_ORDER]
+    ids = region_ids or [rid for rid, lbl in PILOT_REGION_ORDER]
     annotated = annotate_assessments(items)
     groups: dict[RegionId, list[dict[str, Any]]] = {rid: [] for rid in ids}
     groups[_OTHER_ID] = []

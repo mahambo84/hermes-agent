@@ -283,7 +283,13 @@ entities:
 policies:
   publication:
     mode: region_blocks
-    region_block_ids: [ukraine, middle_east, europe]
+    version: v2
+    region_block_order: [europe, ukraine, middle_east]
+    region_block_ids: [europe, ukraine, middle_east]
+    intro_overture: true
+    tails_block_id: tails
+    language: ru_only
+    block_on_foreign_body: true
     max_chars: 10000
     max_chars_per_block: 10000
     min_sources_per_event: 1

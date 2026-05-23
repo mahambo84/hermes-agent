@@ -68,6 +68,31 @@ class DigestPublishFormatTests(unittest.TestCase):
         self.assertIn("sierra-leone", sources)
         self.assertIn("ИСТОЧНИКИ:", sources)
 
+    def test_build_sources_exclude_already_published_urls(self) -> None:
+        rows = [
+            {"news_id": "a", "thesis": "A", "url": "https://a.example/1", "tokens": set(), "significance": 9},
+            {"news_id": "b", "thesis": "B", "url": "https://b.example/2", "tokens": set(), "significance": 8},
+        ]
+        sources = build_sources_block(
+            assessment_rows=rows,
+            events_used_order=["a", "b"],
+            exclude_urls={"https://a.example/1"},
+        )
+        self.assertNotIn("https://a.example/1", sources)
+        self.assertIn("https://b.example/2", sources)
+
+    def test_build_sources_strict_events_used_only(self) -> None:
+        rows = [
+            {"news_id": "a", "thesis": "A", "url": "https://a.example/1", "tokens": set(), "significance": 9},
+            {"news_id": "b", "thesis": "B", "url": "https://b.example/2", "tokens": set(), "significance": 8},
+            {"news_id": "c", "thesis": "C", "url": "https://c.example/3", "tokens": set(), "significance": 1},
+        ]
+        sources = build_sources_block(assessment_rows=rows, events_used_order=["b"])
+        self.assertIn("https://b.example/2", sources)
+        self.assertNotIn("https://a.example/1", sources)
+        self.assertNotIn("https://c.example/3", sources)
+        self.assertEqual(sources.count("https://"), 1)
+
     def test_build_sources_without_body_markers(self) -> None:
         rows = [
             {

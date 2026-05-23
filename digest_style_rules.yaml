@@ -39,6 +39,41 @@ style_constraints:
       - существенные уточнения
       - новые проверяемые факты
 
+# * По-блочная публикация v2 (Telegram): запевка → регионы → хвосты → заключение.
+region_blocks_publication_policy:
+  enabled_env: DIGEST_PUBLISH_BY_REGION
+  block_order: [europe, ukraine, middle_east]
+  intro_overture:
+    required: true
+    language: ru
+    no_citation_indices: true
+    no_sources_block: true
+  tails_block:
+    label: "Прочее и выпавшие хвосты"
+    primary_region: other
+  delivery:
+    inline_citation_indices: false
+    sources_per_message: true
+    skip_non_russian_blocks: true
+
+intro_overture_policy:
+  required: true
+  max_chars: 2500
+  tone: "живая запевка редакции, без канцелярита"
+  language: ru
+  no_citation_indices: true
+  no_sources_message: true
+
+language_policy:
+  publication_language: ru
+  ru_only: true
+  reject_english_body: true
+  block_on_foreign_body: true
+  min_cyrillic_letter_ratio: 0.55
+  max_latin_word_ratio: 0.30
+  retry_on_language_fail: true
+  skip_publish_when_language_ok_false: true
+
 # * Шапка выпуска и часовой пояс (публикация для читателя по Москве).
 header_and_time_policy:
   timezone: Europe/Moscow

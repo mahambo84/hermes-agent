@@ -9,7 +9,7 @@
    - /home/maksim/.hermes/digest/runtime/digest_draft_latest.json — только для метаданных и degraded
    - /home/maksim/.hermes/digest/runtime/evidence_table_latest.json
    - при необходимости: /home/maksim/.hermes/digest/runtime/news_assessments_latest.json (source_availability_report)
-4. **Не пересобирай** сводку с нуля из буллетов: возьми готовый текст editorial/assembled, при необходимости подправь шапку и убери индексы `[N]`/блок ИСТОЧНИКИ из основного текста (минимальные правки). Список URL доставляется **отдельным сообщением** автоматически из `news_assessments` и `events_used`.
+4. При `DIGEST_PUBLISH_BY_REGION=1` основной текст берётся из `/home/maksim/.hermes/digest/runtime/digest_blocks_latest.json` (запевка, регионы Europe→Ukraine→Middle East, хвосты, заключение); cron доставляет цепочку сообщений автоматически. Иначе: **не пересобирай** сводку с нуля — возьми `editorial_chain_latest.json` / `digest_assembled_latest.json`, убери `[N]`/ИСТОЧНИКИ из prose; URL — отдельными сообщениями.
 5. Не повторяй этапы SourceCollectors/Normalizer/Embedder/digestAssembler вручную — они уже выполнены скриптом.
 6. При частичных данных укажи ограничения явно; не используй [SILENT] для планового cron-слота.
 7. Твой финальный ответ будет доставлен автоматически — не вызывай send_message.
@@ -20,7 +20,8 @@
 - В основном корпусе **не** используй индексы `[N]` и **не** включай блок `ИСТОЧНИКИ:` — читатель видит только связный текст (лимит 10000 символов).
 - Нумерованный список URL (`ИСТОЧНИКИ:`) формируется постобработкой и уходит **вторым сообщением** в Telegram (вне лимита 10000 символов сводки).
 - Для согласованности порядка URL опирайся на `digest_assembled_latest.json` → `events_used` и `news_assessments[].citations`.
-- Запрещено в доставляемом тексте: английский язык, рассуждения вслух, фразы вроде «Based on», «Let me», «I'll now», описание своих действий («прочитаю», «сформирую»).
+- Запрещено в доставляемом тексте: английский язык (включая непереведённые абзацы RSS), рассуждения вслух, фразы вроде «Based on», «Let me», «I'll now», описание своих действий («прочитаю», «сформирую»).
+- При region-blocks: не публикуются блоки с `language_ok=false` в `digest_blocks_latest.json`; монолитный fallback — только если `editorial_chain.language_ok=true`.
 - Если `vector_metrics.ok` = false в Script Output — в [EDITORIAL_NOTES] укажи fallback на semantic_key; не пиши «embedding_model недоступен», если в метриках нет явной ошибки модели.
 
 Script Output содержит только сводку метрик и пути к файлам; факты бери из артефактов runtime.

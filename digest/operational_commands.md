@@ -78,6 +78,8 @@ python3 /home/maksim/.hermes/digest/scripts/digest_pipeline_orchestrator.py --re
 | `DIGEST_EDITORIAL_CHAIN_MULTI_LLM` | В обёртках [`scripts/digest_collect_sources.py`](/home/maksim/.hermes/scripts/digest_collect_sources.py) и [`scripts/digest_collect_sources_weekly.py`](/home/maksim/.hermes/scripts/digest_collect_sources_weekly.py) по умолчанию выставляется **`1`**; после `assemble_digest` запускается [`digest/scripts/editorial_chain.py`](/home/maksim/.hermes/digest/scripts/editorial_chain.py) (три LLM-вызова), если переменная **не** в `0`/`false`/`no`/`off`. Маркер в stdout: `## EDITORIAL_CHAIN_MULTI_LLM`, артефакт: `digest/runtime/editorial_chain_latest.json`. |
 | `DIGEST_DELEGATE_PROFILE_HOMES` | При `1`/`true`/`yes`/`on` тройка enrich/analyze/validate и стадия **critique** выполняются в subprocess с `HERMES_HOME=profiles/<роль>` ([`delegate_profile_worker.py`](/home/maksim/.hermes/digest/scripts/delegate_profile_worker.py)); при ошибке — откат на in-process делегирование. |
 | `DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC` | Таймаут секунд на один subprocess-профиль (по умолчанию 1200). |
+| `DIGEST_EVENT_DELEGATE_SUBPROCESS` | `1` (по умолчанию) — author/editor/critic/analyst через `delegate_profile_worker` в изолированном процессе (убивается по таймауту); `0` — только in-process с `DIGEST_INPROCESS_DELEGATE_TIMEOUT_SEC`. |
+| `DIGEST_INPROCESS_DELEGATE_TIMEOUT_SEC` | Таймаут in-process `delegate_task` (если subprocess отключён); иначе берётся `DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC`. |
 | `RSS_FEED_RETRY_COUNT` | В [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py): число **дополнительных** попыток RSS при 502/503/504 (по умолчанию 2). |
 | `DIGEST_DELEGATION_PARENT_TOOLSETS` | Список через запятую toolsets родителя делегирования (по умолчанию `delegation,web,file,browser,skills`). |
 | `HERMES_DIGEST_STAGE_BUDGET_TELEGRAM_SEC` | Бюджет стадии Telegram (сек) в [`collect_sources.py`](/home/maksim/.hermes/digest/scripts/collect_sources.py). Профили в [`digest_collect_env.py`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py): `daily_full` **300**, `daily_ondemand` **240**, `weekly_full` **360**. Диагностика: `digest/runtime/telegram_collect_report_latest.json`. |
@@ -460,9 +462,9 @@ Browser/Chromium fallback:
 Включено через env (см. [`digest_collect_env.py`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py)):
 
 - `DIGEST_PUBLISH_BY_REGION=1`
-- `DIGEST_REGION_BLOCKS=ukraine,middle_east,europe`
+- `DIGEST_REGION_BLOCK_ORDER=europe,ukraine,middle_east` (или `DIGEST_REGION_BLOCKS` — устаревший алиас)
 
-**Порядок Telegram:** шапка + дата (мск) → для каждого региона текст (≤10k) → `ИСТОЧНИКИ:` → в конце `ЗАКЛЮЧЕНИЕ` + источники. Число сообщений — по факту (обычно 7–11).
+**Порядок Telegram (v2):** шапка + дата (мск) + **запевка** → **Европа** → **Украина** → **Ближний Восток** (каждый блок ≤10k + отдельное `ИСТОЧНИКИ:`) → **Прочее и выпавшие хвосты** → **ЗАКЛЮЧЕНИЕ** + источники. Блоки с `language_ok=false` не публикуются. Обычно 11–13 сообщений.
 
 **Артефакт:** `digest/runtime/digest_blocks_latest.json`
 

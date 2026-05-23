@@ -16,11 +16,19 @@ import os
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeoutError, as_completed
 from pathlib import Path
 from typing import Any
 
 logger = logging.getLogger(__name__)
+
+# * Hermes profile per pipeline role — subprocess delegate isolates hung LM streams
+_EVENT_PIPELINE_PROFILES: dict[str, str] = {
+    "event_author": "digestassembler",
+    "event_editor": "digesteditor",
+    "event_critic": "infovalidator",
+    "event_analyst": "infoanalyst",
+}
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 DIGEST_ROOT = SCRIPTS_DIR.parent
@@ -634,26 +642,39 @@ def _map_stage_entries(results: list[dict[str, Any]], stage_names: tuple[str, ..
     return out
 
 
-def _run_single_delegate(
-    goal: str,
-    context: str,
-    toolsets: list[str],
-    role: str = "leaf",
-    *,
-    item_dir: Path | None = None,
-    pipeline_role: str | None = None,
-) -> dict[str, Any]:
-    _ensure_sys_path()
-    from tools.delegate_tool import delegate_task
-
-    parent = get_parent_agent()
-    raw = delegate_task(
-        goal=goal,
-        context=context,
-        toolsets=toolsets,
-        role=role,
-        parent_agent=parent,
+def _delegate_timeout_sec() -> int:
+    raw = (
+        os.environ.get("DIGEST_INPROCESS_DELEGATE_TIMEOUT_SEC")
+        or os.environ.get("DIGEST_PROFILE_DELEGATE_TIMEOUT_SEC")
+        or "1200"
     )
+    try:
+        return max(60, int(str(raw).strip() or "1200"))
+    except ValueError:
+        return 1200
+
+
+def _use_event_delegate_subprocess() -> bool:
+    return os.environ.get("DIGEST_EVENT_DELEGATE_SUBPROCESS", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
+def _event_delegate_profile(pipeline_role: str | None) -> str:
+    if pipeline_role and pipeline_role in _EVENT_PIPELINE_PROFILES:
+        return _EVENT_PIPELINE_PROFILES[pipeline_role]
+    return "digestassembler"
+
+
+def _parse_delegate_raw(
+    raw: str,
+    *,
+    item_dir: Path | None,
+    pipeline_role: str | None,
+) -> dict[str, Any]:
     data = json.loads(raw) if isinstance(raw, str) else {}
     if data.get("error"):
         raise RuntimeError(str(data["error"]))
@@ -676,6 +697,119 @@ def _run_single_delegate(
         "summary_tail": summary[-1000:],
         "raw_entry": first,
     }
+
+
+def _run_single_delegate_inprocess(
+    goal: str,
+    context: str,
+    toolsets: list[str],
+    role: str,
+    *,
+    item_dir: Path | None,
+    pipeline_role: str | None,
+    timeout_sec: int,
+) -> dict[str, Any]:
+    _ensure_sys_path()
+    from tools.delegate_tool import delegate_task
+
+    parent = get_parent_agent()
+
+    def _call() -> dict[str, Any]:
+        raw = delegate_task(
+            goal=goal,
+            context=context,
+            toolsets=toolsets,
+            role=role,
+            parent_agent=parent,
+        )
+        return _parse_delegate_raw(raw, item_dir=item_dir, pipeline_role=pipeline_role)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        fut = pool.submit(_call)
+        try:
+            return fut.result(timeout=timeout_sec)
+        except FuturesTimeoutError as exc:
+            raise RuntimeError(
+                f"delegate_task timed out after {timeout_sec}s "
+                f"(pipeline_role={pipeline_role or 'unknown'}); "
+                "LM may have finished but Hermes stream did not close"
+            ) from exc
+
+
+def _run_single_delegate_subprocess(
+    goal: str,
+    context: str,
+    toolsets: list[str],
+    *,
+    item_dir: Path | None,
+    pipeline_role: str | None,
+    timeout_sec: int,
+) -> dict[str, Any]:
+    worker = SCRIPTS_DIR / "delegate_profile_worker.py"
+    profile = _event_delegate_profile(pipeline_role)
+    params = {"goal": goal, "context": context, "toolsets": toolsets}
+    py = sys.executable
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False, encoding="utf-8") as handle:
+        json.dump(params, handle, ensure_ascii=False)
+        tmp = handle.name
+    try:
+        proc = subprocess.run(
+            [py, str(worker), profile, tmp],
+            capture_output=True,
+            text=True,
+            timeout=timeout_sec,
+            cwd=str(HERMES_HOME_ROOT),
+        )
+        if proc.returncode != 0:
+            raise RuntimeError((proc.stderr or proc.stdout or "subprocess_failed")[:2000])
+        raw = (proc.stdout or "").strip()
+        return _parse_delegate_raw(raw, item_dir=item_dir, pipeline_role=pipeline_role)
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"delegate subprocess timed out after {timeout_sec}s "
+            f"(profile={profile}, pipeline_role={pipeline_role or 'unknown'})"
+        ) from exc
+    finally:
+        Path(tmp).unlink(missing_ok=True)
+
+
+def _run_single_delegate(
+    goal: str,
+    context: str,
+    toolsets: list[str],
+    role: str = "leaf",
+    *,
+    item_dir: Path | None = None,
+    pipeline_role: str | None = None,
+) -> dict[str, Any]:
+    timeout_sec = _delegate_timeout_sec()
+    if _use_event_delegate_subprocess() and pipeline_role:
+        profile_home = HERMES_HOME_ROOT / "profiles" / _event_delegate_profile(pipeline_role)
+        if profile_home.is_dir():
+            try:
+                return _run_single_delegate_subprocess(
+                    goal,
+                    context,
+                    toolsets,
+                    item_dir=item_dir,
+                    pipeline_role=pipeline_role,
+                    timeout_sec=timeout_sec,
+                )
+            except Exception as exc:
+                logger.warning(
+                    "event delegate subprocess failed (%s), falling back to in-process timeout: %s",
+                    pipeline_role,
+                    exc,
+                )
+    return _run_single_delegate_inprocess(
+        goal,
+        context,
+        toolsets,
+        role,
+        item_dir=item_dir,
+        pipeline_role=pipeline_role,
+        timeout_sec=timeout_sec,
+    )
 
 
 def _fallback_critic_payload(
@@ -797,6 +931,7 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
     author_goal = (
         "Ты eventAuthorAgent. Сформируй событие как JSON одной строкой: "
         '{"payload":{"title":"...","thesis":"...","source_url":"...","published_at":"...","citations":[{"source_url":"..."}]}} '
+        "title и thesis только на русском (кириллица); не копируй английские абзацы из RSS без перевода. "
         "Сохрани все смысловые блоки исходного текста (Украина, военное сотрудничество, Ближний Восток и т.д.) в thesis; "
         "не обрезай до одного подпункта. Для Telegram-ленты с несколькими постами одной линии добавь citations "
         "для каждого URL из storyline_merge.source_urls, если они есть в контексте события. "
@@ -919,7 +1054,12 @@ def run_event_full_cascade(event: dict[str, Any], item_dir: Path, *, author_retr
 
 
 def filter_approved_assessments(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """События для digestAssembler: не strict_rejected, с непустым thesis."""
+    """События для digestAssembler: не strict_rejected, с русскоязычным thesis."""
+    try:
+        from assemble_digest import _thesis_usable
+    except ImportError:
+        _thesis_usable = None  # type: ignore[assignment]
+
     out: list[dict[str, Any]] = []
     for it in items:
         if not isinstance(it, dict):
@@ -927,10 +1067,36 @@ def filter_approved_assessments(items: list[dict[str, Any]]) -> list[dict[str, A
         meta = it.get("pipeline_meta") if isinstance(it.get("pipeline_meta"), dict) else {}
         if meta.get("strict_rejected"):
             continue
-        if not str(it.get("thesis") or "").strip():
+        thesis = str(it.get("thesis") or "").strip()
+        if not thesis:
+            continue
+        if _thesis_usable is not None and not _thesis_usable(thesis):
             continue
         out.append(it)
     return out
+
+
+def _sanitize_digest_text(text: str) -> str:
+    """Remove RSS dumps, duplicate paragraphs, and planning lines from digest body."""
+    import re
+
+    blob = (text or "").replace("\r\n", "\n").strip()
+    if not blob:
+        return ""
+    feed_re = re.compile(r"Related news from the same feed includes:", re.I)
+    parts = re.split(r"\n\s*\n", blob)
+    seen: set[str] = set()
+    kept: list[str] = []
+    for part in parts:
+        block = part.strip()
+        if not block or feed_re.search(block):
+            continue
+        key = re.sub(r"\s+", " ", block.lower())[:160]
+        if key in seen:
+            continue
+        seen.add(key)
+        kept.append(block)
+    return "\n\n".join(kept).strip()
 
 
 def _digest_cascade_timeout_sec() -> int:
@@ -1027,6 +1193,7 @@ def run_digest_full_cascade(
         "Ты digestAssemblerAgent. Собери связный черновик военно-политической сводки из approved событий. "
         "Только: отбор фактов, порядок абзацев (активные конфликты → Европа/NATO/США → прочие регионы → РФ), "
         "связный русский текст (не маркированный список), без индексов [N] и без блока ИСТОЧНИКИ в тексте. "
+        "Запрещены английские абзацы, дубли одного факта и хвосты RSS («Related news from the same feed»). "
         "Список events_used должен отражать порядок фактов в сводке. "
         "Не применяй полный YAML стиля и не пиши служебных фраз про агентов. "
         'Ответ одной строкой JSON: {"payload":{"digest_text":"...","events_used":["event_id"],'
@@ -1056,7 +1223,8 @@ def run_digest_full_cascade(
 
     editor_goal = (
         "Ты digestEditorAgent. Отредактируй digest_text: шапка «ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА», "
-        "строка даты только по Москве (ЧЧ.ММ (мск)), убери индексы [N] и блок ИСТОЧНИКИ из текста, лимит 10000 символов основного текста. "
+        "строка даты только по Москве (ЧЧ.ММ (мск)), язык только русский, убери индексы [N] и блок ИСТОЧНИКИ из текста, "
+        "лимит 10000 символов основного текста. Не возвращай отчёт о проделанной работе — только текст сводки. "
         'Ответ одной строкой JSON: {"payload":{"digest_text":"...","editorial_notes":"..."}}'
     )
     editor = _run_digest_profile_delegate(
@@ -1103,7 +1271,9 @@ def run_digest_full_cascade(
         raise RuntimeError("digest_analyst rejected final digest in strict mode")
 
     editor_payload = editor.get("payload") if isinstance(editor.get("payload"), dict) else {}
-    digest_text = str(editor_payload.get("digest_text") or assembler["payload"].get("digest_text") or "").strip()
+    digest_text = _sanitize_digest_text(
+        str(editor_payload.get("digest_text") or assembler["payload"].get("digest_text") or "").strip()
+    )
 
     return {
         "digest_assembler": {

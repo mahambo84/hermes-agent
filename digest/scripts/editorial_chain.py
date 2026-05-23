@@ -268,13 +268,39 @@ def main() -> int:
         if not t3:
             alerts.append("style_empty")
             t3 = t2
+        else:
+            from digest_delegate_parse import _looks_like_delegate_meta_report
+
+            if _looks_like_delegate_meta_report(t3):
+                alerts.append("style_meta_report_rejected")
+                t3 = t2 if t2 and not _looks_like_delegate_meta_report(t2) else t1
         stages.append({"stage": "style", "chars": len(t3), "profile": "default"})
 
+    lang_ok = True
+    lang_alerts: list[str] = []
+    try:
+        if str(SCRIPTS_DIR) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS_DIR))
+        from digest_language_guard import language_quality_report  # noqa: WPS433
+
+        lang_rep = language_quality_report(t3)
+        lang_ok = bool(lang_rep.get("language_ok"))
+        lang_alerts = list(lang_rep.get("language_alerts") or [])
+        if not lang_ok:
+            alerts.append("final_text_language_rejected")
+    except Exception as exc:
+        logger.warning("editorial language guard failed: %s", exc)
+
     final_status = _resolve_final_status(t3, alerts)
+    if not lang_ok and final_status == "ok":
+        final_status = "degraded"
+
     out = {
         "status": final_status,
         "stages": stages,
         "final_text": t3,
+        "language_ok": lang_ok,
+        "language_alerts": lang_alerts,
         "alerts": alerts,
         "generated_at_utc": _utc_now_iso(),
     }

@@ -147,9 +147,31 @@ def extract_narrative_from_delegate(
         return text, meta
 
     if len(summary) >= min_plaintext_len and not _looks_like_tool_error(summary):
+        if _looks_like_delegate_meta_report(summary):
+            meta["delegate_status"] = "meta_report_rejected"
+            meta["summary_preview"] = summary[:500]
+            return "", meta
         return summary, meta
 
     return "", meta
+
+
+def _looks_like_delegate_meta_report(text: str) -> bool:
+    """Reject agent status reports mistaken for digest body."""
+    blob = (text or "").strip()
+    if len(blob) < 80:
+        return False
+    markers = (
+        "## Выполнено",
+        "Что сделано:",
+        "Файлы созданы:",
+        'payload":{"text"',
+        "Итоговый JSON в формате",
+        "Применены все правила стиля",
+    )
+    if not any(m in blob for m in markers):
+        return False
+    return "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА" not in blob[:400]
 
 
 def delegate_stage_meta(raw: str | dict[str, Any] | None) -> dict[str, Any]:

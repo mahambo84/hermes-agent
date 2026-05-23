@@ -373,6 +373,7 @@ def _order_rows_for_sources(
     assembled_order: list[str],
     *,
     body: str = "",
+    strict_order_only: bool = False,
 ) -> list[dict[str, Any]]:
     """Order URL list by digestAssembler events_used, else significance, optional body filter."""
     if body.strip() and not assembled_order:
@@ -393,6 +394,9 @@ def _order_rows_for_sources(
         seen_urls.add(url)
         seen_ids.add(nid)
 
+    if strict_order_only:
+        return ordered
+
     rest = sorted(
         [r for r in rows if r.get("news_id") not in seen_ids],
         key=lambda r: (-int(r.get("significance") or 0), str(r.get("news_id") or "")),
@@ -405,6 +409,15 @@ def _order_rows_for_sources(
     return ordered
 
 
+def _source_line(idx: int, row: dict[str, Any]) -> str:
+    url = str(row.get("url") or "").strip()
+    note = ""
+    low = url.lower()
+    if "rybar_africa" in low or "rybar-africa" in low:
+        note = " (канал Rybar — линия СВО, не континент Африка)"
+    return f"[{idx}] {url}{note}"
+
+
 def build_sources_block(
     *,
     hermes_home: Path | None = None,
@@ -412,6 +425,7 @@ def build_sources_block(
     catalog: list[dict[str, Any]] | None = None,
     body: str = "",
     events_used_order: list[str] | None = None,
+    exclude_urls: set[str] | None = None,
 ) -> str:
     """
     Numbered ИСТОЧНИКИ block for a separate Telegram message (not counted in 10000-char body limit).
@@ -421,12 +435,20 @@ def build_sources_block(
     if not rows:
         return ""
     assembled_order = events_used_order if events_used_order else load_assembled_event_order(hermes_home)
-    ordered = _order_rows_for_sources(rows, assembled_order, body=body)
+    strict_only = bool(events_used_order)
+    ordered = _order_rows_for_sources(
+        rows,
+        assembled_order,
+        body=body,
+        strict_order_only=strict_only,
+    )
+    if exclude_urls:
+        ordered = [r for r in ordered if str(r.get("url") or "").strip() not in exclude_urls]
     if not ordered:
         return ""
     lines = ["ИСТОЧНИКИ:"]
     for idx, row in enumerate(ordered, start=1):
-        lines.append(f"[{idx}] {row['url']}")
+        lines.append(_source_line(idx, row))
     return "\n".join(lines)
 
 
@@ -505,13 +527,73 @@ def load_blocks_artifact(hermes_home: Path | None = None) -> dict[str, Any]:
         return {}
 
 
+def _is_template_rf_conclusion(text: str) -> bool:
+    low = (text or "").lower()
+    return "сохраняется повышенная турбулентность" in low and "мониторинг первичных источников" in low
+
+
+def _block_publishable(block: dict[str, Any]) -> bool:
+    """Skip blocks that failed Russian language guard."""
+    if block.get("language_ok") is False:
+        return False
+    text = strip_inline_citation_markers(str(block.get("digest_text") or "")).strip()
+    if not text:
+        return False
+    if str(block.get("id") or "") == "rf_conclusion" or str(block.get("label") or "") == "ЗАКЛЮЧЕНИЕ":
+        if _is_template_rf_conclusion(text):
+            return False
+    return True
+
+
+def _append_block_message(
+    messages: list[tuple[str, str | None]],
+    block: dict[str, Any],
+    *,
+    hermes_home: Path | None,
+    rows: list[dict[str, Any]],
+    heading_prefix: str | None = None,
+    published_urls: set[str] | None = None,
+    attach_sources: bool = True,
+) -> None:
+    if not _block_publishable(block):
+        return
+    label = str(block.get("label") or block.get("id") or "").strip()
+    text = strip_inline_citation_markers(str(block.get("digest_text") or ""))
+    if heading_prefix:
+        body = f"{heading_prefix}:\n\n{text}".strip()
+    elif label:
+        body = f"{label}:\n\n{text}".strip()
+    else:
+        body = text.strip()
+    if not body:
+        return
+    sources: str | None = None
+    if attach_sources:
+        used = block.get("events_used") or []
+        order = [str(x) for x in used if x] if isinstance(used, list) else []
+        exclude = published_urls if published_urls is not None else None
+        sources = build_sources_block(
+            hermes_home=hermes_home,
+            assessment_rows=rows,
+            events_used_order=order,
+            exclude_urls=exclude,
+        )
+        if sources.strip() and published_urls is not None:
+            for line in sources.splitlines():
+                if line.startswith("[") and "http" in line:
+                    url = line.split("]", 1)[1].strip().split(" (", 1)[0].strip()
+                    if url:
+                        published_urls.add(url)
+    messages.append((body, sources.strip() if sources else None))
+
+
 def format_region_blocks_delivery(
     blocks_payload: dict[str, Any] | None = None,
     *,
     hermes_home: Path | None = None,
 ) -> list[tuple[str, str | None]]:
     """
-    Sequence of (body, sources_message) for Telegram: header, each region block, RF conclusion.
+    v2: запевка (шапка + вводная), регионы, хвосты, заключение — каждый с ИСТОЧНИКИ отдельно.
     """
     data = blocks_payload if blocks_payload is not None else load_blocks_artifact(hermes_home)
     if str(data.get("status") or "").lower() not in ("ok", "degraded"):
@@ -523,7 +605,18 @@ def format_region_blocks_delivery(
     header_lines = [title]
     if date_msk:
         header_lines.append(date_msk)
-    messages: list[tuple[str, str | None]] = [("\n".join(header_lines), None)]
+
+    intro = data.get("intro_overture") if isinstance(data.get("intro_overture"), dict) else {}
+    intro_text = ""
+    if _block_publishable(intro):
+        intro_text = strip_inline_citation_markers(str(intro.get("digest_text") or "")).strip()
+
+    opener_parts = list(header_lines)
+    if intro_text:
+        opener_parts.append("")
+        opener_parts.append(intro_text)
+    messages: list[tuple[str, str | None]] = [("\n".join(opener_parts), None)]
+    published_urls: set[str] = set()
 
     rows = load_pipeline_assessment_rows(hermes_home)
     if not rows:
@@ -532,33 +625,34 @@ def format_region_blocks_delivery(
     blocks = data.get("blocks") or []
     if isinstance(blocks, list):
         for block in blocks:
-            if not isinstance(block, dict):
-                continue
-            label = str(block.get("label") or block.get("id") or "").strip()
-            text = strip_inline_citation_markers(str(block.get("digest_text") or ""))
-            if not label and not text:
-                continue
-            body = f"{label}:\n\n{text}".strip() if label else text
-            used = block.get("events_used") or []
-            order = [str(x) for x in used if x] if isinstance(used, list) else []
-            sources = build_sources_block(
-                hermes_home=hermes_home,
-                assessment_rows=rows,
-                events_used_order=order,
-            )
-            messages.append((body, sources.strip() or None))
+            if isinstance(block, dict):
+                _append_block_message(
+                    messages,
+                    block,
+                    hermes_home=hermes_home,
+                    rows=rows,
+                    published_urls=published_urls,
+                )
+
+    tails = data.get("tails_block")
+    if isinstance(tails, dict):
+        _append_block_message(
+            messages,
+            tails,
+            hermes_home=hermes_home,
+            rows=rows,
+            published_urls=published_urls,
+        )
 
     rf = data.get("rf_conclusion") if isinstance(data.get("rf_conclusion"), dict) else {}
-    rf_text = strip_inline_citation_markers(str(rf.get("digest_text") or "")).strip()
-    if rf_text:
-        body = f"ЗАКЛЮЧЕНИЕ:\n\n{rf_text}"
-        used = rf.get("events_used") or []
-        order = [str(x) for x in used if x] if isinstance(used, list) else []
-        sources = build_sources_block(
+    if _block_publishable(rf):
+        _append_block_message(
+            messages,
+            {**rf, "label": "ЗАКЛЮЧЕНИЕ"},
             hermes_home=hermes_home,
-            assessment_rows=rows,
-            events_used_order=order,
+            rows=rows,
+            heading_prefix="ЗАКЛЮЧЕНИЕ",
+            attach_sources=False,
         )
-        messages.append((body, sources.strip() or None))
 
     return messages

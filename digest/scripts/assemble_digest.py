@@ -4,8 +4,13 @@
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
+
+_FEED_DUMP_RE = re.compile(r"Related news from the same feed includes:", re.I)
+_MIN_CYRILLIC_RATIO = 0.35
+_MAX_THESIS_CHARS = 2200
 
 
 RUNTIME_DIR = Path("/home/maksim/.hermes/digest/runtime")
@@ -19,13 +24,40 @@ def load_news_assessments() -> dict:
     return json.loads(NEWS_ASSESSMENTS_FILE.read_text(encoding="utf-8"))
 
 
+def _cyrillic_ratio(text: str) -> float:
+    letters = [c for c in text if c.isalpha()]
+    if not letters:
+        return 0.0
+    cyr = sum(1 for c in letters if "\u0400" <= c <= "\u04FF")
+    return cyr / len(letters)
+
+
+def _thesis_usable(thesis: str) -> bool:
+    blob = " ".join(str(thesis or "").split())
+    if len(blob) < 40 or len(blob) > _MAX_THESIS_CHARS:
+        return False
+    if _FEED_DUMP_RE.search(blob):
+        return False
+    return _cyrillic_ratio(blob) >= _MIN_CYRILLIC_RATIO
+
+
+def _thesis_dedupe_key(thesis: str) -> str:
+    lowered = re.sub(r"[^a-zA-Zа-яА-ЯёЁ0-9]+", " ", thesis.lower())
+    return " ".join(lowered.split())[:100]
+
+
+def _usable_items(items: list[dict]) -> list[dict]:
+    return [it for it in items if _thesis_usable(str(it.get("thesis") or ""))]
+
+
 def build_main_thesis(items: list[dict]) -> str:
-    if not items:
-        return "Ключевая тенденция периода не определена из-за недостатка проверенных данных."
-    top = sorted(items, key=lambda x: x.get("significance_1_10", 0), reverse=True)[:3]
-    heads = [it.get("thesis", "") for it in top if it.get("thesis")]
+    usable = _usable_items(items)
+    if not usable:
+        return "Ключевая тенденция периода не определена из-за недостатка проверенных данных на русском языке."
+    top = sorted(usable, key=lambda x: x.get("significance_1_10", 0), reverse=True)[:3]
+    heads = [str(it.get("thesis") or "").strip() for it in top]
     if not heads:
-        return "Ключевая тенденция периода не определена из-за недостатка проверенных данных."
+        return "Ключевая тенденция периода не определена из-за недостатка проверенных данных на русском языке."
     return f"Основная динамика периода формируется вокруг событий: {'; '.join(heads[:2])}."
 
 
@@ -44,11 +76,14 @@ def build_rf_conclusion(items: list[dict], main_thesis: str) -> str:
 
 
 def compose_body(items: list[dict]) -> str:
-    lines = []
-    for it in sorted(items, key=lambda x: x.get("significance_1_10", 0), reverse=True):
-        thesis = it.get("thesis", "")
-        if not thesis:
+    lines: list[str] = []
+    seen: set[str] = set()
+    for it in sorted(_usable_items(items), key=lambda x: x.get("significance_1_10", 0), reverse=True):
+        thesis = str(it.get("thesis") or "").strip()
+        key = _thesis_dedupe_key(thesis)
+        if key in seen:
             continue
+        seen.add(key)
         lines.append(f"- {thesis}")
     return "\n".join(lines)
 
