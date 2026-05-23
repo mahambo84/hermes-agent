@@ -56,6 +56,34 @@ def test_apply_collect_env_ingest_worker_defaults(monkeypatch) -> None:
     assert int(os.environ.get("HERMES_DIGEST_INGEST_MAX_BATCHES", "0")) >= 1
 
 
+def test_apply_collect_env_digest_v3_defaults() -> None:
+    saved = {
+        k: os.environ.get(k)
+        for k in (
+            "DIGEST_PUBLISH_BY_REGION",
+            "DIGEST_REGION_BLOCKS",
+            "DIGEST_BLOCK_MIN_SIGNIFICANCE",
+            "DIGEST_BLOCKS_EDITORIAL",
+            "DIGEST_OPS_TELEGRAM_CHAT_ID",
+        )
+    }
+    try:
+        for key in saved:
+            os.environ.pop(key, None)
+        apply_collect_env("daily_full", mode="daily")
+        assert os.environ.get("DIGEST_PUBLISH_BY_REGION") == "1"
+        assert "ukraine_line" in os.environ.get("DIGEST_REGION_BLOCKS", "")
+        assert os.environ.get("DIGEST_BLOCK_MIN_SIGNIFICANCE") == "4"
+        assert os.environ.get("DIGEST_BLOCKS_EDITORIAL") == "1"
+        assert os.environ.get("DIGEST_OPS_TELEGRAM_CHAT_ID") == "607040221"
+    finally:
+        for key, val in saved.items():
+            if val is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = val
+
+
 def test_apply_collect_env_topic_brief_full() -> None:
     import os
 

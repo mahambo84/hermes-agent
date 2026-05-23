@@ -40,7 +40,7 @@ def _truthy(name: str, default: str = "0") -> bool:
 
 
 def region_blocks_enabled() -> bool:
-    return _truthy("DIGEST_PUBLISH_BY_REGION", "0")
+    return _truthy("DIGEST_PUBLISH_BY_REGION", "1")
 
 
 def _utc_now_iso() -> str:
@@ -55,7 +55,11 @@ def _msk_date_line() -> str:
 def _region_block_ids() -> list[str]:
     raw = os.environ.get(
         "DIGEST_REGION_BLOCK_ORDER",
-        os.environ.get("DIGEST_REGION_BLOCKS", "europe,ukraine,middle_east"),
+        os.environ.get(
+            "DIGEST_REGION_BLOCKS",
+            "ukraine_line,middle_east,usa_nato,russia_internal,europe,cis,asia,africa,"
+            "north_america,latin_america,oceania,other_world",
+        ),
     ).strip()
     return [x.strip() for x in raw.split(",") if x.strip()]
 
