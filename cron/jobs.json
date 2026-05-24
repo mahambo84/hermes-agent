@@ -20,18 +20,18 @@
       "schedule_display": "30 5 * * *",
       "repeat": {
         "times": null,
-        "completed": 41
+        "completed": 42
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.854707+03:00",
-      "next_run_at": "2026-05-24T05:30:00+03:00",
-      "last_run_at": "2026-05-23T06:32:15.592898+03:00",
+      "next_run_at": "2026-05-25T05:30:00+03:00",
+      "last_run_at": "2026-05-24T06:14:34.864353+03:00",
       "last_status": "ok",
       "last_error": null,
-      "last_delivery_error": null,
+      "last_delivery_error": "delivery error: Email send failed: Connection unexpectedly closed",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -57,15 +57,15 @@
       "schedule_display": "45 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 13
+        "completed": 14
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-08T22:00:00+03:00",
-      "next_run_at": "2026-05-24T04:45:00+03:00",
-      "last_run_at": "2026-05-23T04:48:04.865273+03:00",
+      "next_run_at": "2026-05-25T04:45:00+03:00",
+      "last_run_at": "2026-05-24T04:47:14.068570+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -94,18 +94,18 @@
       "schedule_display": "30 17 * * *",
       "repeat": {
         "times": null,
-        "completed": 28
+        "completed": 30
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.858914+03:00",
-      "next_run_at": "2026-05-23T17:30:00+03:00",
-      "last_run_at": "2026-05-22T18:40:11.200897+03:00",
+      "next_run_at": "2026-05-25T17:30:00+03:00",
+      "last_run_at": "2026-05-24T18:28:31.431412+03:00",
       "last_status": "ok",
       "last_error": null,
-      "last_delivery_error": null,
+      "last_delivery_error": "delivery error: Email send failed: Connection unexpectedly closed",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -206,15 +206,15 @@
       "schedule_display": "10 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 25
+        "completed": 26
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T16:11:47.068782+03:00",
-      "next_run_at": "2026-05-24T04:10:00+03:00",
-      "last_run_at": "2026-05-23T04:11:39.577161+03:00",
+      "next_run_at": "2026-05-25T04:10:00+03:00",
+      "last_run_at": "2026-05-24T04:17:07.906250+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -245,15 +245,15 @@
       "schedule_display": "0 5,17 * * *",
       "repeat": {
         "times": null,
-        "completed": 33
+        "completed": 36
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-07T19:25:58.350190+03:00",
-      "next_run_at": "2026-05-23T17:00:00+03:00",
-      "last_run_at": "2026-05-23T05:05:51.997572+03:00",
+      "next_run_at": "2026-05-25T05:00:00+03:00",
+      "last_run_at": "2026-05-24T17:06:44.218525+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -268,5 +268,5 @@
       "workdir": "/home/maksim/.hermes/skills/telegram-social-media-analysis"
     }
   ],
-  "updated_at": "2026-05-23T06:32:15.594447+03:00"
+  "updated_at": "2026-05-24T18:28:31.433138+03:00"
 }

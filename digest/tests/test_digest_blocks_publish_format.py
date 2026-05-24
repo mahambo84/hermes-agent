@@ -17,7 +17,11 @@ class DigestBlocksPublishFormatTests(unittest.TestCase):
     def test_v2_sequence_with_intro_and_tails(self) -> None:
         payload = {
             "status": "ok",
-            "header": {"title": "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА", "date_msk": "21.05 (мск)"},
+            "header": {
+                "title": "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА",
+                "header_line": "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА 21 мая 2026 г. 06.00 (мск)",
+                "date_msk": "21 мая 2026 г. 06.00 (мск)",
+            },
             "intro_overture": {
                 "digest_text": "Главная динамика дня — давление на линию фронта и дипломатические контакты.",
                 "events_used": ["ev_i1"],
@@ -53,14 +57,18 @@ class DigestBlocksPublishFormatTests(unittest.TestCase):
             },
         }
         messages = format_region_blocks_delivery(payload)
+        bodies = [m[0] for m in messages if (m[0] or "").strip()]
         self.assertGreaterEqual(len(messages), 5)
-        self.assertIn("ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА", messages[0][0])
-        self.assertIn("Главная динамика", messages[0][0])
-        self.assertIn("Европа:", messages[1][0])
-        self.assertIn("Украина:", messages[2][0])
-        self.assertIn("Прочее и выпавшие хвосты:", messages[3][0])
-        self.assertIn("ЗАКЛЮЧЕНИЕ:", messages[-1][0])
-        self.assertNotIn("[1]", messages[1][0])
+        opener = messages[0][0]
+        self.assertIn("ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА", opener)
+        self.assertIn("мая", opener)
+        self.assertIn("Главная динамика", opener)
+        joined = "\n".join(bodies)
+        self.assertIn("Европа:", joined)
+        self.assertIn("Украина:", joined)
+        self.assertIn("Прочее и выпавшие хвосты:", joined)
+        self.assertIn("ЗАКЛЮЧЕНИЕ:", joined)
+        self.assertNotIn("[1]", joined)
         self.assertIsNone(messages[-1][1], "заключение без повторных ИСТОЧНИКИ")
 
     def test_template_conclusion_not_published(self) -> None:
@@ -93,7 +101,11 @@ class DigestBlocksPublishFormatTests(unittest.TestCase):
     def test_skips_non_russian_block(self) -> None:
         payload = {
             "status": "ok",
-            "header": {"title": "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА", "date_msk": "21.05 (мск)"},
+            "header": {
+                "title": "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА",
+                "header_line": "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА 21 мая 2026 г. 06.00 (мск)",
+                "date_msk": "21 мая 2026 г. 06.00 (мск)",
+            },
             "blocks": [
                 {
                     "id": "europe",

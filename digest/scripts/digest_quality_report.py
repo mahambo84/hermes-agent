@@ -31,7 +31,7 @@ def build_quality_report(payload: dict[str, Any] | None = None) -> dict[str, Any
     body_parts: list[str] = []
     dup_keys: list[str] = []
     seen: set[str] = set()
-    from digest_content_quality import normalize_story_key  # noqa: WPS433
+    from digest_content_quality import count_verification_prefixes, normalize_story_key  # noqa: WPS433
 
     for block in payload.get("blocks") or []:
         if not isinstance(block, dict):
@@ -62,6 +62,14 @@ def build_quality_report(payload: dict[str, Any] | None = None) -> dict[str, Any
         if lat > cyr:
             foreign_paras += 1
 
+    rf_text = ""
+    rf_obj = payload.get("rf_conclusion")
+    if isinstance(rf_obj, dict):
+        rf_text = str(rf_obj.get("digest_text") or "")
+
+    verification_prefix_count = count_verification_prefixes(full) + count_verification_prefixes(rf_text)
+    intro_chars = len(intro.strip())
+
     report = {
         "status": "ok",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -73,9 +81,15 @@ def build_quality_report(payload: dict[str, Any] | None = None) -> dict[str, Any
             "foreign_paragraph_ratio": round(foreign_paras / max(total_paras, 1), 4),
             "cross_block_duplicate_keys": dup_keys,
             "block_count": len(payload.get("blocks") or []),
+            "verification_prefix_count": verification_prefix_count,
+            "intro_char_count": intro_chars,
         },
         "critical": [],
     }
+    if verification_prefix_count > 0:
+        report["critical"].append("verification_prefix_in_body")
+    if intro_chars < 80:
+        report["critical"].append("intro_missing_or_short")
     if report["kpi"]["latin_word_ratio"] > 0.08:
         report["critical"].append("high_latin_word_ratio")
     if dup_keys:
@@ -101,10 +115,13 @@ def format_ops_telegram_alert(report: dict[str, Any]) -> str:
     kpi = report.get("kpi") or {}
     if kpi:
         lines.append(
-            "kpi: blocks={block_count} latin={latin_word_ratio} dupes={dupes}".format(
+            "kpi: blocks={block_count} latin={latin_word_ratio} dupes={dupes} "
+            "verif_prefix={verif_prefix} intro_chars={intro_chars}".format(
                 block_count=kpi.get("block_count"),
                 latin_word_ratio=kpi.get("latin_word_ratio"),
                 dupes=len(kpi.get("cross_block_duplicate_keys") or []),
+                verif_prefix=kpi.get("verification_prefix_count"),
+                intro_chars=kpi.get("intro_char_count"),
             )
         )
     if not critical and str(report.get("blocks_status") or "").lower() == "ok":

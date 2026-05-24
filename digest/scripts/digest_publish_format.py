@@ -601,26 +601,28 @@ def format_region_blocks_delivery(
 
     header = data.get("header") if isinstance(data.get("header"), dict) else {}
     title = str(header.get("title") or DIGEST_HEADER).strip()
-    date_msk = str(header.get("date_msk") or "").strip()
-    header_lines = [title]
-    if date_msk:
-        header_lines.append(date_msk)
+    header_line = str(header.get("header_line") or "").strip()
+    if not header_line:
+        as_of = str(header.get("as_of_msk") or header.get("date_msk") or "").strip()
+        header_line = f"{title} {as_of}".strip() if as_of else title
 
     intro = data.get("intro_overture") if isinstance(data.get("intro_overture"), dict) else {}
     intro_text = ""
     if _block_publishable(intro):
         intro_text = strip_inline_citation_markers(str(intro.get("digest_text") or "")).strip()
 
-    opener_parts = list(header_lines)
+    opener_parts = [header_line]
     if intro_text:
         opener_parts.append("")
         opener_parts.append(intro_text)
-    messages: list[tuple[str, str | None]] = [("\n".join(opener_parts), None)]
+    messages: list[tuple[str, str | None]] = []
     published_urls: set[str] = set()
 
     rows = load_pipeline_assessment_rows(hermes_home)
     if not rows:
         rows = load_assessment_rows(hermes_home)
+
+    messages.append(("\n".join(opener_parts), None))
 
     blocks = data.get("blocks") or []
     if isinstance(blocks, list):

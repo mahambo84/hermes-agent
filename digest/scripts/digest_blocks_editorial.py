@@ -34,8 +34,23 @@ def _editorial_checklist() -> str:
     return (
         _digest_editorial_checklist()
         + " Блок региональной сводки: без индексов [N], без ИСТОЧНИКИ, без списков-маркеров. "
+        "Удали префиксы «по данным мониторинга; требует верификации», мета-списки LLM "
+        "и «Заключение по интересам РФ» внутри регионального блока. "
         "Сохранить факты и атрибуцию; убрать канцелярит и английские вставки."
     )
+
+
+def _deterministic_polish(text: str, label: str) -> str:
+    from digest_content_quality import (  # noqa: WPS433
+        dedupe_block_heading,
+        normalize_publication_lexicon,
+        polish_block_prose,
+        strip_verification_boilerplate,
+    )
+
+    t = strip_verification_boilerplate(text)
+    t = polish_block_prose(t, label, [{"thesis": t, "significance_1_10": 10}])
+    return dedupe_block_heading(normalize_publication_lexicon(t), label)
 
 
 def _edit_block(profile: str, label: str, text: str) -> tuple[str, dict[str, Any]]:
@@ -80,30 +95,39 @@ def run_blocks_editorial() -> dict[str, Any]:
                 continue
             try:
                 edited, meta = _edit_block(profile, label, text)
-                block["digest_text"] = edited
+                block["digest_text"] = _deterministic_polish(edited, label)
                 block["editorial_meta"] = meta
-                stages.append({"block": label, "chars": len(edited), **meta})
+                stages.append({"block": label, "chars": len(block["digest_text"]), **meta})
             except Exception as exc:
                 logger.exception("block editorial failed %s", label)
-                stages.append({"block": label, "error": str(exc)[:200]})
+                block["digest_text"] = _deterministic_polish(text, label)
+                stages.append({"block": label, "error": str(exc)[:200], "fallback": "deterministic_polish"})
 
     intro = data.get("intro_overture")
     if isinstance(intro, dict) and str(intro.get("digest_text") or "").strip():
+        intro_raw = str(intro.get("digest_text") or "")
         try:
-            edited, meta = _edit_block(profile, "Запевка", str(intro.get("digest_text")))
-            intro["digest_text"] = edited
-            stages.append({"block": "intro", "chars": len(edited), **meta})
+            edited, meta = _edit_block(profile, "Запевка", intro_raw)
+            intro["digest_text"] = _deterministic_polish(edited, "Запевка")
+            stages.append({"block": "intro", "chars": len(intro["digest_text"]), **meta})
         except Exception as exc:
-            stages.append({"block": "intro", "error": str(exc)[:200]})
+            intro["digest_text"] = _deterministic_polish(intro_raw, "Запевка")
+            stages.append({"block": "intro", "error": str(exc)[:200], "fallback": "deterministic_polish"})
 
     rf = data.get("rf_conclusion")
     if isinstance(rf, dict) and str(rf.get("digest_text") or "").strip():
+        rf_raw = str(rf.get("digest_text") or "")
         try:
-            edited, meta = _edit_block(profile, "Заключение", str(rf.get("digest_text")))
-            rf["digest_text"] = edited
-            stages.append({"block": "rf_conclusion", "chars": len(edited), **meta})
+            edited, meta = _edit_block(profile, "Заключение", rf_raw)
+            rf["digest_text"] = _deterministic_polish(edited, "Заключение")
+            stages.append({"block": "rf_conclusion", "chars": len(rf["digest_text"]), **meta})
         except Exception as exc:
-            stages.append({"block": "rf_conclusion", "error": str(exc)[:200]})
+            rf["digest_text"] = _deterministic_polish(rf_raw, "Заключение")
+            stages.append({"block": "rf_conclusion", "error": str(exc)[:200], "fallback": "deterministic_polish"})
+
+    from digest_content_quality import finalize_blocks_payload  # noqa: WPS433
+
+    data = finalize_blocks_payload(data)
 
     data["editorial_pass_at_utc"] = _utc_now()
     BLOCKS_OUT.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

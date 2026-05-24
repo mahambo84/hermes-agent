@@ -22,6 +22,7 @@ MAX_BLOCK_CHARS = 10_000
 MAX_INTRO_CHARS = 2500
 MAX_CONCLUSION_CHARS = 3000
 MIN_BLOCK_CHARS = 80
+MIN_BLOCK_CHARS_RICH_FALLBACK = int(os.environ.get("DIGEST_MIN_BLOCK_CHARS_RICH", "450"))
 MIN_BLOCK_EVENTS = 1
 LANGUAGE_RU_GOAL = (
     " Весь digest_text — исключительно русский. Переведи факты из JSON на русский. "
@@ -48,8 +49,10 @@ def _utc_now_iso() -> str:
 
 
 def _msk_date_line() -> str:
-    now = datetime.now(ZoneInfo("Europe/Moscow"))
-    return now.strftime("%d.%m (мск)")
+    """Legacy short date; prefer format_digest_publication_header()."""
+    from digest_content_quality import format_digest_publication_header  # noqa: WPS433
+
+    return format_digest_publication_header()["date_msk"]
 
 
 def _region_block_ids() -> list[str]:
@@ -113,11 +116,13 @@ def _strip_sources_and_cites(text: str) -> str:
 def _thesis_fallback(events: list[dict[str, Any]], *, limit: int = 8) -> tuple[str, list[str]]:
     from digest_language_guard import is_russian_thesis  # noqa: WPS433
 
+    from digest_content_quality import paragraph_publishable  # noqa: WPS433
+
     parts: list[str] = []
     used: list[str] = []
     for ev in events[:limit]:
         th = str(ev.get("thesis") or "").strip()
-        if th and is_russian_thesis(th):
+        if th and is_russian_thesis(th) and paragraph_publishable(th):
             parts.append(th)
             nid = ev.get("news_id")
             if nid:
@@ -197,10 +202,23 @@ def _polish_assembled_block(
     text: str,
     region_id: str,
     events: list[dict[str, Any]],
+    *,
+    block_label: str | None = None,
+    next_block_label: str | None = None,
+    as_of_utc: str | None = None,
+    previous_block_tail: str | None = None,
 ) -> str:
     from digest_content_quality import polish_block_prose  # noqa: WPS433
 
-    return polish_block_prose(text, region_id, events)
+    return polish_block_prose(
+        text,
+        region_id,
+        events,
+        block_label=block_label,
+        next_block_label=next_block_label,
+        as_of_utc=as_of_utc,
+        previous_block_tail=previous_block_tail,
+    )
 
 
 def _parse_delegate_text(payload_key: str, asm: dict[str, Any]) -> tuple[str, list[str]]:
@@ -217,35 +235,22 @@ def _build_intro_fallback(
     approved: list[dict[str, Any]],
     block_summaries: list[dict[str, Any]],
 ) -> tuple[str, list[str]]:
-    """Deterministic intro without copying block opening paragraphs."""
+    """Запевка из лидов блоков; fallback — отбор по assessments."""
     from digest_content_quality import (  # noqa: WPS433
-        _truthy,
+        apply_publication_lexicon,
         build_intro_from_assessments,
+        build_intro_from_block_leads,
+        polish_intro_overture,
     )
-    from digest_language_guard import is_russian_digest_text  # noqa: WPS433
 
-    if _truthy("DIGEST_INTRO_FROM_ASSESSMENTS", "1"):
-        text, used = build_intro_from_assessments(approved, block_summaries)
-        if text.strip():
-            return text[:MAX_INTRO_CHARS], used
-
-    parts: list[str] = []
-    used: list[str] = []
-    for block in block_summaries:
-        raw = str(block.get("digest_text") or "").strip()
-        if not raw:
-            continue
-        chunk = raw.split("\n\n")[0].strip()[:320]
-        if len(chunk) < 40 or not is_russian_digest_text(chunk):
-            continue
-        parts.append(chunk)
-        for nid in block.get("events_used") or []:
-            if nid and str(nid) not in used:
-                used.append(str(nid))
-    if not parts:
-        return "", []
-    intro = "Основная динамика периода: " + " ".join(parts[:2])
-    return intro[:MAX_INTRO_CHARS], used[:8]
+    text, used = build_intro_from_block_leads(block_summaries)
+    if text.strip():
+        return text[:MAX_INTRO_CHARS], used
+    text, used = build_intro_from_assessments(approved, block_summaries)
+    if text.strip():
+        text = polish_intro_overture(text)
+        return apply_publication_lexicon(text)[:MAX_INTRO_CHARS], used
+    return "", []
 
 
 def _block_excerpts_for_conclusion(block_summaries: list[dict[str, Any]], *, per_block: int = 500) -> str:
@@ -271,20 +276,10 @@ def _conclusion_duplicates_blocks(conclusion: str, block_summaries: list[dict[st
 
 
 def _rf_conclusion_template_fallback(block_summaries: list[dict[str, Any]]) -> str:
-    lines = [
-        "Для интересов Российской Федерации в данном выпуске выделяются следующие нити.",
-    ]
-    for block in block_summaries:
-        label = str(block.get("label") or block.get("id") or "регион").strip()
-        lines.append(
-            f"По направлению «{label}» сохраняется повышенная турбулентность; "
-            "требуется мониторинг первичных источников и оценка последствий для внешней политики и безопасности РФ."
-        )
-    lines.append(
-        "Сводный вывод: выпуск отражает сочетание региональных кризисных узлов; "
-        "для Москвы приоритетны раннее выявление эскалации и опора на верифицированные сигналы."
-    )
-    return "\n\n".join(lines)[:MAX_CONCLUSION_CHARS]
+    from digest_content_quality import build_rf_conclusion_from_blocks  # noqa: WPS433
+
+    text = build_rf_conclusion_from_blocks(block_summaries, max_chars=MAX_CONCLUSION_CHARS)
+    return text[:MAX_CONCLUSION_CHARS]
 
 
 def _assemble_intro_overture(
@@ -304,8 +299,10 @@ def _assemble_intro_overture(
         ensure_ascii=False,
     )[:1500]
     goal = (
-        "Ты digestEditorAgent. Напиши запевку выпуска военно-политической сводки: "
-        "2–4 абзаца живым русским языком о главной динамике периода по всем регионам выпуска. "
+        "Ты digestEditorAgent. Напиши запевку-дайджест выпуска военно-политической сводки: "
+        "2–3 коротких абзаца — каждый отдельный информационный повод, который будет раскрыт в блоках. "
+        "Первое предложение без связок «При этом», «В то же время», «Одновременно». "
+        "Не копируй первые абзацы региональных блоков. Перевёрнутая пирамида: суть повода сразу. "
         "Без шапки ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА, без даты, без маркеров [N], без ИСТОЧНИКИ, "
         "без перечисления регионов списком. "
         f"Лимит {MAX_INTRO_CHARS} символов. "
@@ -331,13 +328,39 @@ def _assemble_block_text(
     *,
     mode: str,
     draft: dict[str, Any],
+    next_block_label: str | None = None,
 ) -> tuple[str, list[str], dict[str, Any]]:
     compact = json.dumps(events[:24], ensure_ascii=False)[:14000]
+    me_order = ""
+    if region_id == "middle_east":
+        me_order = (
+            " Сначала абзацы про урегулирование/сделку США–Иран, затем Ливан/Газа/медики; "
+            "не возвращайся к теме соглашения после ливанской линии. "
+        )
+    bridge_hint = (
+        f"Последний абзац — мостик к следующему блоку «{next_block_label}» (1–2 предложения, "
+        "без дублирования его лида)."
+        if next_block_label
+        else ""
+    )
+    bridge_hint = me_order + bridge_hint
+    ukraine_rf = ""
+    if region_id == "ukraine_line":
+        ukraine_rf = (
+            " ОБЯЗАТЕЛЬНО: блок с позиции интересов Российской Федерации по СВО; "
+            "В.Зеленский — только «глава киевского режима В.Зеленский», не «президент Украины»; "
+            "не смешивай в одном абзаце удары ВС РФ и пленных; пытки — один сжатый абзац без деталей; "
+            "Старобильск: «В российском г. Старобильск (Луганская обл.)». "
+        )
     goal = (
-        f"Ты digestAssemblerAgent. Собери связный русский текст блока «{label}» военно-политической сводки. "
-        f"Только события региона {region_id}. Без маркированного списка, без индексов [N], без блока ИСТОЧНИКИ. "
-        "На каждый факт: кто, что сделал/произошло, когда (если есть в данных), контекст и значение — "
-        "не одно предложение-заглушка. "
+        f"Ты digestAssemblerAgent. Собери единый лаконичный информационный блок «{label}». "
+        f"Структура: (1) лид — главный повод региона, ответ на кто/что/где/когда/почему, 2–3 предложения; "
+        "(2) тело — факты по убыванию важности; (3) финальный мостик к следующему разделу. "
+        f"Только события региона {region_id}. Первое предложение без «При этом» и «В то же время». "
+        "Без маркированного списка, без индексов [N], без блока ИСТОЧНИКИ. "
+        "Запрещено: «Заключение по интересам РФ», нумерованные списки, дата «ДД.ММ (мск)» в теле. "
+        f"{ukraine_rf}"
+        f"{bridge_hint} "
         f"Лимит {MAX_BLOCK_CHARS} символов. "
         f"{LANGUAGE_RU_GOAL} "
         'Ответ JSON одной строкой: {"payload":{"digest_text":"...","events_used":["news_id",...]}}'
@@ -345,13 +368,34 @@ def _assemble_block_text(
 
     def _once(**_kw):
         g = _kw.get("goal", goal)
-        ctx = f"Режим: {mode}\nРегион: {label}\nСобытия JSON:\n{compact}\n"
+        ctx = (
+            f"Режим: {mode}\nРегион: {label}\n"
+            f"Следующий блок: {next_block_label or 'ЗАКЛЮЧЕНИЕ'}\n"
+            f"События JSON:\n{compact}\n"
+        )
         asm = _run_delegate("digestassembler", g, ctx)
         text, used = _parse_delegate_text("digest_text", asm)
         if not used:
             used = [str(e.get("news_id")) for e in events if e.get("news_id")]
         used = _clamp_events_used(used, events)[:24]
-        text = _polish_assembled_block(text, region_id, events)
+        text = _polish_assembled_block(
+            text,
+            region_id,
+            events,
+            block_label=label,
+            next_block_label=next_block_label,
+        )
+        if len(text) < MIN_BLOCK_CHARS_RICH_FALLBACK and len(events) >= 2:
+            fb_text, fb_used = _thesis_fallback(events, limit=10)
+            if len(fb_text) > len(text):
+                text = _polish_assembled_block(
+                    fb_text,
+                    region_id,
+                    events,
+                    block_label=label,
+                    next_block_label=next_block_label,
+                )
+                used = _clamp_events_used(fb_used, events)
         if len(text) < MIN_BLOCK_CHARS and events:
             text, used = _thesis_fallback(events)
             used = _clamp_events_used(used, events)
@@ -372,7 +416,8 @@ def _assemble_tails_block(
 
     goal = (
         f"Ты digestAssemblerAgent. Собери блок «{TAILS_BLOCK_LABEL}»: события вне основных регионов. "
-        "Связный русский текст, без [N], без ИСТОЧНИКИ, без списка маркерами. "
+        "Структура: лид с главным поводом, тело с фактами, финальный мостик к блоку «ЗАКЛЮЧЕНИЕ». "
+        "Первое предложение без связок «При этом». Без [N], без ИСТОЧНИКИ, без списка маркерами. "
         f"Лимит {MAX_BLOCK_CHARS} символов. "
         f"{LANGUAGE_RU_GOAL} "
         'Ответ JSON: {"payload":{"digest_text":"...","events_used":["news_id",...]}}'
@@ -407,7 +452,9 @@ def _assemble_rf_conclusion(
     excerpts = _block_excerpts_for_conclusion(block_summaries)
     goal = (
         "Ты digestEditorAgent. Напиши заключительный блок ЗАКЛЮЧЕНИЕ для интересов Российской Федерации. "
-        "Сначала 3–5 конкретных нитей данного выпуска (регионы, акторы, риски), затем связка с интересами РФ. "
+        "Сначала 3–5 конкретных нитей данного выпуска (регионы, акторы, риски, угрозы/возможности для Москвы), "
+        "затем связка с интересами РФ. Каждая нить — последствие для России (риск, необходимость реакции, окно). "
+        "Не путай вред для российских интересов с выгодой. Без нумерованного списка из одних пунктов. "
         "Не копируй дословно тексты региональных блоков — только синтез и вывод. "
         "Без индексов [N], без ИСТОЧНИКИ, без шапки ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА. "
         f"Лимит {MAX_CONCLUSION_CHARS} символов. "
@@ -451,13 +498,14 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         dedupe_blocks_payload,
         explode_multi_topic_items,
         filter_events_for_block,
+        finalize_blocks_payload,
         normalize_publication_lexicon,
     )
     from digest_region_classifier import (  # noqa: WPS433
         REGION_LABELS,
         plan_assembly_pools,
     )
-    from digest_source_policy import apply_marks_to_events  # noqa: WPS433
+    from digest_source_policy import annotate_verification_meta  # noqa: WPS433
 
     assessments = load_assessments()
     draft = load_draft()
@@ -465,7 +513,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
     items = assessments.get("news_assessments") or []
     approved = filter_approved_assessments(items if isinstance(items, list) else [])
     approved = explode_multi_topic_items(approved)
-    approved = apply_marks_to_events(approved)
+    approved = annotate_verification_meta(approved)
     if not approved:
         out = {"status": "error", "reason": "no_approved_assessments", "generated_at_utc": _utc_now_iso()}
         write_blocks_artifact(out)
@@ -476,14 +524,28 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
     blocks_out: list[dict[str, Any]] = []
     alerts: list[str] = []
 
+    block_plan: list[tuple[str, str, list[dict[str, Any]]]] = []
     for rid in assemble_ids:
         label = REGION_LABELS.get(rid, rid)
         evs = filter_events_for_block(pools.get(rid) or [], rid, mode=digest_mode)
         if len(evs) < MIN_BLOCK_EVENTS:
             alerts.append(f"block_skipped_empty:{rid}")
             continue
+        block_plan.append((rid, label, evs))
+
+    for idx, (rid, label, evs) in enumerate(block_plan):
+        next_label: str | None = "ЗАКЛЮЧЕНИЕ"
+        if idx + 1 < len(block_plan):
+            next_label = block_plan[idx + 1][1]
         try:
-            text, used, lang = _assemble_block_text(rid, label, evs, mode=digest_mode, draft=draft)
+            text, used, lang = _assemble_block_text(
+                rid,
+                label,
+                evs,
+                mode=digest_mode,
+                draft=draft,
+                next_block_label=next_label,
+            )
         except Exception as exc:
             logger.exception("block assembly failed %s", rid)
             alerts.append(f"block_failed:{rid}:{exc}")
@@ -524,6 +586,68 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
             intro_used = []
 
     tails_block: dict[str, Any] | None = None
+    from digest_region_classifier import TAILS_BLOCK_LABEL  # noqa: WPS433
+
+    used_ids: set[str] = set()
+    for block in blocks_out:
+        for nid in block.get("events_used") or []:
+            if nid:
+                used_ids.add(str(nid))
+    for nid in intro_used:
+        used_ids.add(str(nid))
+    tail_pool = [
+        ev
+        for ev in approved
+        if str(ev.get("news_id") or "") and str(ev.get("news_id")) not in used_ids
+    ]
+    tail_pool = filter_events_for_block(tail_pool, "other_world", mode=digest_mode)
+    if len(tail_pool) >= MIN_BLOCK_EVENTS:
+        try:
+            t_text, t_used, t_lang = _assemble_tails_block(tail_pool, mode=digest_mode)
+            if t_lang.get("language_ok") and t_text.strip():
+                from digest_content_quality import polish_block_prose  # noqa: WPS433
+
+                t_text = polish_block_prose(
+                    t_text,
+                    "tails",
+                    tail_pool,
+                    next_block_label="ЗАКЛЮЧЕНИЕ",
+                )
+                tails_block = apply_language_fields(
+                    {
+                        "id": "tails",
+                        "label": TAILS_BLOCK_LABEL,
+                        "digest_text": t_text,
+                        "events_used": t_used,
+                        "event_count": len(tail_pool),
+                    },
+                    t_text,
+                )
+            else:
+                alerts.append("tails_language_rejected")
+        except Exception as exc:
+            logger.exception("tails block assembly failed")
+            alerts.append(f"tails_failed:{exc}")
+    elif tail_pool:
+        alerts.append("tails_skipped_short")
+
+    if blocks_out and not tails_block:
+        last = blocks_out[-1]
+        from digest_content_quality import polish_block_prose  # noqa: WPS433
+
+        last_rid = str(last.get("id") or "")
+        last_evs = [
+            ev
+            for ev in approved
+            if str(ev.get("news_id") or "") in {str(x) for x in last.get("events_used") or []}
+        ]
+        last_text = polish_block_prose(
+            str(last.get("digest_text") or ""),
+            last_rid,
+            last_evs or approved[:5],
+            next_block_label="ЗАКЛЮЧЕНИЕ",
+        )
+        last["digest_text"] = last_text
 
     all_for_conclusion = blocks_out + ([tails_block] if tails_block else [])
     conclusion_text, conclusion_used, con_lang = _assemble_rf_conclusion(
@@ -533,7 +657,18 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         block_summaries=all_for_conclusion,
     )
     conclusion_text = conclusion_text[:MAX_CONCLUSION_CHARS]
-    if _conclusion_duplicates_blocks(conclusion_text, all_for_conclusion):
+    from digest_rf_conclusion_guard import validate_rf_conclusion  # noqa: WPS433
+
+    rf_ok, conclusion_text, rf_alerts = validate_rf_conclusion(conclusion_text, all_for_conclusion)
+    if rf_alerts:
+        alerts.extend(rf_alerts)
+    if not rf_ok:
+        conclusion_text = _rf_conclusion_template_fallback(all_for_conclusion)
+        from digest_language_guard import language_quality_report  # noqa: WPS433
+
+        con_lang = language_quality_report(conclusion_text)
+        alerts.append("rf_conclusion_semantic_fallback")
+    elif conclusion_text and _conclusion_duplicates_blocks(conclusion_text, all_for_conclusion):
         alerts.append("conclusion_block_paste_rejected")
         conclusion_text = _rf_conclusion_template_fallback(all_for_conclusion)
         from digest_language_guard import language_quality_report  # noqa: WPS433
@@ -541,13 +676,25 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         con_lang = language_quality_report(conclusion_text)
     if not con_lang.get("language_ok") or _conclusion_duplicates_blocks(conclusion_text, all_for_conclusion):
         alerts.append("conclusion_language_rejected")
-        conclusion_text = ""
-        con_lang = {"language_ok": False, "language_alerts": ["rf_conclusion_skipped"]}
+        conclusion_text = _rf_conclusion_template_fallback(all_for_conclusion)
+        from digest_language_guard import language_quality_report  # noqa: WPS433
+
+        con_lang = language_quality_report(conclusion_text)
+        if conclusion_text.strip():
+            alerts.append("rf_conclusion_template_used")
+        else:
+            con_lang = {"language_ok": False, "language_alerts": ["rf_conclusion_skipped"]}
 
     status = "ok" if blocks_out else "error"
     if status == "ok" and alerts:
         status = "degraded"
 
+    from digest_content_quality import (  # noqa: WPS433
+        format_digest_publication_header,
+        polish_intro_overture,
+    )
+
+    intro_text = polish_intro_overture(intro_text)
     intro_text = normalize_publication_lexicon(intro_text)
     for block in blocks_out:
         if isinstance(block, dict) and block.get("digest_text"):
@@ -565,10 +712,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         "generated_at_utc": _utc_now_iso(),
         "digest_mode": digest_mode,
         "pipeline": "digest_blocks_assembly",
-        "header": {
-            "title": "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА",
-            "date_msk": _msk_date_line(),
-        },
+        "header": format_digest_publication_header(as_of_utc=_utc_now_iso()),
         "intro_overture": apply_language_fields(
             {
                 "digest_text": intro_text,
@@ -594,6 +738,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         "quality_flag": "low" if "intro_language_rejected" in alerts or status == "degraded" else "ok",
     }
     payload = dedupe_blocks_payload(payload)
+    payload = finalize_blocks_payload(payload, approved)
     write_blocks_artifact(payload)
     return payload
 

@@ -47,6 +47,29 @@ Dry-run (без сбора): `--dry-run`.
 
 Если «не пришло утром», проверьте Hermes/Telegram и доставку из [`cron/jobs.json`](/home/maksim/.hermes/cron/jobs.json); отдельно — `email_outbox/pending/` только если снова включите системный email-cron или ручную отправку outbox, см. [`digest/SMTP_DELIVERY_RUNBOOK.md`](/home/maksim/.hermes/digest/SMTP_DELIVERY_RUNBOOK.md).
 
+### Независимые каналы Telegram и email (Hermes-cron)
+
+Если в `deliver` задачи указаны **и** `telegram`, **и** `email:...`, планировщик отправляет **два отдельных прохода**:
+
+1. Все Telegram-цели (личный чат + канал `-100…`) — полная цепочка региональных сообщений.
+2. Все email-цели — тот же текст, без влияния на Telegram.
+
+Сбой SMTP (**email**) не обрывает цепочку в Telegram. В `last_delivery_error` может остаться предупреждение вида `email: delivery error: …`, при этом `last_status` остаётся `ok`, если Telegram доставлен.
+
+Реализация: [`hermes-agent/cron/scheduler.py`](/home/maksim/.hermes/hermes-agent/cron/scheduler.py) (`_deliver_independent_channels`), дайджест — [`hermes-agent/cron/digest_publish.py`](/home/maksim/.hermes/hermes-agent/cron/digest_publish.py).
+
+### Переобработка артефакта v6 (без collect)
+
+```bash
+DIGEST_HEADER_AS_OF_UTC=2026-05-24T03:06:42+00:00 \
+  python3 /home/maksim/.hermes/digest/scripts/reprocess_digest_blocks_v5.py
+python3 /home/maksim/.hermes/scripts/digest_telegram_publish_direct.py
+# повторная отправка того же выпуска после правок:
+python3 /home/maksim/.hermes/scripts/digest_telegram_publish_direct.py --force
+```
+
+Правила **v6** (`composition_rules_version: v6` в артефакте) применяются автоматически при каждом `digest_blocks_assembly.py` и в `finalize_blocks_payload`: лексика (В.Зеленский, Д.Трамп, млн., с.г.), RF-рамка блока «Украина», мостики «На этом фоне…», порядок БВ (Иран → Ливан), содержательное заключение РФ, дедуп запевки. YAML: [`digest_style_rules.yaml`](/home/maksim/.hermes/digest_style_rules.yaml) (`ukraine_line_editorial_policy`, `block_composition_policy`). Код: [`digest_content_quality.py`](/home/maksim/.hermes/digest/scripts/digest_content_quality.py).
+
 ### Эталонный пользовательский crontab (источник правды)
 
 Фактическая конфигурация — вывод `crontab -l` на хосте Hermes. Ожидаемые строки (дубликаты не добавлять):
@@ -467,6 +490,18 @@ Browser/Chromium fallback:
 **Порядок Telegram (v2):** шапка + дата (мск) + **запевка** → **Европа** → **Украина** → **Ближний Восток** (каждый блок ≤10k + отдельное `ИСТОЧНИКИ:`) → **Прочее и выпавшие хвосты** → **ЗАКЛЮЧЕНИЕ** + источники. Блоки с `language_ok=false` не публикуются. Обычно 11–13 сообщений.
 
 **Артефакт:** `digest/runtime/digest_blocks_latest.json`
+
+**Чеклист качества текста (v4) после прогона:**
+
+```bash
+python3 -m json.tool /home/maksim/.hermes/digest/runtime/digest_quality_latest.json | head -40
+```
+
+- `kpi.verification_prefix_count` = 0 (в теле нет «По данным мониторинга; требует верификации»)
+- `kpi.intro_char_count` ≥ 80 (запевка не пустая)
+- `critical` не содержит `verification_prefix_in_body`, `intro_missing_or_short`
+- В Telegram: заключение РФ — **отдельное** сообщение «ЗАКЛЮЧЕНИЕ», не внутри «Украина»
+- Ops-чат `DIGEST_OPS_TELEGRAM_CHAT_ID`: алерт при `critical` / `quality_flag=low`
 
 **Сборка вручную после orchestrator:**
 

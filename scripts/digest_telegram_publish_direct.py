@@ -44,40 +44,42 @@ def _deliver_parts_via_bot_api(
     *,
     prefix: str = "",
     idem_prefix: str = "digest",
+    artifact_id: str | None = None,
+    force: bool = False,
 ) -> int:
     """Send each non-empty part via digest_telegram_send.py (urllib Bot API)."""
-    tmpdir = _HERMES / "digest/runtime/telegram_publish_parts"
-    tmpdir.mkdir(parents=True, exist_ok=True)
-    sent = 0
-    stamp = int(time.time())
+    sys.path.insert(0, str(_HERMES / "digest" / "scripts"))
+    from digest_telegram_bot_delivery import deliver_parts_via_bot_api  # noqa: WPS433
+
+    stamped: list[str] = []
     for idx, part in enumerate(parts):
         if not part or not part.strip():
             continue
         text = (prefix + part) if idx == 0 and prefix else part
-        path = tmpdir / f"{idem_prefix}_{stamp}_{idx}.txt"
-        path.write_text(text, encoding="utf-8")
-        key = f"{idem_prefix}-{stamp}-{idx}"
-        proc = subprocess.run(
-            [
-                sys.executable,
-                str(_HERMES / "digest/scripts/digest_telegram_send.py"),
-                "--file",
-                str(path),
-                "--idempotency-key",
-                key,
-            ],
-            cwd=str(_HERMES),
-            env=os.environ.copy(),
-            check=False,
-        )
-        if proc.returncode != 0:
-            return proc.returncode
-        sent += 1
-        time.sleep(1.0)
+        stamped.append(text)
+    sent, err = deliver_parts_via_bot_api(
+        stamped,
+        hermes_home=_HERMES,
+        artifact_id=artifact_id,
+        idem_prefix=idem_prefix,
+        force=force,
+    )
+    if err:
+        return 1
     return 0 if sent else 3
 
 
 def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Принудительная отправка (новый idempotency-key даже для того же выпуска)",
+    )
+    args = parser.parse_args()
+
     _apply_publish_env()
 
     from cron.digest_publish import (  # noqa: WPS433
@@ -106,13 +108,11 @@ def main() -> int:
 
     if region_blocks_publish_enabled():
         blocks = load_blocks_if_fresh()
+        if not blocks and args.force:
+            blocks_path = _HERMES / "digest" / "runtime" / "digest_blocks_latest.json"
+            if blocks_path.is_file():
+                blocks = json.loads(blocks_path.read_text(encoding="utf-8"))
         if blocks:
-            err = deliver_region_blocks_to_job(job, blocks_payload=blocks, skip_if_duplicate=False)
-            if not err:
-                n = len(format_region_delivery_messages(blocks))
-                print(f"## DIGEST_TELEGRAM_PUBLISHED ok=True region_blocks messages={n}", flush=True)
-                return 0
-            print(f"region blocks scheduler delivery failed: {err}", file=sys.stderr)
             _setup_telegram_bot_env(job)
             parts: list[str] = []
             for body, sources in format_region_delivery_messages(blocks):
@@ -120,14 +120,51 @@ def main() -> int:
                     parts.append(body)
                 if sources and sources.strip():
                     parts.append(sources)
-            rc = _deliver_parts_via_bot_api(parts, prefix=prefix, idem_prefix="region-blocks")
+            artifact_id = str(
+                blocks.get("generated_at_utc")
+                or (blocks.get("header") or {}).get("generated_at_utc")
+                or ""
+            ).strip() or None
+            rc = _deliver_parts_via_bot_api(
+                parts,
+                prefix=prefix,
+                idem_prefix="region-blocks",
+                artifact_id=artifact_id,
+                force=args.force,
+            )
             if rc == 0:
+                from cron.digest_publish import (  # noqa: WPS433
+                    _deliver_email_digest_body,
+                    record_region_blocks_publish,
+                )
+                from digest_publish_format import format_digest_email_body  # noqa: WPS433
+
+                record_region_blocks_publish(job, blocks_payload=blocks)
+                email_body, email_sources = format_digest_email_body(blocks, hermes_home=_HERMES)
+                combined = email_body
+                if email_sources:
+                    combined = f"{email_body}\n\n{email_sources}".strip()
+                email_err = _deliver_email_digest_body(job, combined)
                 print(
                     f"## DIGEST_TELEGRAM_PUBLISHED ok=True region_blocks bot_api parts={len(parts)}",
                     flush=True,
                 )
+                if email_err:
+                    print(f"## DIGEST_EMAIL_WARN {email_err}", flush=True)
+                else:
+                    print("## DIGEST_EMAIL_PUBLISHED ok=True", flush=True)
                 return 0
-            print(f"region blocks bot_api failed rc={rc}", file=sys.stderr)
+            err, primary_ok = deliver_region_blocks_to_job(
+                job,
+                blocks_payload=blocks,
+                skip_if_duplicate=False,
+                force_telegram=args.force,
+            )
+            if primary_ok:
+                n = len(format_region_delivery_messages(blocks))
+                print(f"## DIGEST_TELEGRAM_PUBLISHED ok=True region_blocks messages={n}", flush=True)
+                return 0
+            print(f"region blocks delivery failed: bot_api rc={rc}; scheduler: {err}", file=sys.stderr)
 
     raw = load_editorial_for_direct_delivery()
     if not raw:

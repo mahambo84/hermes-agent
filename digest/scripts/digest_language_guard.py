@@ -22,7 +22,7 @@ _EN_MARKERS = re.compile(
 
 # * Явные непереведённые вставки в русском тексте сводки.
 _FORBIDDEN_LOANWORDS = re.compile(
-    r"\b(outright|USCIS)\b",
+    r"\b(outright|USCIS|apprehended|disruptions?)\b",
     re.I,
 )
 

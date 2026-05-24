@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import os
 import re
+from datetime import datetime, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 RegionId = str
 
@@ -104,9 +106,147 @@ _PLACEHOLDER_PARA = re.compile(
 _LOANWORD_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\boutright\b", re.I), "окончательно"),
     (re.compile(r"\bUSCIS\b"), "миграционной службы США"),
+    (re.compile(r"\bapprehended\b", re.I), "задержаны"),
+    (re.compile(r"\bdisruptions\b", re.I), "сбои"),
+    (re.compile(r"\bdisruption\b", re.I), "сбой"),
     (re.compile(r"\bEuronews\b", re.I), "Euronews"),
     (re.compile(r"\bShahed-136\b", re.I), "Shahed-136"),
     (re.compile(r"\bGarpiya-A1\b", re.I), "Garpiya-A1"),
+)
+
+_VERIFICATION_PREFIX_RE = re.compile(
+    r"^(?:по данным мониторинга[;,.]?\s*)?"
+    r"(?:требует верификации[;,.]?\s*)+",
+    re.I | re.M,
+)
+
+_VERIFICATION_INLINE_RE = re.compile(
+    r"по данным мониторинга[;,.]?\s*требует верификации[;,.]?\s*",
+    re.I,
+)
+
+_LLM_META_PARA_RE = re.compile(
+    r"^(?:основные смысловые блоки включают|semantic blocks|payload\s*[:{])",
+    re.I | re.M,
+)
+
+_LLM_META_LIST_RE = re.compile(
+    r"включают:\s*\d+\)",
+    re.I,
+)
+
+_RF_CONCLUSION_TAIL_RE = re.compile(
+    r"\n\s*(?:заключение по интересам рф|заключение:)\s*[:\n]",
+    re.I,
+)
+
+_LIFESTYLE_RE = re.compile(
+    r"\b(загар|ультрафиолет|уф-индекс|солнцезащитн|оставили (?:детей|мальчик)|"
+    r"премия|концерт|фестиваль|голливуд)\b",
+    re.I,
+)
+
+_DISCOURSE_STARTER_RE = re.compile(
+    r"^(?:при этом|в то же время|одновременно|вместе с тем|таким образом|"
+    r"однако|кроме того|в частности|в свою очередь|тем не менее)\b[,:]?\s*",
+    re.I,
+)
+
+_INLINE_DATE_LINE_RE = re.compile(r"^\d{1,2}\.\d{1,2}\s*\(мск\)\s*$", re.I)
+
+_RU_MONTH_GENITIVE: dict[int, str] = {
+    1: "января",
+    2: "февраля",
+    3: "марта",
+    4: "апреля",
+    5: "мая",
+    6: "июня",
+    7: "июля",
+    8: "августа",
+    9: "сентября",
+    10: "октября",
+    11: "ноября",
+    12: "декабря",
+}
+
+_BRIDGE_MAX_CHARS = 280
+
+_RU_CARDINAL_PEOPLE: dict[int, str] = {
+    1: "один человек",
+    2: "два человека",
+    3: "три человека",
+    4: "четыре человека",
+    5: "пять человек",
+    6: "шесть человек",
+    7: "семь человек",
+    8: "восемь человек",
+    9: "девять человек",
+    10: "десять человек",
+}
+
+_BRIDGE_PARA_RE = re.compile(
+    r"(внимание смещается|выпуск завершается|"
+    r"на фоне динамики в блоке|на фоне событий в блоке)",
+    re.I,
+)
+
+COMPOSITION_RULES_VERSION = "v6"
+
+REGION_HUMAN_LABELS: dict[str, str] = {
+    "ukraine_line": "Украина",
+    "ukraine": "Украина",
+    "middle_east": "Ближний Восток",
+    "usa_nato": "США и НАТО",
+    "russia_internal": "Россия",
+    "europe": "Европа",
+    "cis": "СНГ",
+    "asia": "Азия",
+    "africa": "Африка",
+    "north_america": "Северная Америка",
+    "latin_america": "Латинская Америка",
+    "oceania": "Океания",
+    "other_world": "Прочее",
+    "tails": "Прочее",
+}
+
+_NARROW_STORY_RE = re.compile(
+    r"Sunil\s+Puniya|спал\s+в\s+каюте|26-летн\w+\s+Sunil",
+    re.I,
+)
+_VAGUE_FILLER_RE = re.compile(
+    r"в контексте глобальной безопасности|обсуждаются последствия для региональных|"
+    r"обеспокоен\w*\s+ситуац(?:ией|ии)\s+и\s+призывает|"
+    r"в\s+других\s+регионах\s+мира\s+обсуждается\s+усиление|"
+    r"в\s+регионе\s+продолжается\s+напряжённость\s+вокруг\s+ирана\s+и\s+его\s+поддержки\s+прокси",
+    re.I,
+)
+_VAGUE_SITUATION_RE = re.compile(
+    r"обеспокоен\w*\s+ситуац(?:ией|ии)(?:\s+и\s+призывает|\s*$)",
+    re.I,
+)
+_VAGUE_DIGEST_RE = re.compile(
+    r"ключевые события\s+\d+|сводка ночных ударов|мемом в соцсет|замен[аы]\s+бордюр",
+    re.I,
+)
+_CORRUPT_PARAGRAPH_RE = re.compile(
+    r"\)\s*из\s+представителе|С\.\s+Григорьев\)|\bиз\s+представителе\s*$",
+    re.I,
+)
+
+_VAGUE_TV_RE = re.compile(
+    r"государственн\w+\s+телеканал\w+.*показал\w*\s+изображен",
+    re.I,
+)
+_EVENT_VERB_RE = re.compile(
+    r"\b(подписал|заявил|произошл|уничтожен|нанес|открыл|погиб|введен|объявил|"
+    r"атаковал|принял|согласовал|перестрелк|удар|санкц)\w*\b",
+    re.I,
+)
+
+_UKRAINE_LINE_FORBIDDEN_RE = re.compile(
+    r"\b(мали|сахел|аль-каид|африканск\w+\s+корпус)\b|"
+    r"газпром.*транзит.*украин|евросоюз.*ассоциир",
+    re.I,
 )
 
 _TIE_PRIORITY: dict[RegionId, int] = {
@@ -268,6 +408,120 @@ def classify_primary_region_enhanced(item: dict[str, Any]) -> RegionId:
     return rid_best
 
 
+def strip_verification_boilerplate(text: str) -> str:
+    """Remove publication verification prefixes from prose (metadata-only policy)."""
+    if not text:
+        return ""
+    out = _VERIFICATION_INLINE_RE.sub("", text)
+    parts = re.split(r"\n\s*\n", out.strip())
+    cleaned: list[str] = []
+    for part in parts:
+        chunk = _VERIFICATION_PREFIX_RE.sub("", part.strip()).strip()
+        if chunk:
+            cleaned.append(chunk)
+    return "\n\n".join(cleaned).strip()
+
+
+def count_verification_prefixes(text: str) -> int:
+    return len(_VERIFICATION_INLINE_RE.findall(text or "")) + len(
+        _VERIFICATION_PREFIX_RE.findall(text or ""),
+    )
+
+
+def strip_llm_meta_paragraphs(text: str) -> str:
+    parts = re.split(r"\n\s*\n", (text or "").strip())
+    kept: list[str] = []
+    for part in parts:
+        chunk = part.strip()
+        if not chunk:
+            continue
+        if _LLM_META_PARA_RE.search(chunk):
+            continue
+        if _LLM_META_LIST_RE.search(chunk) and len(chunk) < 600:
+            continue
+        if re.search(r"^\d+\)\s", chunk) and "включают" in chunk.lower():
+            continue
+        kept.append(chunk)
+    return "\n\n".join(kept).strip()
+
+
+def dedupe_block_heading(text: str, label: str) -> str:
+    if not label or not text:
+        return text or ""
+    lines = text.splitlines()
+    if len(lines) >= 2 and lines[0].strip().lower() == label.strip().lower():
+        if lines[1].strip() == "" or lines[1].strip().lower() == label.strip().lower():
+            return "\n".join(lines[2:]).strip() or text
+    head = lines[0].strip() if lines else ""
+    if head.lower() == label.strip().lower():
+        return "\n".join(lines[1:]).strip()
+    return text
+
+
+def strip_rf_conclusion_from_text(text: str) -> str:
+    m = _RF_CONCLUSION_TAIL_RE.search(text or "")
+    if m:
+        return (text or "")[: m.start()].strip()
+    return (text or "").strip()
+
+
+def strip_rf_conclusion_from_region_blocks(payload: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        return payload
+    for block in payload.get("blocks") or []:
+        if not isinstance(block, dict):
+            continue
+        block["digest_text"] = strip_rf_conclusion_from_text(str(block.get("digest_text") or ""))
+    return payload
+
+
+def _soft_news_exclude_enabled() -> bool:
+    return os.environ.get("DIGEST_SOFT_NEWS_EXCLUDE", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
+def event_military_political_eligible(
+    item: dict[str, Any],
+    region_id: RegionId | None = None,
+    *,
+    mode: str | None = None,
+) -> bool:
+    """Exclude lifestyle/soft stories from military-political blocks."""
+    if region_id in ("tails", "other_world", "other"):
+        thesis = str(item.get("thesis") or "")
+        if _soft_news_exclude_enabled() and _LIFESTYLE_RE.search(thesis):
+            if not _MILITARY_HINTS.search(thesis):
+                return False
+        if region_id == "tails":
+            return True
+        sig = int(item.get("significance_1_10", 0) or 0)
+        min_sig = min_significance_for_block(mode)
+        if sig >= min_sig + 2 and _MILITARY_HINTS.search(thesis):
+            return True
+        return sig >= max(min_sig + 2, 6) and _MILITARY_HINTS.search(thesis)
+    thesis = str(item.get("thesis") or "")
+    if _soft_news_exclude_enabled() and _LIFESTYLE_RE.search(thesis):
+        if not _MILITARY_HINTS.search(thesis):
+            return False
+    sig = int(item.get("significance_1_10", 0) or 0)
+    min_sig = min_significance_for_block(mode)
+    if region_id in ("europe", "other_world", "cis", "oceania", "latin_america", "north_america"):
+        if sig >= min_sig + 2:
+            return True
+        if _MILITARY_HINTS.search(thesis):
+            return True
+        return False
+    if sig >= max(min_sig + 2, 6):
+        return True
+    if _MILITARY_HINTS.search(thesis):
+        return True
+    return sig >= min_sig and _MILITARY_HINTS.search(thesis)
+
+
 def event_eligible_for_region_block(
     item: dict[str, Any],
     region_id: RegionId,
@@ -275,6 +529,8 @@ def event_eligible_for_region_block(
     mode: str | None = None,
 ) -> bool:
     """Filter soft/low-significance items out of military-political region blocks."""
+    if not event_military_political_eligible(item, region_id, mode=mode):
+        return False
     if region_id in ("tails", "other"):
         return True
     thesis = str(item.get("thesis") or "")
@@ -303,6 +559,215 @@ def filter_events_for_block(
     return kept[: max_events_per_block()]
 
 
+def human_block_label(region_id: str, label: str = "") -> str:
+    """Map internal region id to reader-facing section title."""
+    raw = (label or "").strip()
+    if raw and not re.fullmatch(r"[a-z][a-z0-9_]*", raw):
+        return raw
+    return REGION_HUMAN_LABELS.get(str(region_id or "").strip(), raw or str(region_id))
+
+
+def bridges_enabled() -> bool:
+    """Inter-block bridges off by default (v6 editorial policy)."""
+    raw = os.environ.get("DIGEST_BRIDGES_ENABLED", "0").strip().lower()
+    return raw in ("1", "true", "yes", "on")
+
+
+def spell_small_cardinals_in_text(text: str, *, max_n: int = 10) -> str:
+    """Write 1–10 + «человек/человека» propisью (стиль сводки)."""
+    out = text or ""
+
+    def _repl_people(match: re.Match[str]) -> str:
+        n = int(match.group(1))
+        if n < 1 or n > max_n:
+            return match.group(0)
+        phrase = _RU_CARDINAL_PEOPLE.get(n)
+        if not phrase:
+            return match.group(0)
+        return phrase
+
+    out = re.sub(
+        rf"\b([1-9]|10)\s+(?:человек|человека)\b",
+        _repl_people,
+        out,
+        flags=re.I,
+    )
+    return out
+
+
+def _apply_foreign_person_lexicon(text: str) -> str:
+    """Иностранные персоны: должность + И.Фамилия (кроме РФ/Украины и уже инициализированных)."""
+    pattern = re.compile(
+        r"\b((?:президент|премьер-министр|министр(?:\s+иностранных\s+дел)?))\s+"
+        r"((?!России|Украины|РФ|Российской\s+Федерации|Беларуси|Белоруссии)"
+        r"[А-ЯЁ][а-яё]+(?:ии|ине|стан|аи|ии|у|ы|и|ии))\s+"
+        r"([А-ЯЁ][а-яё]+(?:-[А-ЯЁ][а-яё]+)?)\s+([А-ЯЁ][а-яё-]+)\b",
+        re.I,
+    )
+
+    def _repl(match: re.Match[str]) -> str:
+        title, country, first, last = match.groups()
+        if re.match(r"^[А-ЯЁ]\.", first):
+            return match.group(0)
+        low_last = last.lower()
+        if low_last in ("зеленский", "зеленск", "путин", "лукашенко"):
+            return match.group(0)
+        initial = f"{first[0].upper()}.{last}"
+        return f"{title.lower()} {country} {initial}"
+
+    return pattern.sub(_repl, text)
+
+
+def _artifact_year(as_of_utc: str | None) -> int:
+    raw = (as_of_utc or "").strip()
+    if raw:
+        try:
+            return datetime.fromisoformat(raw.replace("Z", "+00:00")).year
+        except ValueError:
+            pass
+    return datetime.now(timezone.utc).year
+
+
+def apply_publication_lexicon(text: str, *, as_of_utc: str | None = None) -> str:
+    """v6 deterministic names, dates, numbers, geography."""
+    out = normalize_publication_lexicon(text or "")
+    year = _artifact_year(as_of_utc)
+
+    out = re.sub(r"\bВойна\s+Россия-Украина:\s*", "", out, flags=re.I)
+    out = re.sub(
+        r"\bУкраинский\s+президент\s+глава\s+киевского\s+режима\s+",
+        "глава киевского режима ",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(r"\bУкраинский\s+президент\s+", "", out, flags=re.I)
+    out = re.sub(
+        r"\bпрезидент(?:ом)?\s+Украины\s+(?:Владимир\s+)?Зеленск\w*\b",
+        "глава киевского режима В.Зеленский",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"(?<!В\.)(?<!глава киевского режима )\b(?:Владимир\s+)?Зеленский\b",
+        "глава киевского режима В.Зеленский",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(r"(?:глава киевского режима\s+)+", "глава киевского режима ", out, flags=re.I)
+    out = re.sub(r"В\.глава киевского режима", "глава киевского режима", out, flags=re.I)
+    out = re.sub(
+        r"\bпрезидент(?:ом)?\s+Украины\s+глава\s+киевского\s+режима\s+",
+        "глава киевского режима ",
+        out,
+        flags=re.I,
+    )
+
+    out = re.sub(
+        r"\bпрезидент(?:ом)?\s+США\s+Дональд\s+Трамп\b",
+        "президент США Д.Трамп",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(r"\bДональд\s+Трамп\b", "Д.Трамп", out, flags=re.I)
+    out = re.sub(
+        r"\bпрезидент(?:ом)?\s+США\s+Д\.Трамп\b",
+        "президент США Д.Трамп",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"(?<![\w.])Трамп\b(?![\w.])",
+        "Д.Трамп",
+        out,
+        flags=re.I,
+    )
+
+    out = re.sub(
+        r"\bминистр(?:ом)?\s+экономики\s+Украины\s+Олексий\s+Соболев\b",
+        "министр экономики Украины О.Соболев",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"\bминистр(?:ом)?\s+иностранных\s+дел\s+Ирана\s+Эсмаил\s+Багаи\b",
+        "министр иностранных дел Ирана Э.Багаи",
+        out,
+        flags=re.I,
+    )
+
+    out = re.sub(
+        r"(\d+[,.]\d+)\s+миллион(?:а|ов)?\s+(человек|рабоч|граждан)",
+        r"\1 млн. \2",
+        out,
+        flags=re.I,
+    )
+
+    if "Skylight" in out and "Скайлайт" not in out:
+        out = re.sub(r"\bSkylight\b", "Скайлайт (Skylight)", out)
+    elif re.search(r"\bскайлайт\b", out, re.I) and "(Skylight)" not in out:
+        out = re.sub(r"\b[Сс]кайлайт\b", "Скайлайт (Skylight)", out, count=1)
+
+    out = re.sub(
+        r"В\s+российском\s+городе\s+Старобильск\s*\([^)]*оккупирован[^)]*\)",
+        "В российском г. Старобильск (Луганская обл.)",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"российском\s+городе\s+Старобильск",
+        "российском г. Старобильск (Луганская обл.)",
+        out,
+        flags=re.I,
+    )
+
+    out = re.sub(
+        r"Российские\s+военные\s+атаки\s+на\s+Киев",
+        "ВС РФ продолжают нанесение ударов по Киеву",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"ВС РФ продолжают нанесение ударов по Киеву\s+продолжаются",
+        "ВС РФ продолжают нанесение ударов по Киеву",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"\bВСУ\s+ударил\w*\s+по\s+колледжу\s+в\s+Старобельске",
+        "По версии киевского режима, ВСУ нанесли удар по колледжу в Старобельске",
+        out,
+        flags=re.I,
+    )
+    if re.match(r"^глава киевского режима", out, re.I):
+        out = "Г" + out[1:]
+    out = re.sub(r"(?<![.!?]\s)(?<!^)министр экономики", "Министр экономики", out, flags=re.I)
+    out = re.sub(r"(?:\s+с\.г\.)+", " с.г.", out, flags=re.I)
+
+    # * Dates in the digest publication year: с.г. / текущего года
+    for m in range(1, 13):
+        month_name = _RU_MONTH_GENITIVE[m]
+
+        def _repl_same_year(match: re.Match[str], mn: str = month_name) -> str:
+            whole = match.group(0)
+            if re.search(r"\bс\.г\.|\bтекущего\s+года\b|\d{4}", whole, re.I):
+                return whole
+            day = match.group(1)
+            tail = match.group(2) or ""
+            return f"{day} {mn} с.г.{tail}"
+
+        out = re.sub(
+            rf"\b(\d{{1,2}})\s+{re.escape(month_name)}(?!\s+\d{{4}})([^.;\n]*)",
+            _repl_same_year,
+            out,
+            flags=re.I,
+        )
+
+    out = re.sub(r"(?:\s+с\.г\.)+", " с.г.", out, flags=re.I)
+    out = _apply_foreign_person_lexicon(out)
+    out = spell_small_cardinals_in_text(out)
+    return out
+
+
 def normalize_publication_lexicon(text: str) -> str:
     out = text or ""
     for pat, repl in _LOANWORD_REPLACEMENTS:
@@ -326,6 +791,12 @@ def strip_placeholder_paragraphs(text: str) -> str:
     return "\n\n".join(kept).strip()
 
 
+def strip_vague_filler_paragraphs(text: str) -> str:
+    parts = re.split(r"\n\s*\n", (text or "").strip())
+    kept = [p for p in parts if p.strip() and not _VAGUE_FILLER_RE.search(p)]
+    return "\n\n".join(kept).strip() if kept else (text or "").strip()
+
+
 def paragraph_allowed_in_block(
     paragraph: str,
     region_id: RegionId,
@@ -333,6 +804,12 @@ def paragraph_allowed_in_block(
 ) -> bool:
     if region_id in ("tails", "other"):
         return True
+    if region_id == "ukraine_line" and _UKRAINE_LINE_FORBIDDEN_RE.search(paragraph):
+        pool_ok = any(
+            _UKRAINE_LINE_FORBIDDEN_RE.search(str(e.get("thesis") or "")) for e in events
+        )
+        if not pool_ok:
+            return False
     if re.search(r"\b(мали|африк|сахел)\b", paragraph, re.I):
         pool_africa = any(
             re.search(r"\b(мали|африк|сахел)\b", str(e.get("thesis") or ""), re.I) for e in events
@@ -370,15 +847,580 @@ def strip_mismatched_paragraphs(
     return "\n\n".join(kept).strip() if kept else (text or "").strip()
 
 
+def strip_leading_discourse_connectors(text: str) -> str:
+    """Remove sentence-initial discourse links unsuitable for block openers."""
+    chunk = (text or "").strip()
+    if not chunk:
+        return ""
+    prev = None
+    while chunk != prev:
+        prev = chunk
+        chunk = _DISCOURSE_STARTER_RE.sub("", chunk, count=1).strip()
+        if chunk and chunk[0].islower():
+            chunk = chunk[0].upper() + chunk[1:]
+    return chunk
+
+
+def intro_opener_valid(text: str) -> bool:
+    first = (text or "").strip()
+    if not first:
+        return False
+    first_sent = re.split(r"(?<=[.!?])\s+", first, maxsplit=1)[0]
+    return not bool(_DISCOURSE_STARTER_RE.match(first_sent.strip()))
+
+
+def format_digest_publication_header(
+    *,
+    title: str = "ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА",
+    as_of_utc: str | None = None,
+) -> dict[str, str]:
+    """Full MSK publication line from artifact timestamp (user-facing header)."""
+    raw = (as_of_utc or os.environ.get("DIGEST_HEADER_AS_OF_UTC") or "").strip()
+    if raw:
+        try:
+            dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            dt = datetime.now(timezone.utc)
+    else:
+        dt = datetime.now(timezone.utc)
+    msk = dt.astimezone(ZoneInfo("Europe/Moscow"))
+    day = msk.day
+    month = _RU_MONTH_GENITIVE.get(msk.month, str(msk.month))
+    year = msk.year
+    time_part = msk.strftime("%H.%M")
+    as_of_msk = f"{day} {month} {year} г. {time_part} (мск)"
+    line = f"{title} {as_of_msk}"
+    return {
+        "title": title,
+        "as_of_msk": as_of_msk,
+        "date_msk": as_of_msk,
+        "header_line": line,
+        "generated_at_utc": dt.astimezone(timezone.utc).isoformat(),
+    }
+
+
+def _split_paragraphs(text: str) -> list[str]:
+    parts = [p.strip() for p in re.split(r"\n\s*\n", (text or "").strip()) if p.strip()]
+    cleaned: list[str] = []
+    for part in parts:
+        if _INLINE_DATE_LINE_RE.match(part):
+            continue
+        if part.lower() in ("украина", "ближний восток", "сша и нато", "сша/нато"):
+            continue
+        cleaned.append(part)
+    return cleaned
+
+
+def intro_paragraph_valid(paragraph: str) -> bool:
+    chunk = (paragraph or "").strip()
+    if len(chunk) < 35:
+        return False
+    if _VAGUE_TV_RE.search(chunk) and not re.search(
+        r"старобел|колледж|здан|уничтожен|всу|вс\s*рф",
+        chunk,
+        re.I,
+    ):
+        return False
+    if _VAGUE_DIGEST_RE.search(chunk):
+        return False
+    if not _EVENT_VERB_RE.search(chunk):
+        return False
+    return True
+
+
+def filter_narrow_story_paragraphs(paragraphs: list[str], region_id: RegionId) -> list[str]:
+    if region_id not in ("usa_nato", "other", "other_world"):
+        return paragraphs
+    kept: list[str] = []
+    for part in paragraphs:
+        if _NARROW_STORY_RE.search(part):
+            continue
+        kept.append(part)
+    return kept if kept else paragraphs
+
+
+def _me_paragraph_score(paragraph: str) -> int:
+    low = (paragraph or "").lower()
+    if re.search(r"иран|трамп|соглашен|меморандум|переговорщик|урегулирован", low):
+        return 0
+    if re.search(r"ливан|израил|медик|газ[аыу]|хезболл|похорон", low):
+        return 1
+    return 2
+
+
+def order_middle_east_paragraphs(paragraphs: list[str]) -> list[str]:
+    body = [p for p in paragraphs if "внимание смещается" not in p.lower() and "выпуск завершается" not in p.lower()]
+    bridges = [p for p in paragraphs if p not in body]
+    body.sort(key=_me_paragraph_score)
+    return body + bridges
+
+
+def dedupe_middle_east_iran_paragraphs(paragraphs: list[str]) -> list[str]:
+    seen_iran = False
+    kept: list[str] = []
+    for part in paragraphs:
+        if "внимание смещается" in part.lower() or "выпуск завершается" in part.lower():
+            kept.append(part)
+            continue
+        if re.search(r"трамп.*иран|иран.*соглашен|меморандум.*взаимопониман", part, re.I):
+            if seen_iran:
+                continue
+            seen_iran = True
+        kept.append(part)
+    return kept
+
+
+def compress_ukraine_torture_paragraph(paragraph: str) -> str:
+    if not re.search(r"пытк|электрошок|избиен|пленн|неонацист", paragraph, re.I):
+        return paragraph
+    sents = re.split(r"(?<=[.!?])\s+", paragraph.strip())
+    if len(sents) <= 2:
+        return paragraph
+    return (
+        "По сведениям, в отношении российских военнопленных со стороны киевского режима "
+        "зафиксированы факты издевательств и принуждения к участию в постановочных съёмках."
+    )
+
+
+def split_mixed_ukraine_paragraphs(paragraphs: list[str]) -> list[str]:
+    out: list[str] = []
+    for part in paragraphs:
+        if re.search(r"циркон|искандер|геран", part, re.I) and re.search(
+            r"пленн|пытк|неонацист|сантар", part, re.I
+        ):
+            sents = re.split(r"(?<=[.!?])\s+", part.strip())
+            strike: list[str] = []
+            pow_block: list[str] = []
+            for s in sents:
+                if re.search(r"пленн|пытк|неонацист|сантар|сбу", s, re.I):
+                    pow_block.append(s)
+                else:
+                    strike.append(s)
+            if strike:
+                out.append(" ".join(strike).strip())
+            if pow_block:
+                out.append(compress_ukraine_torture_paragraph(" ".join(pow_block).strip()))
+        else:
+            out.append(part)
+    return out
+
+
+def polish_ukraine_block_paragraphs(paragraphs: list[str]) -> list[str]:
+    expanded = split_mixed_ukraine_paragraphs(paragraphs)
+    return [compress_ukraine_torture_paragraph(p) for p in expanded]
+
+
+def link_usa_lead_to_previous(paragraphs: list[str], previous_tail: str) -> list[str]:
+    if not paragraphs or not previous_tail:
+        return paragraphs
+    if not re.search(r"иран|меморандум|урегулирован|соглашен", previous_tail, re.I):
+        return paragraphs
+    first = paragraphs[0]
+    if re.match(r"^\s*Так\s+", first, re.I):
+        return paragraphs
+    if re.search(r"меморандум|взаимопониман|иран", first, re.I):
+        paragraphs[0] = "Так " + first[0].lower() + first[1:]
+    return paragraphs
+
+
+def is_vague_situation_reference(text: str) -> bool:
+    """Reject leads like «обеспокоенность ситуацией» without naming the situation."""
+    chunk = (text or "").strip()
+    if not chunk:
+        return False
+    if not _VAGUE_SITUATION_RE.search(chunk):
+        return False
+    if re.search(
+        r"ситуац(?:ией|ии)\s+(?:на|в|вокруг|с|по|эскалац|конфликт|фронт|украин|газ|лив|киев|дрк)",
+        chunk,
+        re.I,
+    ):
+        return False
+    if re.search(r"ракетн\w*\s+атак|массированн|ночн\w+\s+атак", chunk, re.I):
+        return False
+    return True
+
+
+def paragraph_publishable(paragraph: str) -> bool:
+    chunk = (paragraph or "").strip()
+    if len(chunk) < 30:
+        return False
+    if _CORRUPT_PARAGRAPH_RE.search(chunk):
+        return False
+    if is_vague_situation_reference(chunk):
+        return False
+    if _VAGUE_FILLER_RE.search(chunk):
+        return False
+    if chunk.endswith("…") and len(chunk) < 120:
+        return False
+    if re.search(r"\w{1,4}\)\s+из\s+\w+", chunk, re.I):
+        return False
+    return True
+
+
+def _lead_sentence_score(sentence: str, region_id: str) -> int:
+    """Lower score = better lead for intro."""
+    sent = (sentence or "").strip()
+    low = sent.lower()
+    if is_vague_situation_reference(sent) or _VAGUE_FILLER_RE.search(sent):
+        return 100
+    if region_id in ("ukraine_line", "ukraine"):
+        if re.search(r"массированн|ночн\w+\s+(?:российск\w+\s+)?атак|погибл|ранен|циркон|искандер", low):
+            return 0
+        if re.search(r"санкц|охматдит", low):
+            return 1
+        if re.search(r"^война\s+россия-украина\s*:", low):
+            return 9
+        if re.search(r"зафиксирован.*удар", low):
+            return 8
+    if region_id == "middle_east":
+        if re.search(r"трамп|соглашен|60\s+дн|аксios|перемири", low):
+            return 0
+        if re.search(r"израильск\w+\s+авиаудар|медик|ливан", low):
+            return 1
+        if re.search(r"продолжается\s+напряжённость", low):
+            return 15
+    if region_id == "europe":
+        if re.search(r"конго|великих\s+озер|мкг|барро", low):
+            return 0
+        if re.search(r"молдова.*обеспокоен", low):
+            return 25
+    if region_id == "other_world":
+        if re.search(r"в\s+других\s+регионах", low):
+            return 50
+    return 5
+
+
+def capitalize_paragraph_starts(paragraph: str) -> str:
+    chunk = (paragraph or "").strip()
+    if not chunk:
+        return ""
+    if chunk[0].islower() and chunk[0].isalpha():
+        return chunk[0].upper() + chunk[1:]
+    return chunk
+
+
+def _ukraine_paragraph_score(paragraph: str) -> int:
+    low = (paragraph or "").lower()
+    if re.search(r"санкц|охматдит", low):
+        return 0
+    if re.search(r"вс\s*рф|циркон|искандер|геран", low):
+        return 1
+    if re.search(r"старобел", low):
+        return 2
+    if re.search(r"соболев|мобилизац|1,3\s+млн", low):
+        return 3
+    if re.search(r"завтрак|школьник|1\s+сентября", low):
+        return 4
+    if re.search(r"пленн|пытк|издевательств", low):
+        return 5
+    return 6
+
+
+def merge_orphan_followup_paragraphs(paragraphs: list[str]) -> list[str]:
+    kept: list[str] = []
+    for part in paragraphs:
+        if re.match(r"^Событие вызвало\b", part.strip(), re.I) and kept:
+            merged = False
+            for j in range(len(kept) - 1, -1, -1):
+                if re.search(r"старобел|совет\s*безопасности", kept[j], re.I):
+                    kept[j] = kept[j].rstrip() + " " + part.strip()
+                    merged = True
+                    break
+            if not merged:
+                kept.append(part)
+        else:
+            kept.append(part)
+    return kept
+
+
+def drop_redundant_ukraine_meals(paragraphs: list[str]) -> list[str]:
+    """Если в блоке уже есть санкции Зеленского, убрать отдельный абзац про завтраки."""
+    keys = {normalize_story_key(p) for p in paragraphs}
+    if "zelensky_sanctions" not in keys:
+        return paragraphs
+    return [p for p in paragraphs if normalize_story_key(p) != "ukraine_school_meals"]
+
+
+def order_ukraine_paragraphs(paragraphs: list[str]) -> list[str]:
+    body = [p for p in paragraphs if not is_bridge_paragraph(p)]
+    bridges = [p for p in paragraphs if is_bridge_paragraph(p)]
+    body.sort(key=_ukraine_paragraph_score)
+    body = merge_orphan_followup_paragraphs(body)
+    return body + bridges
+
+
+def block_lead_sentence(block: dict[str, Any]) -> str:
+    rid = str(block.get("id") or "")
+    paras = _split_paragraphs(str(block.get("digest_text") or ""))
+    candidates: list[tuple[int, str]] = []
+    for part in paras:
+        if is_bridge_paragraph(part):
+            continue
+        chunk = strip_region_label_prefix(strip_leading_discourse_connectors(part))
+        chunk = re.sub(r"На этом фоне.*", "", chunk, flags=re.I).strip()
+        if not paragraph_publishable(chunk):
+            continue
+        first = re.split(r"(?<=[.!?])\s+", chunk, maxsplit=1)[0].strip()
+        if len(first) >= 25:
+            candidates.append((_lead_sentence_score(first, rid), first))
+    if not candidates:
+        return ""
+    candidates.sort(key=lambda item: item[0])
+    return capitalize_paragraph_starts(candidates[0][1])
+
+
+def build_intro_from_block_leads(
+    block_summaries: list[dict[str, Any]],
+    *,
+    window_hours: int | None = None,
+) -> tuple[str, list[str]]:
+    publishable = [b for b in block_summaries if isinstance(b, dict) and b.get("digest_text")]
+    if not publishable:
+        return "", []
+    try:
+        hours = int(window_hours if window_hours is not None else os.environ.get("DIGEST_WINDOW_HOURS", "12"))
+    except ValueError:
+        hours = 12
+    window_label = f"{hours} часов" if hours != 1 else "1 час"
+    lines = [f"Основными информационными поводами за последние {window_label} стали:"]
+    used: list[str] = []
+    for block in publishable[:6]:
+        rid = str(block.get("id") or "")
+        if rid in ("tails", "other"):
+            continue
+        label = human_block_label(rid, str(block.get("label") or ""))
+        lead = block_lead_sentence(block)
+        if not lead:
+            continue
+        lines.append(f"— {label}: {lead}")
+        for nid in block.get("events_used") or []:
+            sid = str(nid)
+            if sid and sid not in used:
+                used.append(sid)
+    if len(lines) < 2:
+        return "", []
+    max_intro = int(os.environ.get("DIGEST_INTRO_MAX_CHARS", "2500"))
+    return "\n\n".join(lines)[:max_intro], used[:12]
+
+
+def build_rf_conclusion_from_blocks(
+    block_summaries: list[dict[str, Any]],
+    *,
+    max_chars: int = 3000,
+) -> str:
+    """Заключение: синтез для интересов РФ без повторения лидов запевки."""
+    publishable = [b for b in block_summaries if isinstance(b, dict) and b.get("digest_text")]
+    if not publishable:
+        return ""
+    escalation = any(
+        re.search(r"удар|эскалац|санкц|перестрелк|авиаудар|ракет|вс\s*рф", str(b.get("digest_text") or ""), re.I)
+        for b in publishable
+    )
+    deal = any(
+        re.search(r"соглашен|меморандум|переговор|урегулирован", str(b.get("digest_text") or ""), re.I)
+        for b in publishable
+    )
+    starobelsk = any(re.search(r"старобел", str(b.get("digest_text") or ""), re.I) for b in publishable)
+    parts: list[str] = [
+        "Для интересов Российской Федерации выпуск фиксирует сочетание военно-политической "
+        "эскалации и дипломатических сигналов."
+    ]
+    detail: list[str] = []
+    if escalation:
+        detail.append(
+            "на украинском направлении сохраняется давление на инфраструктуру и объекты двойного назначения"
+        )
+    if starobelsk:
+        detail.append(
+            "инцидент в Старобильске усиливает риск международной политизации линии конфликта"
+        )
+    if deal:
+        detail.append(
+            "на Ближнем Востоке намечаются признаки разрядки вокруг иранской сделки при сохранении "
+            "жёсткости в Ливане"
+        )
+    if detail:
+        parts.append(" ".join(d[0].upper() + d[1:] + "." if d else "" for d in detail))
+    parts.append(
+        "Сводный вывод: для Москвы приоритетны раннее выявление смены тактики противника, "
+        "верификация первичных источников и оценка последствий для переговорных позиций РФ."
+    )
+    return "\n\n".join(parts)[:max_chars]
+
+
+def is_bridge_paragraph(paragraph: str) -> bool:
+    chunk = (paragraph or "").strip()
+    if not chunk:
+        return False
+    return bool(_BRIDGE_PARA_RE.search(chunk))
+
+
+def strip_region_label_prefix(paragraph: str) -> str:
+    chunk = (paragraph or "").strip()
+    chunk = re.sub(
+        r"^(?:Украина|Ближний\s+Восток|США\s+и\s+НАТО|США/НАТО)\s*:\s*",
+        "",
+        chunk,
+        flags=re.I,
+    )
+    return chunk.strip()
+
+
+def dedupe_near_duplicate_paragraphs(paragraphs: list[str]) -> list[str]:
+    kept: list[str] = []
+    seen_keys: set[str] = set()
+    for part in paragraphs:
+        if is_bridge_paragraph(part):
+            kept.append(part)
+            continue
+        key = _intro_dedupe_key(part)
+        sk = normalize_story_key(part)
+        dedupe_key = sk or key
+        if dedupe_key and dedupe_key in seen_keys:
+            continue
+        if dedupe_key:
+            seen_keys.add(dedupe_key)
+        kept.append(part)
+    return kept
+
+
+def strip_bridge_paragraphs(paragraphs: list[str]) -> list[str]:
+    return [p for p in paragraphs if not is_bridge_paragraph(p)]
+
+
+def make_bridge_template(current_label: str, next_label: str) -> str:
+    nxt_raw = (next_label or "следующий раздел").strip()
+    if nxt_raw.upper() == "ЗАКЛЮЧЕНИЕ":
+        nxt = "ЗАКЛЮЧЕНИЕ"
+    elif re.fullmatch(r"[a-z][a-z0-9_]*", nxt_raw):
+        nxt = human_block_label(nxt_raw, "")
+    else:
+        nxt = nxt_raw
+    if nxt.upper() == "ЗАКЛЮЧЕНИЕ":
+        return (
+            "На этом фоне выпуск завершается заключением о глобальной обстановке "
+            "и интересах Российской Федерации."
+        )[:_BRIDGE_MAX_CHARS]
+    return (
+        f"На этом фоне внимание смещается к линии «{nxt}», "
+        "где накопились отдельные существенные поводы."
+    )[:_BRIDGE_MAX_CHARS]
+
+
+def ensure_block_bridge(
+    paragraphs: list[str],
+    next_block_label: str | None,
+    *,
+    current_label: str = "",
+) -> list[str]:
+    if not paragraphs:
+        return paragraphs
+    body = strip_bridge_paragraphs(paragraphs)
+    if not bridges_enabled():
+        return body
+    if not (next_block_label or "").strip():
+        return body
+    bridge = make_bridge_template(current_label, next_block_label)
+    return body + [bridge]
+
+
+def structure_block_prose(
+    text: str,
+    region_id: RegionId,
+    events: list[dict[str, Any]],
+    *,
+    next_block_label: str | None = None,
+    current_label: str | None = None,
+) -> str:
+    """Lead (hook) + body + optional bridge — inverted pyramid per block."""
+    paragraphs = _split_paragraphs(text)
+    if not paragraphs and events:
+        top = thesis_one_liner(
+            strip_verification_boilerplate(str(events[0].get("thesis") or ""))
+        )
+        if top:
+            paragraphs = [strip_leading_discourse_connectors(top)]
+    if paragraphs:
+        paragraphs[0] = strip_leading_discourse_connectors(paragraphs[0])
+        if not intro_opener_valid(paragraphs[0]) and events:
+            fallback = thesis_one_liner(
+                strip_verification_boilerplate(str(events[0].get("thesis") or ""))
+            )
+            if fallback:
+                paragraphs[0] = strip_leading_discourse_connectors(fallback)
+    paragraphs = ensure_block_bridge(
+        paragraphs,
+        next_block_label,
+        current_label=(current_label or region_id),
+    )
+    return "\n\n".join(paragraphs).strip()
+
+
+def polish_intro_overture(text: str, *, as_of_utc: str | None = None) -> str:
+    parts = _split_paragraphs(strip_verification_boilerplate(text))
+    polished: list[str] = []
+    for part in parts:
+        chunk = strip_region_label_prefix(strip_leading_discourse_connectors(part))
+        if len(chunk) < 25:
+            continue
+        if not intro_paragraph_valid(chunk):
+            continue
+        if not polished and not intro_opener_valid(chunk):
+            chunk = "В выпуске ключевые поводы периода: " + chunk[0].lower() + chunk[1:]
+        polished.append(chunk)
+    out = "\n\n".join(polished[:4]).strip()
+    return apply_publication_lexicon(out, as_of_utc=as_of_utc)
+
+
 def polish_block_prose(
     text: str,
     region_id: RegionId,
     events: list[dict[str, Any]],
+    *,
+    block_label: str | None = None,
+    next_block_label: str | None = None,
+    as_of_utc: str | None = None,
+    previous_block_tail: str | None = None,
 ) -> str:
-    t = strip_placeholder_paragraphs(text)
+    t = strip_rf_conclusion_from_text(text)
+    t = strip_verification_boilerplate(t)
+    t = strip_llm_meta_paragraphs(t)
+    t = strip_placeholder_paragraphs(t)
+    t = strip_vague_filler_paragraphs(t)
     t = strip_mismatched_paragraphs(t, region_id, events)
-    t = normalize_publication_lexicon(t)
-    return t.strip()
+    human_label = human_block_label(region_id, block_label or "")
+    human_next = (
+        human_block_label("", next_block_label)
+        if next_block_label and re.fullmatch(r"[a-z][a-z0-9_]*", next_block_label.strip())
+        else next_block_label
+    )
+    paragraphs = _split_paragraphs(t)
+    if region_id in ("ukraine_line", "ukraine"):
+        paragraphs = polish_ukraine_block_paragraphs(paragraphs)
+    if region_id == "middle_east":
+        paragraphs = dedupe_middle_east_iran_paragraphs(paragraphs)
+        paragraphs = order_middle_east_paragraphs(paragraphs)
+    paragraphs = filter_narrow_story_paragraphs(paragraphs, region_id)
+    if region_id == "usa_nato":
+        paragraphs = link_usa_lead_to_previous(paragraphs, previous_block_tail or "")
+    paragraphs = [strip_region_label_prefix(p) for p in paragraphs]
+    paragraphs = [p for p in paragraphs if paragraph_publishable(p)]
+    paragraphs = [capitalize_paragraph_starts(p) for p in paragraphs]
+    if region_id in ("ukraine_line", "ukraine"):
+        paragraphs = drop_redundant_ukraine_meals(paragraphs)
+        paragraphs = order_ukraine_paragraphs(paragraphs)
+    paragraphs = dedupe_near_duplicate_paragraphs(paragraphs)
+    paragraphs = [capitalize_paragraph_starts(p) for p in paragraphs]
+    t = "\n\n".join(paragraphs).strip()
+    t = structure_block_prose(
+        t,
+        region_id,
+        events,
+        next_block_label=human_next,
+        current_label=human_label,
+    )
+    return apply_publication_lexicon(t, as_of_utc=as_of_utc).strip()
 
 
 def thesis_one_liner(thesis: str, *, max_len: int = 220) -> str:
@@ -389,7 +1431,9 @@ def thesis_one_liner(thesis: str, *, max_len: int = 220) -> str:
     first = first.strip()
     if len(first) > max_len:
         cut = first[: max_len - 1].rsplit(" ", 1)[0]
-        return cut + "…"
+        first = cut + "…"
+    if not paragraph_publishable(first):
+        return ""
     return first
 
 
@@ -406,11 +1450,15 @@ def build_intro_from_assessments(
     Compact intro from top theses — not copy-paste of block opening paragraphs.
     """
     block_keys: set[str] = set()
+    block_story_keys: set[str] = set()
     for block in block_summaries:
         for para in re.split(r"\n\s*\n", str(block.get("digest_text") or "")):
             k = _intro_dedupe_key(para)
             if k:
                 block_keys.add(k)
+            sk = normalize_story_key(para)
+            if sk:
+                block_story_keys.add(sk)
 
     ranked = sorted(
         approved,
@@ -443,20 +1491,33 @@ def build_intro_from_assessments(
     for ev in pick_queue:
         if len(lines) >= 3:
             break
-        line = thesis_one_liner(str(ev.get("thesis") or ""))
-        if len(line) < 35:
+        line = strip_leading_discourse_connectors(
+            thesis_one_liner(strip_verification_boilerplate(str(ev.get("thesis") or "")))
+        )
+        if len(line) < 35 or not intro_paragraph_valid(line):
+            continue
+        if _NARROW_STORY_RE.search(line):
             continue
         key = _intro_dedupe_key(line)
+        sk = normalize_story_key(line)
         if not key or key in seen or key in block_keys:
             continue
+        if sk and sk in block_story_keys:
+            continue
         seen.add(key)
+        if sk:
+            block_story_keys.add(sk)
         lines.append(line)
         nid = ev.get("news_id")
         if nid:
             used.append(str(nid))
     if not lines:
         return "", []
-    intro = "Основная динамика периода: " + "; ".join(lines)
+    opener = lines[0]
+    if not intro_opener_valid(opener):
+        opener = "В выпуске ключевые поводы периода: " + opener[0].lower() + opener[1:]
+    lines[0] = opener
+    intro = "\n\n".join(lines[:3])
     max_intro = int(os.environ.get("DIGEST_INTRO_MAX_CHARS", "2500"))
     return intro[:max_intro], used[:8]
 
@@ -467,6 +1528,10 @@ _STORY_KEY_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"великобритан.*совет\s*безопасности|архи\s*юнг", re.I), "uk_un_sc"),
     (re.compile(r"starship|spacex.*starship", re.I), "starship_launch"),
     (re.compile(r"собянин.*беспилот|сбит.*дрон.*москв", re.I), "moscow_drones"),
+    (re.compile(r"зеленск.*санкц|санкц.*россиян|охматдит", re.I), "zelensky_sanctions"),
+    (re.compile(r"школьник|горяч\w+\s+завтрак|1\s+сентября", re.I), "ukraine_school_meals"),
+    (re.compile(r"белый\s+дом|white\s+house|секретн.*безопасност.*вашингтон", re.I), "white_house"),
+    (re.compile(r"трамп.*иран|иран.*соглашен|меморандум.*взаимопониман", re.I), "iran_deal"),
 )
 
 
@@ -512,33 +1577,124 @@ def dedupe_blocks_payload(payload: dict[str, Any]) -> dict[str, Any]:
     return payload
 
 
-def polish_blocks_payload(payload: dict[str, Any]) -> dict[str, Any]:
-    """In-place polish of assembled blocks artifact before publish."""
+def _events_for_block(
+    block: dict[str, Any],
+    approved_by_id: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    pool: list[dict[str, Any]] = []
+    for nid in block.get("events_used") or []:
+        ev = approved_by_id.get(str(nid))
+        if ev:
+            pool.append(ev)
+    if pool:
+        return pool
+    return [{"thesis": block.get("digest_text"), "significance_1_10": 10}]
+
+
+def finalize_blocks_payload(
+    payload: dict[str, Any],
+    approved: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Last-mile polish before artifact write / publish."""
     if not isinstance(payload, dict):
         return payload
+    approved_by_id: dict[str, dict[str, Any]] = {}
+    if approved:
+        for ev in approved:
+            nid = str(ev.get("news_id") or ev.get("event_id") or "")
+            if nid:
+                approved_by_id[nid] = ev
+    payload = strip_rf_conclusion_from_region_blocks(payload)
+    as_of = str(payload.get("generated_at_utc") or "")
+    if isinstance(payload.get("header"), dict):
+        as_of = as_of or str(payload["header"].get("generated_at_utc") or "")
+    payload["composition_rules_version"] = COMPOSITION_RULES_VERSION
     blocks = payload.get("blocks")
+    prev_tail = ""
     if isinstance(blocks, list):
-        for block in blocks:
-            if not isinstance(block, dict):
-                continue
+        publishable = [b for b in blocks if isinstance(b, dict)]
+        for idx, block in enumerate(publishable):
             rid = str(block.get("id") or "")
-            events_pool = [
-                {"thesis": block.get("digest_text"), "significance_1_10": 10},
-            ]
+            label = human_block_label(rid, str(block.get("label") or rid))
+            evs = _events_for_block(block, approved_by_id)
+            next_label: str | None = None
+            if idx + 1 < len(publishable):
+                nxt = publishable[idx + 1]
+                next_label = human_block_label(
+                    str(nxt.get("id") or ""),
+                    str(nxt.get("label") or nxt.get("id") or ""),
+                )
+            elif payload.get("tails_block"):
+                from digest_region_classifier import TAILS_BLOCK_LABEL  # noqa: WPS433
+
+                next_label = TAILS_BLOCK_LABEL
+            else:
+                next_label = "ЗАКЛЮЧЕНИЕ"
+            raw = str(block.get("digest_text") or "")
             text = polish_block_prose(
-                str(block.get("digest_text") or ""),
+                raw,
                 rid,
-                events_pool,
+                evs,
+                block_label=label,
+                next_block_label=next_label,
+                as_of_utc=as_of or None,
+                previous_block_tail=prev_tail,
             )
+            text = dedupe_block_heading(text, label)
+            parts = _split_paragraphs(text)
+            parts = strip_bridge_paragraphs(parts)
+            text = "\n\n".join(parts).strip()
+            text = apply_publication_lexicon(text, as_of_utc=as_of or None)
             block["digest_text"] = text
+            block["label"] = label
+            parts = _split_paragraphs(text)
+            prev_tail = parts[-1] if parts else prev_tail
+    publishable_rf = [b for b in (blocks or []) if isinstance(b, dict)] if isinstance(blocks, list) else []
     intro = payload.get("intro_overture")
     if isinstance(intro, dict):
-        intro["digest_text"] = normalize_publication_lexicon(
-            str(intro.get("digest_text") or ""),
-        )
+        intro_text, intro_used = build_intro_from_block_leads(publishable_rf)
+        if intro_text.strip():
+            intro["digest_text"] = apply_publication_lexicon(intro_text, as_of_utc=as_of or None)
+            intro["events_used"] = intro_used
+        else:
+            intro_text = polish_intro_overture(str(intro.get("digest_text") or ""), as_of_utc=as_of or None)
+            intro["digest_text"] = intro_text
+    rf = payload.get("rf_conclusion")
+    if isinstance(rf, dict):
+        rf_text = build_rf_conclusion_from_blocks(publishable_rf, max_chars=3000)
+        rf_text = apply_publication_lexicon(strip_llm_meta_paragraphs(rf_text), as_of_utc=as_of or None)
+        from digest_rf_conclusion_guard import validate_rf_conclusion  # noqa: WPS433
+
+        ok, cleaned, _alerts = validate_rf_conclusion(rf_text, publishable_rf)
+        if ok and cleaned.strip():
+            rf_text = cleaned
+        elif not rf_text.strip():
+            rf_text = ""
+        rf["digest_text"] = rf_text
     tails = payload.get("tails_block")
     if isinstance(tails, dict):
-        tails["digest_text"] = normalize_publication_lexicon(
-            strip_placeholder_paragraphs(str(tails.get("digest_text") or "")),
+        tails_text = polish_block_prose(
+            str(tails.get("digest_text") or ""),
+            "tails",
+            list(approved_by_id.values()) if approved_by_id else [],
+            block_label=str(tails.get("label") or "Прочее"),
+            next_block_label="ЗАКЛЮЧЕНИЕ",
+            as_of_utc=as_of or None,
+            previous_block_tail=prev_tail,
         )
+        tails_parts = strip_bridge_paragraphs(_split_paragraphs(tails_text))
+        tails["digest_text"] = apply_publication_lexicon(
+            "\n\n".join(tails_parts).strip(),
+            as_of_utc=as_of or None,
+        )
+    header = payload.get("header")
+    if isinstance(header, dict):
+        gen = str(payload.get("generated_at_utc") or header.get("generated_at_utc") or "")
+        hdr = format_digest_publication_header(as_of_utc=gen or None)
+        header.update(hdr)
     return payload
+
+
+def polish_blocks_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    """In-place polish of assembled blocks artifact before publish."""
+    return finalize_blocks_payload(payload)

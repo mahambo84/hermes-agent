@@ -110,9 +110,9 @@ class DigestContentQualityTests(unittest.TestCase):
             }
         ]
         intro, _ = build_intro_from_assessments(approved, blocks)
-        self.assertIn("Основная динамика", intro)
-        self.assertNotIn("По линии", intro)
-        self.assertGreaterEqual(intro.count(";"), 1)
+        self.assertIn("Харькове", intro)
+        self.assertNotIn("На линии фронта", intro)
+        self.assertGreater(len(intro), 30)
 
     def test_usa_thesis_goes_other(self) -> None:
         item = {"thesis": "США ужесточили правила USCIS для грин-карт.", "title": ""}

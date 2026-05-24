@@ -9,4 +9,5 @@ propaganda_markers:
     - "t\\.me/boris_rozhin"
 verification:
   low_confidence_threshold: 0.5
-  mark_prefix_ru: "По данным мониторинга; требует верификации. "
+  mark_in_body: false
+  mark_prefix_ru: ""

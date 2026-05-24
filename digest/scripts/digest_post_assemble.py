@@ -38,26 +38,18 @@ def _run_quality_report() -> None:
 
 
 def _apply_blocks_lexicon_pass() -> None:
-    """Final lexicon pass on blocks artifact (idempotent)."""
+    """Final polish pass on blocks artifact (idempotent)."""
     if not BLOCKS_FILE.is_file():
         return
     try:
         import json
 
-        from digest_content_quality import normalize_publication_lexicon  # noqa: WPS433
+        from digest_content_quality import finalize_blocks_payload  # noqa: WPS433
 
         data = json.loads(BLOCKS_FILE.read_text(encoding="utf-8"))
         if not isinstance(data, dict):
             return
-        intro = data.get("intro_overture")
-        if isinstance(intro, dict) and intro.get("digest_text"):
-            intro["digest_text"] = normalize_publication_lexicon(str(intro["digest_text"]))
-        for block in data.get("blocks") or []:
-            if isinstance(block, dict) and block.get("digest_text"):
-                block["digest_text"] = normalize_publication_lexicon(str(block["digest_text"]))
-        tails = data.get("tails_block")
-        if isinstance(tails, dict) and tails.get("digest_text"):
-            tails["digest_text"] = normalize_publication_lexicon(str(tails["digest_text"]))
+        data = finalize_blocks_payload(data)
         BLOCKS_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception:
         return

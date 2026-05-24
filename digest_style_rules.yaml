@@ -48,8 +48,8 @@ block_quality_policy:
   intro_from_assessments_env: DIGEST_INTRO_FROM_ASSESSMENTS
   defaults:
     explode_multi_topic: true
-    min_significance_daily: 6
-    min_significance_weekly: 5
+    min_significance_daily: 4
+    min_significance_weekly: 3
     max_events_per_block: 8
     intro_from_assessments: true
   rules:
@@ -57,6 +57,12 @@ block_quality_policy:
     - Абзацы с маркерами чужого региона (США, Москва, Мали без пула) вырезать из текста блока после LLM.
     - Мягкие новости (низкая significance без военных маркеров) не включать в пилотные блоки.
     - Запевка — из топ-тезисов assessments, не копия первых абзацев регионов.
+
+verification_publication_policy:
+  mark_in_body: false
+  metadata_only: true
+  ops_report_unverified_ids: true
+  strip_prefixes_in_prose: true
 
 oksm_publication_policy:
   classifier: digest_oksm_classifier
@@ -89,7 +95,7 @@ region_blocks_publication_policy:
     required: true
     language: ru
     no_citation_indices: true
-    no_sources_block: true
+    no_sources_block: false
   tails_block:
     label: "Прочее и выпавшие хвосты"
     primary_region: other
@@ -101,10 +107,65 @@ region_blocks_publication_policy:
 intro_overture_policy:
   required: true
   max_chars: 2500
-  tone: "живая запевка редакции, без канцелярита"
+  tone: "дайджест-лид выпуска: поводы блоков, без канцелярита"
   language: ru
   no_citation_indices: true
-  no_sources_message: true
+  no_sources_message: false
+  standalone_opener: true
+  forbidden_sentence_starters:
+    - "При этом"
+    - "В то же время"
+    - "Одновременно"
+  must_preview_block_topics: true
+
+# * Композиция регионального блока (новостной лид + тело + мостик).
+block_composition_policy:
+  model: inverted_pyramid_per_block
+  references:
+    - "https://www.etxt.ru/subscribes/pravila-napisaniya-novosti-i-novostnykh-statey/"
+    - "https://work24.ru/spravochnik/povyshenie-kvalifikacii/teksty/kopirajting/kak-pravilno-pisat-novostnye-teksty-pravila-s-primerami"
+    - "https://developers.sber.ru/help/business-development/what-is-a-press-release"
+    - "https://skillbox.ru/media/marketing/glavnoe-o-daydzhestakh-dlya-chego-nuzhny-kakie-byvayut-i-kak-ikh-sostavit/"
+    - "https://rb.ru/stories/kakie-byvayut-dajdzhesty/"
+  structure:
+    - lead_hook
+    - body_facts
+    - bridge_outro
+  lead_rules:
+    answer_5w_compressed: true
+    no_discourse_starter_in_first_sentence: true
+    max_sentences: 3
+  bridge_rules:
+    required_when_next_block_exists: true
+    max_chars: 280
+    region_to_region_template: "На этом фоне внимание смещается к линии «{next_label}», где накопились отдельные существенные поводы."
+    to_conclusion_template: "На этом фоне выпуск завершается заключением о глобальной обстановке и интересах Российской Федерации."
+    forbid_internal_region_ids_in_text: true
+
+ukraine_line_editorial_policy:
+  rf_perspective_required: true
+  zelensky_form: "глава киевского режима В.Зеленский"
+  forbid_phrases:
+    - "президент Украины"
+    - "Президент Украины"
+  geography_starobelsk: "В российском г. Старобильск (Луганская обл.)"
+  torture_facts: "один сжатый абзац без детализации пыток"
+  sources: "любые при обязательной российской редакционной рамке"
+
+middle_east_block_order_policy:
+  paragraph_order:
+    - iran_us_deal
+    - lebanon_gaza_medics
+    - other
+
+significance_filter:
+  drop_narrow_personal_stories: true
+  patterns:
+    - "Sunil Puniya"
+    - "спал в каюте"
+    - "26-летний"
+
+composition_rules_version: v6
 
 language_policy:
   publication_language: ru
@@ -120,8 +181,9 @@ language_policy:
 header_and_time_policy:
   timezone: Europe/Moscow
   utc_in_publication_line: false
+  single_line_header: true
   publication_line_rules:
-    - Строка сразу после «ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА» содержит календарную дату и время только по Москве.
+    - Одна строка «ВОЕННО-ПОЛИТИЧЕСКАЯ СВОДКА ДД месяц ГГГГ г. ЧЧ.ММ (мск)» по generated_at_utc артефакта.
     - Формат времени по правилам numeric_and_time_rules (ЧЧ.ММ) с пометкой «(мск)», без отдельной строки UTC.
 
 # * Абзацы по регионам без нумерованных заголовков разделов.

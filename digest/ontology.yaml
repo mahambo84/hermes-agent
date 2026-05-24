@@ -5,6 +5,10 @@ description: Базовая онтология для нормализации �
 person_aliases:
   foreign:
     "Donald Trump": "Д.Трамп"
+    "Volodymyr Zelensky": "глава киевского режима В.Зеленский"
+    "Vladimir Zelensky": "глава киевского режима В.Зеленский"
+    "Oleksii Sobolev": "О.Соболев"
+    "Esmaeil Baghaei": "Э.Багаи"
     "Benjamin Netanyahu": "Б.Нетаньяху"
     "Abbas Araghchi": "А.Арагчи"
     "Jared Kushner": "Д.Кушнер"
@@ -12,6 +16,9 @@ person_aliases:
   russian:
     "Vladimir Putin": "Президент Российской Федерации В.В.Путин"
     "Sergey Lavrov": "Министр иностранных дел Российской Федерации С.В.Лавров"
+
+vessel_aliases:
+  "Skylight": "Скайлайт (Skylight)"
 
 organization_aliases:
   "United States": "США"

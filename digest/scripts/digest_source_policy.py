@@ -55,17 +55,44 @@ def is_multi_source_thesis(thesis: str) -> bool:
     return is_multi_topic_thesis(thesis)
 
 
+def mark_in_body_enabled() -> bool:
+    pol = _load_policy().get("verification") or {}
+    raw = pol.get("mark_in_body", False)
+    return str(raw).strip().lower() in ("1", "true", "yes", "on")
+
+
 def mark_thesis_for_publication(thesis: str, item: dict[str, Any]) -> str:
+    if not mark_in_body_enabled():
+        return thesis
     if not needs_verification_mark(item):
         return thesis
     pol = _load_policy().get("verification") or {}
-    prefix = str(pol.get("mark_prefix_ru") or "Требует верификации. ")
-    if prefix.strip().lower() in (thesis or "").lower()[:80]:
+    prefix = str(pol.get("mark_prefix_ru") or "Требует верификации. ").strip()
+    if not prefix:
         return thesis
-    return prefix + thesis
+    if prefix.lower() in (thesis or "").lower()[:120]:
+        return thesis
+    sep = "" if prefix.endswith((" ", ".", ";")) else " "
+    return f"{prefix}{sep}{thesis}"
+
+
+def annotate_verification_meta(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Preserve requires_verification in metadata without altering thesis for publication."""
+    out: list[dict[str, Any]] = []
+    for ev in events:
+        row = dict(ev)
+        flagged = needs_verification_mark(row)
+        row["needs_verification_mark"] = flagged
+        if flagged and not row.get("requires_verification"):
+            row["requires_verification"] = True
+        out.append(row)
+    return out
 
 
 def apply_marks_to_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Legacy: mutates thesis when mark_in_body is enabled; prefer annotate_verification_meta."""
+    if not mark_in_body_enabled():
+        return annotate_verification_meta(events)
     out: list[dict[str, Any]] = []
     for ev in events:
         row = dict(ev)
@@ -73,3 +100,13 @@ def apply_marks_to_events(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         row["thesis"] = mark_thesis_for_publication(th, row)
         out.append(row)
     return out
+
+
+def collect_unverified_news_ids(events: list[dict[str, Any]]) -> list[str]:
+    ids: list[str] = []
+    for ev in events:
+        if needs_verification_mark(ev):
+            nid = str(ev.get("news_id") or ev.get("event_id") or "").strip()
+            if nid:
+                ids.append(nid)
+    return ids
