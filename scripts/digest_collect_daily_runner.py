@@ -108,8 +108,15 @@ def _run_daily_slot_locked(slot_label: str) -> int:
         flush=True,
     )
     if not emb_preflight.get("ok") and not emb_preflight.get("skipped"):
-        print(json.dumps(emb_preflight, ensure_ascii=False, indent=2), file=sys.stderr)
-        return 2
+        strict = os.environ.get("DIGEST_EMBEDDING_PREFLIGHT_STRICT", "0").strip().lower()
+        if strict in ("1", "true", "yes", "on"):
+            print(json.dumps(emb_preflight, ensure_ascii=False, indent=2), file=sys.stderr)
+            return 2
+        print(
+            "## EMBEDDING_PREFLIGHT_DEGRADED continuing without embeddings "
+            f"reason={emb_preflight.get('reason')}",
+            flush=True,
+        )
     print(
         f"## DIGEST_SOURCES_CATALOG path={sources} profile=daily_full slot={slot_label}",
         flush=True,

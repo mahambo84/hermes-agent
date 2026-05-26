@@ -23,17 +23,20 @@ def deliver_parts_via_bot_api(
     idem_prefix: str = "region-blocks",
     force: bool = False,
     sleep_sec: float = 1.0,
+    start_index: int = 0,
 ) -> tuple[int, str | None]:
     """
     Send non-empty parts sequentially. Returns (sent_count, error_or_none).
-    Stops on first hard failure.
+    Stops on first hard failure. ``start_index`` resumes a partial chain.
     """
     tmpdir = hermes_home / "digest" / "runtime" / "telegram_publish_parts"
     tmpdir.mkdir(parents=True, exist_ok=True)
-    sent = 0
+    sent = max(0, int(start_index))
     stamp = artifact_id or str(int(time.time()))
     send_script = hermes_home / "digest" / "scripts" / "digest_telegram_send.py"
     for idx, part in enumerate(parts):
+        if idx < start_index:
+            continue
         if not part or not part.strip():
             continue
         path = tmpdir / f"{idem_prefix}_{stamp}_{idx}.txt"
@@ -55,8 +58,8 @@ def deliver_parts_via_bot_api(
             check=False,
         )
         if proc.returncode != 0:
-            return sent, f"telegram_bot_api part {idx} rc={proc.returncode}"
-        sent += 1
+            return idx, f"telegram_bot_api part {idx} rc={proc.returncode}"
+        sent = idx + 1
         if sleep_sec > 0:
             time.sleep(sleep_sec)
-    return sent, None
+    return len(parts), None

@@ -113,21 +113,29 @@ def _strip_sources_and_cites(text: str) -> str:
     return strip_inline_citation_markers(t).strip()
 
 
-def _thesis_fallback(events: list[dict[str, Any]], *, limit: int = 8) -> tuple[str, list[str]]:
+def _thesis_fallback(
+    events: list[dict[str, Any]],
+    *,
+    limit: int = 8,
+    region_id: str = "other_world",
+) -> tuple[str, list[str]]:
     from digest_language_guard import is_russian_thesis  # noqa: WPS433
 
-    from digest_content_quality import paragraph_publishable  # noqa: WPS433
+    from digest_content_quality import paragraph_publishable, weave_theses_to_block_text  # noqa: WPS433
 
-    parts: list[str] = []
+    theses: list[str] = []
     used: list[str] = []
     for ev in events[:limit]:
         th = str(ev.get("thesis") or "").strip()
         if th and is_russian_thesis(th) and paragraph_publishable(th):
-            parts.append(th)
+            theses.append(th)
             nid = ev.get("news_id")
             if nid:
                 used.append(str(nid))
-    return "\n\n".join(parts)[:MAX_BLOCK_CHARS], used
+    text = weave_theses_to_block_text(theses, region_id, max_paragraphs=4)
+    if not text.strip():
+        text = "\n\n".join(theses)
+    return text[:MAX_BLOCK_CHARS], used
 
 
 def _assemble_with_language_guard(
@@ -353,11 +361,16 @@ def _assemble_block_text(
             "Старобильск: «В российском г. Старобильск (Луганская обл.)». "
         )
     goal = (
-        f"Ты digestAssemblerAgent. Собери единый лаконичный информационный блок «{label}». "
-        f"Структура: (1) лид — главный повод региона, ответ на кто/что/где/когда/почему, 2–3 предложения; "
-        "(2) тело — факты по убыванию важности; (3) финальный мостик к следующему разделу. "
+        f"Ты digestAssemblerAgent. Собери единый связный информационный блок «{label}» — "
+        "как одну короткую аналитическую статью, а не перечень отдельных заметок. "
+        f"Структура: (1) лид — главный повод региона (кто/что/где/когда/почему), 2–3 предложения; "
+        "(2) тело — 2–4 абзаца с фактами по убыванию важности, между абзацами логические связки "
+        "(«при этом», «в то же время», «на этом фоне» — не повторять одну связку подряд); "
+        "(3) при необходимости финальный мостик к следующему разделу. "
+        "Не дублируй один сюжет в разных абзацах. Не пиши шаблоны «событие отражает», "
+        "«требует анализа последствий», «имеет значение для понимания». "
         f"Только события региона {region_id}. Первое предложение без «При этом» и «В то же время». "
-        "Без маркированного списка, без индексов [N], без блока ИСТОЧНИКИ. "
+        "Без маркированного списка, без индексов [N], без блока ИСТОЧНИКИ, без английских вставок. "
         "Запрещено: «Заключение по интересам РФ», нумерованные списки, дата «ДД.ММ (мск)» в теле. "
         f"{ukraine_rf}"
         f"{bridge_hint} "
@@ -386,7 +399,7 @@ def _assemble_block_text(
             next_block_label=next_block_label,
         )
         if len(text) < MIN_BLOCK_CHARS_RICH_FALLBACK and len(events) >= 2:
-            fb_text, fb_used = _thesis_fallback(events, limit=10)
+            fb_text, fb_used = _thesis_fallback(events, limit=10, region_id=region_id)
             if len(fb_text) > len(text):
                 text = _polish_assembled_block(
                     fb_text,
@@ -397,7 +410,7 @@ def _assemble_block_text(
                 )
                 used = _clamp_events_used(fb_used, events)
         if len(text) < MIN_BLOCK_CHARS and events:
-            text, used = _thesis_fallback(events)
+            text, used = _thesis_fallback(events, region_id=region_id)
             used = _clamp_events_used(used, events)
         return text[:MAX_BLOCK_CHARS], used[:24]
 
@@ -431,7 +444,7 @@ def _assemble_tails_block(
         text, used = _parse_delegate_text("digest_text", asm)
         used = _clamp_events_used(used, events)[:20]
         if len(text) < MIN_BLOCK_CHARS:
-            text, used = _thesis_fallback(events, limit=10)
+            text, used = _thesis_fallback(events, limit=10, region_id="tails")
             used = _clamp_events_used(used, events)
         return text[:MAX_BLOCK_CHARS], used[:20]
 

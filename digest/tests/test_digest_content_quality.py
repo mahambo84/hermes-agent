@@ -12,10 +12,12 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from digest_content_quality import (  # noqa: E402
+    block_lead_sentence,
     build_intro_from_assessments,
     classify_primary_region_enhanced,
     explode_multi_topic_items,
     filter_events_for_block,
+    is_date_only_paragraph,
     is_multi_topic_thesis,
     normalize_publication_lexicon,
     polish_block_prose,
@@ -117,6 +119,21 @@ class DigestContentQualityTests(unittest.TestCase):
     def test_usa_thesis_goes_other(self) -> None:
         item = {"thesis": "США ужесточили правила USCIS для грин-карт.", "title": ""}
         self.assertEqual(classify_primary_region_enhanced(item), "usa_nato")
+
+    def test_date_only_paragraph_rejected_for_lead(self) -> None:
+        self.assertTrue(is_date_only_paragraph("Вторник, 26 мая 2026 года, 6:42 (мск)"))
+        block = {
+            "id": "europe",
+            "label": "Европа",
+            "digest_text": (
+                "Вторник, 26 мая 2026 года, 6:42 (мск)\n\n"
+                "На европейском континенте образовался тепловой купол, "
+                "вызвавший экстремальную жару в Великобритании, Франции и Испании."
+            ),
+        }
+        lead = block_lead_sentence(block)
+        self.assertIn("тепловой купол", lead)
+        self.assertNotIn("Вторник", lead)
 
 
 if __name__ == "__main__":

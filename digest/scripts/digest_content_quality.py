@@ -112,6 +112,40 @@ _LOANWORD_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\bEuronews\b", re.I), "Euronews"),
     (re.compile(r"\bShahed-136\b", re.I), "Shahed-136"),
     (re.compile(r"\bGarpiya-A1\b", re.I), "Garpiya-A1"),
+    (re.compile(r"\bне\s+imminent\b", re.I), "не ожидается в ближайшее время"),
+    (re.compile(r"\bnot\s+imminent\b", re.I), "не ожидается в ближайшее время"),
+    (re.compile(r"\bimminent\b", re.I), "ближайшего"),
+    (re.compile(r"\bимминент\w*\b", re.I), "ближайшего"),
+    (re.compile(r"\bне\s+близкого\b", re.I), "не ожидается в ближайшее время"),
+    (re.compile(r"\bоб\s+близкого\b", re.I), "о скором"),
+    (re.compile(r"\bdeal\b", re.I), "сделка"),
+    (re.compile(r"\bceasefire\b", re.I), "перемирие"),
+)
+
+# * Шаблонные «аналитические» фразы без факта — убираем из абзацев.
+_BOILERPLATE_SENTENCE_RE = re.compile(
+    r"^(?:Событие|Инцидент)\s+(?:отражает|происходит|имеет|классифицируется)|"
+    r"^Это изменение отражает|^Региональная напряженность усугубляет|"
+    r"требует анализа последствий(?:\s+для\s+[^.]+)?\.?$|"
+    r"на фоне напряжённой ситуации[^.]*требует|"
+    r"^Военный конфликт на Ближнем Востоке, связанный с Ираном, представляет прямую угрозу",
+    re.I,
+)
+
+_NARRATIVE_CONNECTORS: tuple[str, ...] = (
+    "При этом",
+    "В то же время",
+    "На этом фоне",
+    "Одновременно",
+    "Вместе с тем",
+    "Кроме того",
+    "Параллельно",
+)
+
+_ROLE_AFTER_PERIOD_RE = re.compile(
+    r"([.!?]\s+)(глава киевского режима|министр экономики|министр иностранных дел|"
+    r"президент сша|президент сша)",
+    re.I,
 )
 
 _VERIFICATION_PREFIX_RE = re.compile(
@@ -153,6 +187,13 @@ _DISCOURSE_STARTER_RE = re.compile(
 )
 
 _INLINE_DATE_LINE_RE = re.compile(r"^\d{1,2}\.\d{1,2}\s*\(мск\)\s*$", re.I)
+
+_WEEKDAY_DATE_ONLY_RE = re.compile(
+    r"^(?:понедельник|вторник|среда|четверг|пятница|суббота|воскресенье),?\s+"
+    r"\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|"
+    r"октября|ноября|декабря)\s+\d{4}\s+(?:г\.?|года),?\s*(?:\d{1,2}:\d{2})?\s*(?:\(\s*мск\s*\))?\s*$",
+    re.I,
+)
 
 _RU_MONTH_GENITIVE: dict[int, str] = {
     1: "января",
@@ -765,6 +806,7 @@ def apply_publication_lexicon(text: str, *, as_of_utc: str | None = None) -> str
     out = re.sub(r"(?:\s+с\.г\.)+", " с.г.", out, flags=re.I)
     out = _apply_foreign_person_lexicon(out)
     out = spell_small_cardinals_in_text(out)
+    out = fix_role_sentence_capitalization(out)
     return out
 
 
@@ -905,6 +947,8 @@ def _split_paragraphs(text: str) -> list[str]:
     for part in parts:
         if _INLINE_DATE_LINE_RE.match(part):
             continue
+        if is_date_only_paragraph(part):
+            continue
         if part.lower() in ("украина", "ближний восток", "сша и нато", "сша/нато"):
             continue
         cleaned.append(part)
@@ -955,19 +999,195 @@ def order_middle_east_paragraphs(paragraphs: list[str]) -> list[str]:
     return body + bridges
 
 
+def narrative_weave_enabled() -> bool:
+    """Сшивка абзацев в связный текст (по умолчанию включена)."""
+    raw = os.environ.get("DIGEST_BLOCK_NARRATIVE_WEAVE", "1").strip().lower()
+    return raw not in ("0", "false", "no", "off")
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", (text or "").strip()) if s.strip()]
+
+
+def strip_boilerplate_sentences(paragraph: str) -> str:
+    kept = [
+        s
+        for s in _sentences(paragraph)
+        if s and not _BOILERPLATE_SENTENCE_RE.search(s) and not _VAGUE_FILLER_RE.search(s)
+    ]
+    return " ".join(kept).strip()
+
+
+def _paragraph_word_set(text: str) -> set[str]:
+    return set(re.findall(r"[а-яёa-z]{4,}", (text or "").lower()))
+
+
+def _paragraph_similarity(a: str, b: str) -> float:
+    wa, wb = _paragraph_word_set(a), _paragraph_word_set(b)
+    if not wa or not wb:
+        return 0.0
+    return len(wa & wb) / len(wa | wb)
+
+
+def _middle_east_theme_bucket(paragraph: str) -> str:
+    low = (paragraph or "").lower()
+    if re.search(r"удар|авиаудар|нанес\w+\s+удар|перемири", low) and re.search(r"иран", low):
+        return "iran_military"
+    if re.search(r"соглашен|меморандум|переговор|рубио|багаи", low):
+        return "iran_deal"
+    if re.search(r"газ|флотил|карни|израил|хамас|буфер", low):
+        return "levant"
+    if re.search(r"хадж|мекк|аруфат|паломник", low):
+        return "hajj"
+    if re.search(r"судан|голод", low):
+        return "sudan"
+    return ""
+
+
+def _merge_two_paragraphs_narrative(p1: str, p2: str, connector: str) -> str:
+    s1 = strip_boilerplate_sentences(p1)
+    s2 = strip_boilerplate_sentences(p2)
+    if not s2:
+        return s1
+    if not s1:
+        return s2
+    s2_body = _DISCOURSE_STARTER_RE.sub("", s2, count=1).strip() or s2
+    if _DISCOURSE_STARTER_RE.match(s2) and s2_body == s2:
+        return f"{s1.rstrip('.!?')}. {s2}".strip()
+    if _paragraph_similarity(s1, s2_body) > 0.42:
+        seen = {x.lower() for x in _sentences(s1)}
+        extra = [x for x in _sentences(s2_body) if x.lower() not in seen]
+        if not extra:
+            return s1
+        tail = extra[0]
+        link = f" {connector} {tail[0].lower()}{tail[1:]}"
+        base = s1.rstrip(".!?") + "."
+        if len(extra) == 1:
+            return (base + link).strip()
+        return (base + link + " " + " ".join(extra[1:])).strip()
+    lead = s2_body[0].lower() + s2_body[1:] if s2_body else ""
+    return f"{s1.rstrip('.!?')}. {connector} {lead}".strip()
+
+
 def dedupe_middle_east_iran_paragraphs(paragraphs: list[str]) -> list[str]:
-    seen_iran = False
     kept: list[str] = []
+    seen_buckets: set[str] = set()
     for part in paragraphs:
-        if "внимание смещается" in part.lower() or "выпуск завершается" in part.lower():
+        if is_bridge_paragraph(part):
             kept.append(part)
             continue
-        if re.search(r"трамп.*иран|иран.*соглашен|меморандум.*взаимопониман", part, re.I):
-            if seen_iran:
+        bucket = _middle_east_theme_bucket(part)
+        if bucket in ("iran_military", "iran_deal") and bucket in seen_buckets:
+            if kept and not is_bridge_paragraph(kept[-1]):
+                kept[-1] = _merge_two_paragraphs_narrative(kept[-1], part, "Вместе с тем")
+            continue
+        if bucket:
+            seen_buckets.add(bucket)
+        elif re.search(r"трамп.*иран|иран.*соглашен|меморандум.*взаимопониман", part, re.I):
+            if "iran_deal_legacy" in seen_buckets:
+                if kept and not is_bridge_paragraph(kept[-1]):
+                    kept[-1] = _merge_two_paragraphs_narrative(kept[-1], part, "При этом")
                 continue
-            seen_iran = True
+            seen_buckets.add("iran_deal_legacy")
         kept.append(part)
     return kept
+
+
+def coalesce_block_paragraphs(
+    paragraphs: list[str],
+    region_id: RegionId,
+    *,
+    max_paragraphs: int = 4,
+) -> list[str]:
+    """
+    Превращает набор коротких абзацев-«тезисов» в 2–4 связных абзаца с логическими переходами.
+    """
+    body = [
+        strip_boilerplate_sentences(strip_region_label_prefix(p))
+        for p in paragraphs
+        if not is_bridge_paragraph(p)
+    ]
+    body = [p for p in body if paragraph_publishable(p)]
+    bridges = [p for p in paragraphs if is_bridge_paragraph(p)]
+    if len(body) <= 1:
+        return body + bridges
+
+    merged: list[str] = []
+    for part in body:
+        if merged and _paragraph_similarity(merged[-1], part) > 0.38:
+            merged[-1] = _merge_two_paragraphs_narrative(merged[-1], part, "При этом")
+        elif (
+            merged
+            and region_id == "middle_east"
+            and _middle_east_theme_bucket(merged[-1]) == _middle_east_theme_bucket(part)
+            and _middle_east_theme_bucket(part)
+        ):
+            merged[-1] = _merge_two_paragraphs_narrative(merged[-1], part, "В то же время")
+        else:
+            merged.append(part)
+
+    conn_i = 0
+    while len(merged) > max_paragraphs:
+        best_i = 0
+        best_len = len(merged[0]) + len(merged[1])
+        for i in range(len(merged) - 1):
+            pair_len = len(merged[i]) + len(merged[i + 1])
+            if pair_len < best_len:
+                best_len = pair_len
+                best_i = i
+        conn = _NARRATIVE_CONNECTORS[conn_i % len(_NARRATIVE_CONNECTORS)]
+        conn_i += 1
+        merged[best_i] = _merge_two_paragraphs_narrative(merged[best_i], merged[best_i + 1], conn)
+        del merged[best_i + 1]
+
+    woven: list[str] = []
+    conn_i = 0
+    for idx, part in enumerate(merged):
+        if idx == 0:
+            woven.append(part)
+            continue
+        if _DISCOURSE_STARTER_RE.match(part):
+            woven.append(part)
+            continue
+        conn = _NARRATIVE_CONNECTORS[conn_i % len(_NARRATIVE_CONNECTORS)]
+        conn_i += 1
+        if len(woven[-1]) + len(part) < 1400:
+            woven[-1] = _merge_two_paragraphs_narrative(woven[-1], part, conn)
+        else:
+            clean = _DISCOURSE_STARTER_RE.sub("", part, count=1).strip() or part
+            woven.append(f"{conn} {clean[0].lower()}{clean[1:]}")
+    split_out: list[str] = []
+    for part in woven:
+        if len(part) > 1900:
+            sents = _sentences(part)
+            mid = max(1, len(sents) // 2)
+            split_out.append(" ".join(sents[:mid]))
+            split_out.append(" ".join(sents[mid:]))
+        else:
+            split_out.append(part)
+    return split_out + bridges
+
+
+def weave_theses_to_block_text(
+    theses: list[str],
+    region_id: RegionId,
+    *,
+    max_paragraphs: int = 4,
+) -> str:
+    """Fallback-сборка: тезисы → связный блок без маркированного списка."""
+    paras = [t.strip() for t in theses if t and paragraph_publishable(t.strip())]
+    if not paras:
+        return ""
+    woven = coalesce_block_paragraphs(paras, region_id, max_paragraphs=max_paragraphs)
+    return "\n\n".join(woven).strip()
+
+
+def fix_role_sentence_capitalization(text: str) -> str:
+    def _cap_role(match: re.Match[str]) -> str:
+        prefix, role = match.group(1), match.group(2)
+        return prefix + role[0].upper() + role[1:]
+
+    return _ROLE_AFTER_PERIOD_RE.sub(_cap_role, text or "")
 
 
 def compress_ukraine_torture_paragraph(paragraph: str) -> str:
@@ -1041,9 +1261,29 @@ def is_vague_situation_reference(text: str) -> bool:
     return True
 
 
+def is_date_only_paragraph(paragraph: str) -> bool:
+    chunk = (paragraph or "").strip()
+    if not chunk:
+        return False
+    if _INLINE_DATE_LINE_RE.match(chunk):
+        return True
+    if _WEEKDAY_DATE_ONLY_RE.match(chunk):
+        return True
+    if re.match(
+        r"^\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|"
+        r"октября|ноября|декабря)\s+\d{4}\s+(?:г\.?|года),?\s*(?:\d{1,2}:\d{2})?\s*(?:\(\s*мск\s*\))?\s*$",
+        chunk,
+        re.I,
+    ):
+        return True
+    return False
+
+
 def paragraph_publishable(paragraph: str) -> bool:
     chunk = (paragraph or "").strip()
     if len(chunk) < 30:
+        return False
+    if is_date_only_paragraph(chunk):
         return False
     if _CORRUPT_PARAGRAPH_RE.search(chunk):
         return False
@@ -1081,6 +1321,8 @@ def _lead_sentence_score(sentence: str, region_id: str) -> int:
         if re.search(r"продолжается\s+напряжённость", low):
             return 15
     if region_id == "europe":
+        if is_date_only_paragraph(sent):
+            return 200
         if re.search(r"конго|великих\s+озер|мкг|барро", low):
             return 0
         if re.search(r"молдова.*обеспокоен", low):
@@ -1098,6 +1340,19 @@ def capitalize_paragraph_starts(paragraph: str) -> str:
     if chunk[0].islower() and chunk[0].isalpha():
         return chunk[0].upper() + chunk[1:]
     return chunk
+
+
+def capitalize_sentence_starts_in_paragraph(paragraph: str) -> str:
+    """После слияния абзацев поднимает регистр начала каждого предложения."""
+    fixed: list[str] = []
+    for sent in _sentences(paragraph):
+        s = sent.strip()
+        if not s:
+            continue
+        if s[0].islower() and s[0].isalpha():
+            s = s[0].upper() + s[1:]
+        fixed.append(s)
+    return " ".join(fixed).strip()
 
 
 def _ukraine_paragraph_score(paragraph: str) -> int:
@@ -1159,9 +1414,13 @@ def block_lead_sentence(block: dict[str, Any]) -> str:
             continue
         chunk = strip_region_label_prefix(strip_leading_discourse_connectors(part))
         chunk = re.sub(r"На этом фоне.*", "", chunk, flags=re.I).strip()
+        if is_date_only_paragraph(chunk):
+            continue
         if not paragraph_publishable(chunk):
             continue
         first = re.split(r"(?<=[.!?])\s+", chunk, maxsplit=1)[0].strip()
+        if is_date_only_paragraph(first):
+            continue
         if len(first) >= 25:
             candidates.append((_lead_sentence_score(first, rid), first))
     if not candidates:
@@ -1411,7 +1670,11 @@ def polish_block_prose(
         paragraphs = drop_redundant_ukraine_meals(paragraphs)
         paragraphs = order_ukraine_paragraphs(paragraphs)
     paragraphs = dedupe_near_duplicate_paragraphs(paragraphs)
-    paragraphs = [capitalize_paragraph_starts(p) for p in paragraphs]
+    if narrative_weave_enabled():
+        paragraphs = coalesce_block_paragraphs(paragraphs, region_id, max_paragraphs=4)
+    paragraphs = [
+        capitalize_paragraph_starts(capitalize_sentence_starts_in_paragraph(p)) for p in paragraphs
+    ]
     t = "\n\n".join(paragraphs).strip()
     t = structure_block_prose(
         t,

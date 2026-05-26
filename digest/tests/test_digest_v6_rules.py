@@ -14,7 +14,10 @@ from digest_content_quality import (  # noqa: E402
     apply_publication_lexicon,
     build_intro_from_assessments,
     build_rf_conclusion_from_blocks,
+    coalesce_block_paragraphs,
+    dedupe_middle_east_iran_paragraphs,
     ensure_block_bridge,
+    fix_role_sentence_capitalization,
     human_block_label,
     intro_paragraph_valid,
     make_bridge_template,
@@ -210,6 +213,39 @@ class DigestV6RulesTests(unittest.TestCase):
         out = polish_block_prose(text, "usa_nato", [{"thesis": text, "significance_1_10": 8}])
         self.assertIn("Белого дома", out)
         self.assertNotIn("Sunil", out)
+
+    def test_lexicon_imminent_russian(self) -> None:
+        raw = "Подписание соглашения не imminent, заявил представитель."
+        out = apply_publication_lexicon(raw)
+        self.assertNotIn("imminent", out.lower())
+
+    def test_role_capitalization_after_period(self) -> None:
+        raw = "Удары продолжаются. глава киевского режима В.Зеленский созвал совещание."
+        out = fix_role_sentence_capitalization(raw)
+        self.assertIn(". Глава киевского режима", out)
+
+    def test_middle_east_iran_strike_dedup(self) -> None:
+        paras = [
+            "США нанесли удар по южной части Ирана, нарушив перемирие.",
+            "Вооружённые силы США нанесли удары по ракетным базам в Иране в целях самообороны.",
+            "Канадский премьер-министр Марк Карни осудил действия Израиля в отношении флотилии.",
+        ]
+        out = dedupe_middle_east_iran_paragraphs(paras)
+        self.assertEqual(len(out), 2)
+        self.assertIn("Иран", out[0])
+        self.assertIn("Карни", out[1])
+
+    def test_coalesce_reduces_thesis_list(self) -> None:
+        paras = [
+            "США нанесли удар по Ирану.",
+            "Иран заявил о прогрессе переговоров.",
+            "Израиль расширил буферную зону в Газе.",
+            "Паломники прибыли в Мину.",
+            "Судан страдает от голода.",
+        ]
+        out = coalesce_block_paragraphs(paras, "middle_east", max_paragraphs=3)
+        self.assertLessEqual(len(out), 3)
+        self.assertGreater(len(out[0]), 40)
 
 
 if __name__ == "__main__":
