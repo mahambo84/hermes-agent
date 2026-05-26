@@ -293,12 +293,37 @@ The military digest system has **two separate configuration files** that serve d
 
 ### Dynamic Keywords Update Workflow
 
-When `dynamic_keywords_job.py` fails due to security restrictions (path outside scripts directory):
-1. Use dedicated script: `/home/maksim/.hermes/scripts/digest_update_keywords.py`
-2. Script extracts topics from NewsNow and TASS via browser tools
-3. Forms updated dictionary, applies to `dynamic_keywords.json`
-4. Saves intermediate result to `digest/runtime/dynamic_keywords_snapshot.json`
-5. Generates report at `digest/runtime/dynamic_keywords_report.json`
+**Правильный путь скрипта:** `/home/maksim/.hermes/scripts/digest_update_keywords.py` (в директории `scripts/`, не в `digest/scripts/`).
+
+**Ошибка блокировки пути:**
+```
+Blocked: script path resolves outside the scripts directory (/home/maksim/.hermes/scripts): '/home/maksim/.hermes/digest/scripts/dynamic_keywords_job.py'
+```
+
+**Решение:** Используйте скрипт из корневой директории `scripts/`:
+```bash
+cd /home/maksim/.hermes && python3 scripts/digest_update_keywords.py
+```
+
+### Browser-First Pattern for NewsNow (JavaScript-heavy, anti-bot)
+
+When automated collection returns generic/irrelevant data:
+
+1. **NewsNow может возвращать только географические фильтры** (US, Nigeria, România и т.д.) через BeautifulSoup — это не военно-политические темы.
+2. **Используйте browser tools для реального извлечения тем:**
+   ```bash
+   browser_navigate https://www.newsnow.co.uk/
+   browser_console "Array.from(document.querySelectorAll('a[href^=\"/h/\"]')).map(a => ({text: a.textContent.trim(), href: a.href}))"
+   ```
+3. **TASS в источниках представлен ТОЛЬКО как Telegram канал** (`@tass_agency`), веб-сайт не используется для сбора ключевых слов. Проверьте `sources.yaml` — если TASS есть только как `type: telegram`, не пытайтесь собирать с сайта.
+
+### Fallback to Manual Extraction
+
+When automated scripts fail or return empty data:
+1. Navigate to source via browser tools
+2. Extract navigation links/topics via browser console
+3. Manually construct keyword dictionary from actual topics
+4. Save to `digest/dynamic_keywords.json` with proper structure
 
 **Key Principle**: Dictionary freshness > automated script execution. Manual updates preserve operational continuity when automation fails.
 

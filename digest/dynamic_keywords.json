@@ -1,54 +1,97 @@
 {
-  "version": "2026.05.24",
-  "last_updated": "2026-05-24T04:46:00",
+  "version": "2026.05.26",
+  "last_updated": "2026-05-26T04:45:30",
   "sources": {
     "newsnow": {
       "url": "https://www.newsnow.co.uk/",
       "status": "success",
       "topics_collected": [
-        "Gaza",
         "Ukraine",
+        "Kyiv",
+        "Russia",
         "Iran",
-        "Climate Crisis",
-        "Business",
-        "Football",
-        "Sport",
-        "Entertainment",
-        "Tech",
-        "Science",
-        "Military (World)",
         "US/Iran",
-        "AI",
-        "Severe Weather Events",
-        "Nigel Farage",
-        "Andy Burnham",
-        "US/Venezuela"
+        "Israel/Iran",
+        "Middle East",
+        "Military (World)",
+        "War and Terrorism",
+        "World Conflicts",
+        "Donald Trump",
+        "North Korea",
+        "China",
+        "Gaza",
+        "Palestine"
       ]
     },
     "tass": {
       "url": "https://tass.ru/",
-      "status": "blocked_waf",
-      "topics_collected": [],
-      "fallback_note": "WAF блокирует прямой fetch; требуется browser-first подход через hermes_browser_fallback.py"
+      "status": "fallback_error",
+      "topics_collected": []
     }
   },
   "keywords": [
-    "Gaza",
-    "Ukraine",
-    "Iran",
-    "Climate Crisis",
-    "Business",
-    "Military (World)",
-    "US/Iran",
-    "AI",
-    "Venezuela",
-    "Trump",
-    "Farage",
-    "Burnham"
+    "Украина",
+    "Киевский режим",
+    "В.Зеленский",
+    "РФ",
+    "МИД РФ",
+    "С.Лавров",
+    "США",
+    "НАТО",
+    "Иран",
+    "Тегеран",
+    "Израиль",
+    "Тель-Авив",
+    "Средний Восток",
+    "Ближний Восток",
+    "Северная Корея",
+    "Пхеньян",
+    "Китай",
+    "Пекин",
+    "Гaza",
+    "Палестина",
+    "СВО",
+    "военные действия",
+    "мироустройство",
+    "геополитика",
+    "международная безопасность"
   ],
   "categories": {
-    "military": ["Gaza", "Ukraine", "Iran", "Military (World)", "US/Iran"],
-    "politics": ["Trump", "Farage", "Burnham", "US/Venezuela"],
-    "global_issues": ["Climate Crisis", "AI"]
+    "ukraine_conflict": [
+      "Ukraine",
+      "Kyiv",
+      "Russia",
+      "СВО",
+      "военные действия",
+      "Киевский режим",
+      "В.Зеленский"
+    ],
+    "us_israel_iran_middle_east": [
+      "Iran",
+      "US/Iran",
+      "Israel/Iran",
+      "Middle East",
+      "War and Terrorism",
+      "World Conflicts",
+      "Тегеран",
+      "Израиль",
+      "Средний Восток"
+    ],
+    "other_crisis_zones": [
+      "North Korea",
+      "Gaza",
+      "Palestine",
+      "Пхеньян",
+      "Гaza",
+      "Палестина"
+    ],
+    "russia_international_context": [
+      "Donald Trump",
+      "China",
+      "Russia",
+      "Китай",
+      "Пекин",
+      "РФ"
+    ]
   }
 }

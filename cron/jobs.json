@@ -20,15 +20,15 @@
       "schedule_display": "30 5 * * *",
       "repeat": {
         "times": null,
-        "completed": 42
+        "completed": 44
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.854707+03:00",
-      "next_run_at": "2026-05-25T05:30:00+03:00",
-      "last_run_at": "2026-05-24T06:14:34.864353+03:00",
+      "next_run_at": "2026-05-27T05:30:00+03:00",
+      "last_run_at": "2026-05-26T06:22:47.535373+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": "delivery error: Email send failed: Connection unexpectedly closed",
@@ -57,15 +57,15 @@
       "schedule_display": "45 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 14
+        "completed": 16
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-08T22:00:00+03:00",
-      "next_run_at": "2026-05-25T04:45:00+03:00",
-      "last_run_at": "2026-05-24T04:47:14.068570+03:00",
+      "next_run_at": "2026-05-27T04:45:00+03:00",
+      "last_run_at": "2026-05-26T04:47:18.783026+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -94,17 +94,17 @@
       "schedule_display": "30 17 * * *",
       "repeat": {
         "times": null,
-        "completed": 30
+        "completed": 31
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.858914+03:00",
-      "next_run_at": "2026-05-25T17:30:00+03:00",
-      "last_run_at": "2026-05-24T18:28:31.431412+03:00",
-      "last_status": "ok",
-      "last_error": null,
+      "next_run_at": "2026-05-26T17:30:00+03:00",
+      "last_run_at": "2026-05-25T17:33:17.879343+03:00",
+      "last_status": "error",
+      "last_error": "Digest pipeline incomplete and editorial_chain is missing or stale; publish agent skipped to avoid delivering cached digest.",
       "last_delivery_error": "delivery error: Email send failed: Connection unexpectedly closed",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
@@ -131,18 +131,18 @@
       "schedule_display": "0 7 * * 1",
       "repeat": {
         "times": null,
-        "completed": 4
+        "completed": 5
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-26T22:48:00+03:00",
-      "next_run_at": "2026-05-25T07:00:00+03:00",
-      "last_run_at": "2026-05-18T09:17:27.519551+03:00",
-      "last_status": "error",
-      "last_error": "Digest pipeline incomplete and editorial_chain is missing or stale; publish agent skipped to avoid delivering cached digest.",
-      "last_delivery_error": null,
+      "next_run_at": "2026-06-01T07:00:00+03:00",
+      "last_run_at": "2026-05-25T09:03:42.940899+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": "delivery error: Email send failed: Connection unexpectedly closed",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -206,15 +206,15 @@
       "schedule_display": "10 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 26
+        "completed": 28
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T16:11:47.068782+03:00",
-      "next_run_at": "2026-05-25T04:10:00+03:00",
-      "last_run_at": "2026-05-24T04:17:07.906250+03:00",
+      "next_run_at": "2026-05-27T04:10:00+03:00",
+      "last_run_at": "2026-05-26T04:12:12.925474+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -245,15 +245,15 @@
       "schedule_display": "0 5,17 * * *",
       "repeat": {
         "times": null,
-        "completed": 36
+        "completed": 39
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-07T19:25:58.350190+03:00",
-      "next_run_at": "2026-05-25T05:00:00+03:00",
-      "last_run_at": "2026-05-24T17:06:44.218525+03:00",
+      "next_run_at": "2026-05-26T17:00:00+03:00",
+      "last_run_at": "2026-05-26T05:07:00.750836+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -268,5 +268,5 @@
       "workdir": "/home/maksim/.hermes/skills/telegram-social-media-analysis"
     }
   ],
-  "updated_at": "2026-05-24T18:28:31.433138+03:00"
+  "updated_at": "2026-05-26T06:22:47.537450+03:00"
 }
