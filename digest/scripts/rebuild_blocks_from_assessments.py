@@ -42,6 +42,7 @@ def main() -> int:
     from digest_region_classifier import REGION_LABELS, plan_assembly_pools  # noqa: WPS433
     from digest_rf_conclusion_guard import validate_rf_conclusion  # noqa: WPS433
     from digest_source_policy import annotate_verification_meta  # noqa: WPS433
+    from digest_geopolitical_actors import annotate_assessments_with_actors  # noqa: WPS433
 
     prev = {}
     if BLOCKS_FILE.is_file():
@@ -57,6 +58,7 @@ def main() -> int:
     approved = filter_approved_assessments(items if isinstance(items, list) else [])
     approved = explode_multi_topic_items(approved)
     approved = annotate_verification_meta(approved)
+    approved = annotate_assessments_with_actors(approved)
 
     assemble_ids, pools = plan_assembly_pools(approved)
     blocks_out: list[dict] = []

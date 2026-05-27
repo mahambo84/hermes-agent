@@ -13,6 +13,14 @@ from scoring import PostScore
 
 
 @dataclass(frozen=True)
+class ChannelAnalysisResult:
+    title: str
+    username: str
+    ranked_posts: list["RankedPost"]
+    status: str
+
+
+@dataclass(frozen=True)
 class RankedPost:
     msg: Any
     score: PostScore
@@ -54,7 +62,7 @@ def render_channel_section(
             lines.append(f"   ↻ Повторов: {retries}")
         if last_error:
             lines.append(f"   ℹ️ Причина: {last_error}")
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     lines.append("")
     lines.append("   🔥 Топ:")
@@ -66,6 +74,67 @@ def render_channel_section(
         lines.append(f"{icon} {idx}. [{date_str}] {item.score.total:.0f}")
         lines.append(f"   {_preview_text(item.text)}")
         lines.append(f"   🔗 Смотреть: {item.post_url if item.post_url else 'недоступна'}")
+
+    return "\n".join(lines)
+
+
+def _post_title(text: str, max_len: int = 110) -> str:
+    normalized = " ".join((text or "").split())
+    if not normalized:
+        return "[медиа]"
+    if len(normalized) <= max_len:
+        return normalized
+    return normalized[: max_len - 1].rstrip() + "…"
+
+
+def render_compact_telegram_report(
+    *,
+    generated_at: datetime,
+    max_age_hours: float,
+    active_count: int,
+    total_count: int,
+    empty_count: int,
+    channels: list[ChannelAnalysisResult],
+) -> str:
+    header_time = generated_at.strftime("%d.%m %H:%M")
+    if max_age_hours > 0:
+        age_label = (
+            f"{int(max_age_hours)}ч"
+            if float(max_age_hours).is_integer()
+            else f"{max_age_hours:g}ч"
+        )
+    else:
+        age_label = "все"
+
+    lines = [
+        f"📊 Telegram · {age_label} · {header_time} · {active_count}/{total_count}",
+        "",
+    ]
+
+    sections_added = 0
+    for channel in channels:
+        if channel.status != "ok" or not channel.ranked_posts:
+            continue
+        if sections_added:
+            lines.append("")
+        lines.append(f"📌 {channel.title}")
+        for post in channel.ranked_posts:
+            title = _post_title(post.text)
+            if post.post_url:
+                # *Important*: Hermes sends to Telegram in MarkdownV2 mode, and “bare” URLs
+                # may get escaped in a way that prevents Telegram from auto-detecting them.
+                # Using an explicit Markdown link guarantees clickability.
+                lines.append(f"• {title} — [ссылка]({post.post_url})")
+            else:
+                lines.append(f"• {title} — недоступна")
+        sections_added += 1
+
+    if sections_added == 0:
+        lines.append("За указанное окно новых постов не найдено.")
+
+    if empty_count > 0 and max_age_hours > 0:
+        lines.append("")
+        lines.append(f"Без постов за {age_label}: {empty_count} каналов")
 
     return "\n".join(lines)
 

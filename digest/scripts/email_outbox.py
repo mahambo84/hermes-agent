@@ -105,17 +105,36 @@ def _send_via_channel(env: dict, msg: EmailMessage, channel: str) -> dict:
     if not user or not password:
         return {"ok": False, "error": f"missing creds for {channel}"}
     started = time.monotonic()
+    smtp_timeout = int(env.get("EMAIL_SMTP_TIMEOUT", "45"))
     try:
         if port == 465:
-            client = smtplib.SMTP_SSL(host, port, timeout=20)
+            client = smtplib.SMTP_SSL(host, port, timeout=smtp_timeout)
         else:
-            client = smtplib.SMTP(host, port, timeout=20)
+            client = smtplib.SMTP(host, port, timeout=smtp_timeout)
             client.starttls()
         client.login(user, password)
         client.send_message(msg)
         client.quit()
         return {"ok": True, "channel": channel, "elapsed_ms": int((time.monotonic() - started) * 1000)}
     except (smtplib.SMTPException, socket.error, OSError) as exc:
+        # ! Gmail: fallback SSL/465 when STARTTLS/587 drops the connection.
+        if channel == "gmail" and port != 465:
+            try:
+                client = smtplib.SMTP_SSL(
+                    env.get("GMAIL_SMTP_HOST", "smtp.gmail.com"),
+                    465,
+                    timeout=smtp_timeout,
+                )
+                client.login(user, password)
+                client.send_message(msg)
+                client.quit()
+                return {
+                    "ok": True,
+                    "channel": f"{channel}:465",
+                    "elapsed_ms": int((time.monotonic() - started) * 1000),
+                }
+            except (smtplib.SMTPException, socket.error, OSError):
+                pass
         return {
             "ok": False,
             "channel": channel,

@@ -96,6 +96,20 @@ MACRO_BLOCK_LABELS: dict[RegionId, str] = {
 OTHER_WORLD_ID: RegionId = "other_world"
 OTHER_WORLD_LABEL = "Другие регионы мира"
 
+# * Регионы, которым разрешён отдельный блок при одном событии (не сливать в other_world).
+SINGLE_EVENT_MACRO_REGIONS: frozenset[RegionId] = frozenset(
+    {
+        "europe",
+        "cis",
+        "asia",
+        "africa",
+        "russia_internal",
+        "north_america",
+        "latin_america",
+        "oceania",
+    }
+)
+
 DEFAULT_BLOCK_ORDER: tuple[RegionId, ...] = (
     "ukraine_line",
     "middle_east",
@@ -145,9 +159,14 @@ def _blob(item: dict[str, Any]) -> str:
     ).lower()
 
 
-def detect_country_codes(text: str) -> list[str]:
+_WEAK_RU_COUNTRY_ALIASES = frozenset({"российск", "россия", "рф", "росс"})
+
+
+def rank_country_codes(text: str) -> list[tuple[str, int]]:
+    """Rank OKSM country codes by prominence in text (subject beats incidental mention)."""
     low = (text or "").lower()
-    found: list[str] = []
+    head = low[:140]
+    scored: dict[str, int] = {}
     for row in load_registry().get("countries") or []:
         if not isinstance(row, dict):
             continue
@@ -159,10 +178,42 @@ def detect_country_codes(text: str) -> list[str]:
         for nm in names:
             if len(nm) < 4:
                 continue
-            if re.search(rf"\b{re.escape(nm)}", low):
-                found.append(code)
-                break
-    return found
+            if not re.search(rf"\b{re.escape(nm)}", low):
+                continue
+            score = 2
+            if re.search(rf"\b{re.escape(nm)}", head):
+                score += 2
+            if code == "643" and nm in _WEAK_RU_COUNTRY_ALIASES:
+                score = 1
+            if re.search(
+                rf"(?:министр|президент|правительств\w+|власт\w+|глава)\s+[^.]{{0,50}}{re.escape(nm)}",
+                low,
+                re.I,
+            ):
+                score += 2
+            scored[code] = max(scored.get(code, 0), score)
+    return sorted(scored.items(), key=lambda t: (-t[1], t[0]))
+
+
+def detect_country_codes(text: str) -> list[str]:
+    return [code for code, _ in rank_country_codes(text)]
+
+
+def _publication_block_for_country_code(code: str) -> RegionId | None:
+    mapped = _COUNTRY_PUBLICATION_BLOCK.get(code)
+    if mapped:
+        return mapped
+    for row in load_registry().get("countries") or []:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("code")) != code:
+            continue
+        macro = str(row.get("macro") or "")
+        if macro == "middle_east_macro":
+            return "middle_east"
+        if macro in MACRO_BLOCK_LABELS:
+            return macro
+    return None
 
 
 def primary_macro_region(item: dict[str, Any]) -> RegionId:
@@ -206,17 +257,36 @@ def classify_publication_block(item: dict[str, Any]) -> RegionId:
     text = _blob(item)
     if not text.strip():
         return OTHER_WORLD_ID
+    ranked = rank_country_codes(text)
+    strong_country: RegionId | None = None
+    if ranked:
+        top_score = ranked[0][1]
+        top_codes = [code for code, sc in ranked if sc == top_score]
+        if len(top_codes) == 1 and top_score >= 3:
+            strong_country = _publication_block_for_country_code(top_codes[0])
+        elif len(top_codes) == 1 and top_score >= 2:
+            second_score = ranked[1][1] if len(ranked) > 1 else 0
+            if top_score > second_score:
+                strong_country = _publication_block_for_country_code(top_codes[0])
     overlays = _overlay_score(text)
     if overlays:
-        best = max(
+        best_overlay = max(
             overlays.items(),
             key=lambda t: (t[1], OVERLAY_BLOCKS.get(t[0], {}).get("priority", 0)),
         )
-        if best[1] > 0:
-            return best[0]
-    codes = detect_country_codes(text)
-    for code in codes:
-        mapped = _COUNTRY_PUBLICATION_BLOCK.get(code)
+        if best_overlay[1] > 0 and not strong_country:
+            return best_overlay[0]
+    if strong_country:
+        return strong_country
+    if overlays:
+        best_overlay = max(
+            overlays.items(),
+            key=lambda t: (t[1], OVERLAY_BLOCKS.get(t[0], {}).get("priority", 0)),
+        )
+        if best_overlay[1] > 0:
+            return best_overlay[0]
+    for code, _ in ranked:
+        mapped = _publication_block_for_country_code(code)
         if mapped:
             return mapped
     macro = primary_macro_region(item)
@@ -280,6 +350,11 @@ def publication_assembly_plan(
         min_own = int(os.environ.get("DIGEST_OKSM_MIN_EVENTS_OWN_MESSAGE", str(min_events_own_message)))
     except ValueError:
         min_own = min_events_own_message
+    raw_single = os.environ.get(
+        "DIGEST_OKSM_SINGLE_EVENT_REGIONS",
+        ",".join(sorted(SINGLE_EVENT_MACRO_REGIONS)),
+    )
+    single_event_regions = frozenset(x.strip() for x in raw_single.split(",") if x.strip())
 
     order = region_block_order()
     pools: dict[RegionId, list[dict[str, Any]]] = {rid: list(groups.get(rid) or []) for rid in order}
@@ -290,7 +365,8 @@ def publication_assembly_plan(
         if rid == OTHER_WORLD_ID:
             continue
         evs = pools.get(rid) or []
-        if len(evs) >= min_own:
+        min_for_rid = 1 if rid in single_event_regions else min_own
+        if len(evs) >= min_for_rid:
             assemble_ids.append(rid)
         elif evs:
             singles.extend(evs)

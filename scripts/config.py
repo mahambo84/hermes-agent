@@ -40,6 +40,7 @@ class AnalyzerConfig:
     global_rpm: int
     probe_limit: int
     max_chats_per_run: int
+    compact: bool
     trend_store_path: Path
     session_file: Path
     scoring: ScoringWeights
@@ -144,6 +145,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=str(Path.home() / ".hermes" / "skills" / "social-media" / "telegram-channels-monitor" / "runtime" / "topic_trends.json"),
         help="Путь к JSON-хранилищу трендов тем.",
     )
+    parser.add_argument(
+        "--compact",
+        action="store_true",
+        help="Компактный Telegram-отчёт в stdout; диагностика уходит в stderr.",
+    )
     return parser
 
 
@@ -186,6 +192,7 @@ def parse_config(argv: Optional[list[str]] = None) -> AnalyzerConfig:
         global_rpm=args.global_rpm,
         probe_limit=args.probe_limit,
         max_chats_per_run=args.max_chats_per_run,
+        compact=args.compact,
         trend_store_path=Path(args.trend_store),
         session_file=Path(args.session_file),
         scoring=ScoringWeights(),

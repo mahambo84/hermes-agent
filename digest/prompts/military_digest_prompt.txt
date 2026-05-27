@@ -1,4 +1,6 @@
 Сформируй военно-политическую аналитическую сводку на русском языке по утвержденному конвейеру.
+Для по-блочной публикации v2 (DIGEST_PUBLISH_BY_REGION=1) используй также шаблоны:
+digest/prompts/analytical_brief_core.txt и digest/prompts/blocks/{intro_overture,regional_block,rf_conclusion}.txt
 
 Обязательные условия:
 1) Используй строгую последовательность ролей:

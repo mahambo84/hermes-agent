@@ -36,6 +36,17 @@ LANGUAGE_RETRY_SUFFIX = (
 logger = logging.getLogger(__name__)
 
 
+def _assembly_goal(template_name: str, *, fallback: str, **variables: str | int) -> str:
+    """Load block prompt template or use inline fallback."""
+    try:
+        from digest_prompt_loader import load_block_prompt  # noqa: WPS433
+
+        return f"{load_block_prompt(template_name, **variables)}\n{LANGUAGE_RU_GOAL}"
+    except Exception as exc:
+        logger.warning("assembly prompt %s unavailable: %s", template_name, exc)
+        return fallback
+
+
 def _truthy(name: str, default: str = "0") -> bool:
     return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
 
@@ -306,7 +317,10 @@ def _assemble_intro_overture(
         [{"region": b.get("label"), "chars": len(str(b.get("digest_text") or ""))} for b in block_summaries],
         ensure_ascii=False,
     )[:1500]
-    goal = (
+    from digest_geopolitical_actors import summarize_actors_for_block  # noqa: WPS433
+
+    actor_summary = summarize_actors_for_block(ranked)
+    fallback_goal = (
         "Ты digestEditorAgent. Напиши запевку-дайджест выпуска военно-политической сводки: "
         "2–3 коротких абзаца — каждый отдельный информационный повод, который будет раскрыт в блоках. "
         "Первое предложение без связок «При этом», «В то же время», «Одновременно». "
@@ -317,9 +331,18 @@ def _assemble_intro_overture(
         f"{LANGUAGE_RU_GOAL} "
         'Ответ JSON: {"payload":{"digest_text":"...","events_used":["news_id",...]}}'
     )
+    goal = _assembly_goal(
+        "intro_overture",
+        fallback=fallback_goal,
+        max_chars=MAX_INTRO_CHARS,
+        actor_summary=actor_summary,
+    )
 
     def _once(**_kw):
-        ctx = f"Режим: {mode}\nКратко по блокам: {hints}\nСобытия JSON:\n{compact}\n"
+        ctx = (
+            f"Режим: {mode}\nКратко по блокам: {hints}\n"
+            f"Акторы: {actor_summary}\nСобытия JSON:\n{compact}\n"
+        )
         asm = _run_delegate("digesteditor", _kw.get("goal", goal), ctx)
         text, used = _parse_delegate_text("digest_text", asm)
         if not used:
@@ -360,7 +383,10 @@ def _assemble_block_text(
             "не смешивай в одном абзаце удары ВС РФ и пленных; пытки — один сжатый абзац без деталей; "
             "Старобильск: «В российском г. Старобильск (Луганская обл.)». "
         )
-    goal = (
+    from digest_geopolitical_actors import summarize_actors_for_block  # noqa: WPS433
+
+    actor_context = summarize_actors_for_block(events)
+    fallback_goal = (
         f"Ты digestAssemblerAgent. Собери единый связный информационный блок «{label}» — "
         "как одну короткую аналитическую статью, а не перечень отдельных заметок. "
         f"Структура: (1) лид — главный повод региона (кто/что/где/когда/почему), 2–3 предложения; "
@@ -378,12 +404,24 @@ def _assemble_block_text(
         f"{LANGUAGE_RU_GOAL} "
         'Ответ JSON одной строкой: {"payload":{"digest_text":"...","events_used":["news_id",...]}}'
     )
+    goal = _assembly_goal(
+        "regional_block",
+        fallback=fallback_goal,
+        max_chars=MAX_BLOCK_CHARS,
+        region_id=region_id,
+        label=label,
+        next_block_label=next_block_label or "ЗАКЛЮЧЕНИЕ",
+        region_extra_hints=ukraine_rf,
+        bridge_hint=bridge_hint,
+        actor_context=actor_context,
+    )
 
     def _once(**_kw):
         g = _kw.get("goal", goal)
         ctx = (
             f"Режим: {mode}\nРегион: {label}\n"
             f"Следующий блок: {next_block_label or 'ЗАКЛЮЧЕНИЕ'}\n"
+            f"Акторы блока: {actor_context}\n"
             f"События JSON:\n{compact}\n"
         )
         asm = _run_delegate("digestassembler", g, ctx)
@@ -463,7 +501,10 @@ def _assemble_rf_conclusion(
         key=lambda x: (-int(x.get("significance_1_10", 0) or 0), str(x.get("news_id", ""))),
     )[:20]
     excerpts = _block_excerpts_for_conclusion(block_summaries)
-    goal = (
+    from digest_geopolitical_actors import summarize_actors_for_block  # noqa: WPS433
+
+    actor_summary = summarize_actors_for_block(ranked)
+    fallback_goal = (
         "Ты digestEditorAgent. Напиши заключительный блок ЗАКЛЮЧЕНИЕ для интересов Российской Федерации. "
         "Сначала 3–5 конкретных нитей данного выпуска (регионы, акторы, риски, угрозы/возможности для Москвы), "
         "затем связка с интересами РФ. Каждая нить — последствие для России (риск, необходимость реакции, окно). "
@@ -474,10 +515,19 @@ def _assemble_rf_conclusion(
         f"{LANGUAGE_RU_GOAL} "
         'Ответ JSON: {"payload":{"digest_text":"...","events_used":["news_id",...]}}'
     )
+    goal = _assembly_goal(
+        "rf_conclusion",
+        fallback=fallback_goal,
+        max_chars=MAX_CONCLUSION_CHARS,
+        actor_summary=actor_summary,
+    )
 
     def _once(**_kw):
         g = _kw.get("goal", goal)
-        ctx = f"Режим: {mode}\nКраткие выдержки блоков выпуска:\n{excerpts}\n"
+        ctx = (
+            f"Режим: {mode}\nКраткие выдержки блоков выпуска:\n{excerpts}\n"
+            f"Акторы выпуска: {actor_summary}\n"
+        )
         ed = _run_delegate("digesteditor", g, ctx)
         text, used = _parse_delegate_text("digest_text", ed)
         used = used[:8]
@@ -519,6 +569,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         plan_assembly_pools,
     )
     from digest_source_policy import annotate_verification_meta  # noqa: WPS433
+    from digest_geopolitical_actors import annotate_assessments_with_actors  # noqa: WPS433
 
     assessments = load_assessments()
     draft = load_draft()
@@ -527,6 +578,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
     approved = filter_approved_assessments(items if isinstance(items, list) else [])
     approved = explode_multi_topic_items(approved)
     approved = annotate_verification_meta(approved)
+    approved = annotate_assessments_with_actors(approved)
     if not approved:
         out = {"status": "error", "reason": "no_approved_assessments", "generated_at_utc": _utc_now_iso()}
         write_blocks_artifact(out)

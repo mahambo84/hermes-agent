@@ -345,28 +345,46 @@ FALLBACK_WEB_REGIONS = [
     {"region": "Cuba-Venezuela", "url": "https://www.aljazeera.com/where/latin-america/"},
     {"region": "Elections-Summits", "url": "https://www.un.org/en/global-issues"},
 ]
-SUBJECT_GROUPS = {
-    "opponent": (
-        "collective west", "western", "us", "usa", "nato", "eu", "europe", "евросоюз", "нато",
-        "сша", "коллективный запад", "европа", "washington", "brussels",
-    ),
-    "partner": (
-        "csto", "odkb", "brics", "sco", "шоc", "шос", "брикс", "одкб", "belarus", "белорус",
-        "kndr", "кндр", "china", "китай", "india", "индия", "global south", "глобальный юг",
-    ),
-    "neutral": (
-        "un ", "u.n.", "ооn", "оон", "world majority", "мирового большинства",
-    ),
-}
-STANCE_KEYWORDS = {
-    "accusation": ("обвини", "accus", "винил", "blamed"),
-    "condemnation": ("осуд", "condemn"),
-    "criticism": ("критик", "criticiz"),
-    "concern": ("обеспоко", "тревог", "concern"),
-    "support": ("поддерж", "support"),
-    "approval": ("одобр", "approve"),
-    "hope": ("надежд", "hope"),
-}
+SUBJECT_GROUPS = {}  # populated from digest_geopolitical_actors when scripts on path
+STANCE_KEYWORDS = {}
+try:
+    _SCRIPTS_FOR_ACTORS = Path(__file__).resolve().parent
+    if str(_SCRIPTS_FOR_ACTORS) not in sys.path:
+        sys.path.insert(0, str(_SCRIPTS_FOR_ACTORS))
+    from digest_geopolitical_actors import (  # noqa: E402
+        STANCE_KEYWORDS as _ACTOR_STANCE,
+        SUBJECT_GROUPS as _ACTOR_GROUPS,
+        classify_subject_group as _classify_subject_group,
+        infer_stance_type as _infer_stance_type,
+    )
+
+    SUBJECT_GROUPS = _ACTOR_GROUPS
+    STANCE_KEYWORDS = _ACTOR_STANCE
+except ImportError:
+    SUBJECT_GROUPS = {
+        "opponent": ("сша", "нато", "евросоюз"),
+        "partner": ("китай", "брикс", "шос", "одкб"),
+        "neutral": ("оон",),
+    }
+    STANCE_KEYWORDS = {
+        "concern": ("обеспоко",),
+        "support": ("поддерж",),
+    }
+
+    def _classify_subject_group(title: str, source_feed: str = "") -> tuple[str, str]:
+        text = f"{title} {source_feed}".lower()
+        for group, markers in SUBJECT_GROUPS.items():
+            for marker in markers:
+                if marker in text:
+                    return group, marker
+        return "neutral", "unspecified"
+
+    def _infer_stance_type(title: str, subject_group: str) -> str:
+        if subject_group == "opponent":
+            return "concern"
+        if subject_group == "partner":
+            return "support"
+        return "concern"
 ATTRIBUTION_MARKERS = ("по данным", "согласно", "как заявил", "according to", "as stated")
 OFFICIAL_STYLE_TERMS = ("призываем стороны", "подтверждаем готовность", "в соответствии с", "провел переговоры")
 MEDIA_STYLE_TERMS = ("по данным", "согласно оценкам", "при этом", "в связи с этим")
@@ -4522,24 +4540,30 @@ def build_output_quality_linter(evidence_table: dict) -> dict:
 
 
 def classify_subject_group(title: str, source_feed: str) -> tuple[str, str]:
-    text = f"{title} {source_feed}".lower()
-    for group, markers in SUBJECT_GROUPS.items():
-        for marker in markers:
-            if marker in text:
-                return group, marker
-    return "neutral", "unspecified"
+    try:
+        return _classify_subject_group(title, source_feed)
+    except NameError:
+        text = f"{title} {source_feed}".lower()
+        for group, markers in SUBJECT_GROUPS.items():
+            for marker in markers:
+                if marker in text:
+                    return group, marker
+        return "neutral", "unspecified"
 
 
 def infer_stance_type(title: str, subject_group: str) -> str:
-    text = (title or "").lower()
-    for stance, markers in STANCE_KEYWORDS.items():
-        if any(marker in text for marker in markers):
-            return stance
-    if subject_group == "opponent":
+    try:
+        return _infer_stance_type(title, subject_group)
+    except NameError:
+        text = (title or "").lower()
+        for stance, markers in STANCE_KEYWORDS.items():
+            if any(marker in text for marker in markers):
+                return stance
+        if subject_group == "opponent":
+            return "concern"
+        if subject_group == "partner":
+            return "support"
         return "concern"
-    if subject_group == "partner":
-        return "support"
-    return "concern"
 
 
 def select_style_profile(title: str) -> str:

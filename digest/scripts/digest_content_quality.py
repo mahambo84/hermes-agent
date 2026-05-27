@@ -258,7 +258,14 @@ _VAGUE_FILLER_RE = re.compile(
     r"в контексте глобальной безопасности|обсуждаются последствия для региональных|"
     r"обеспокоен\w*\s+ситуац(?:ией|ии)\s+и\s+призывает|"
     r"в\s+других\s+регионах\s+мира\s+обсуждается\s+усиление|"
-    r"в\s+регионе\s+продолжается\s+напряжённость\s+вокруг\s+ирана\s+и\s+его\s+поддержки\s+прокси",
+    r"в\s+регионе\s+продолжается\s+напряжённость\s+вокруг\s+ирана\s+и\s+его\s+поддержки\s+прокси|"
+    r"^Событие произошло\s+\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|"
+    r"октября|ноября|декабря)\s+.*отражает\s+эскалацию",
+    re.I,
+)
+_TEMPLATE_EVENT_LEAD_RE = re.compile(
+    r"^Событие произошло\s+\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|"
+    r"сентября|октября|ноября|декабря)\s+.*(?:отражает|свидетельствует)",
     re.I,
 )
 _VAGUE_SITUATION_RE = re.compile(
@@ -361,7 +368,7 @@ def is_multi_topic_thesis(thesis: str) -> bool:
     if forces_non_pilot_region(text) and families:
         return True
     # * Несколько независимых предложений с разными гео-маркерами.
-    parts = [p.strip() for p in re.split(r"(?<=[.!?…])\s+", text) if len(p.strip()) >= 25]
+    parts = [p.strip() for p in split_sentences(text) if len(p.strip()) >= 25]
     if len(parts) < 2:
         return False
     part_families = [region_families_in_text(p) for p in parts]
@@ -377,11 +384,51 @@ def is_multi_topic_thesis(thesis: str) -> bool:
     return False
 
 
+_SENTENCE_DOT_MASK = "\uE000"
+
+
+def _mask_non_sentence_dots(text: str) -> str:
+    """Mask periods inside abbreviations so splitters do not break «2,29 млрд долл. на…»."""
+    masked = text or ""
+    patterns = (
+        r"\b\d[\d\s.,]*(?:млн|млрд|тыс)\s+(?:долл|руб)\.",
+        r"\b(?:NYT|WSJ|CNN|USD|EUR|FPV|AD|IRBM|SpaceX)\.",
+        r"\b\d+\s*с\.г\.",
+        r"\b[А-ЯЁ]\.\s*[А-ЯЁ]\.",
+    )
+    for pat in patterns:
+        masked = re.sub(
+            pat,
+            lambda m: m.group(0).replace(".", _SENTENCE_DOT_MASK),
+            masked,
+            flags=re.I,
+        )
+    return masked
+
+
+def _unmask_sentence_dots(text: str) -> str:
+    return (text or "").replace(_SENTENCE_DOT_MASK, ".")
+
+
+def split_sentences(text: str) -> list[str]:
+    """Split prose into sentences without breaking currency and media abbreviations."""
+    raw = re.sub(r"\s+", " ", (text or "").strip())
+    if not raw:
+        return []
+    masked = _mask_non_sentence_dots(raw)
+    parts = [
+        _unmask_sentence_dots(p.strip())
+        for p in re.split(r"(?<=[.!?…])\s+", masked)
+        if p.strip()
+    ]
+    return parts
+
+
 def split_thesis_sentences(thesis: str) -> list[str]:
     text = re.sub(r"\s+", " ", (thesis or "").strip())
     if not text:
         return []
-    parts = [p.strip() for p in re.split(r"(?<=[.!?…])\s+", text) if len(p.strip()) >= 30]
+    parts = [p.strip() for p in split_sentences(text) if len(p.strip()) >= 30]
     if len(parts) >= 2:
         return parts
     return [text] if text else []
@@ -852,6 +899,10 @@ def paragraph_allowed_in_block(
         )
         if not pool_ok:
             return False
+    if region_id == "russia_internal" and re.search(r"\bмолдов", paragraph, re.I):
+        pool_md = any(re.search(r"\bмолдов", str(e.get("thesis") or ""), re.I) for e in events)
+        if not pool_md:
+            return False
     if re.search(r"\b(мали|африк|сахел)\b", paragraph, re.I):
         pool_africa = any(
             re.search(r"\b(мали|африк|сахел)\b", str(e.get("thesis") or ""), re.I) for e in events
@@ -1006,7 +1057,7 @@ def narrative_weave_enabled() -> bool:
 
 
 def _sentences(text: str) -> list[str]:
-    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", (text or "").strip()) if s.strip()]
+    return split_sentences(text)
 
 
 def strip_boilerplate_sentences(paragraph: str) -> str:
@@ -1093,6 +1144,93 @@ def dedupe_middle_east_iran_paragraphs(paragraphs: list[str]) -> list[str]:
     return kept
 
 
+def trim_discourse_in_paragraph(paragraph: str, *, allow_leading_connector: bool = False) -> str:
+    """Strip excess «При этом» / «В то же время» at sentence starts within one paragraph."""
+    sents = _sentences(paragraph)
+    if not sents:
+        return ""
+    kept: list[str] = []
+    connectors_used = 0
+    max_connectors = int(os.environ.get("DIGEST_BLOCK_MAX_DISCOURSE_CONNECTORS", "1"))
+    for idx, sent in enumerate(sents):
+        chunk = sent.strip()
+        if idx == 0 and not allow_leading_connector:
+            chunk = strip_leading_discourse_connectors(chunk)
+        elif _DISCOURSE_STARTER_RE.match(chunk):
+            if connectors_used >= max_connectors:
+                chunk = strip_leading_discourse_connectors(chunk)
+            else:
+                connectors_used += 1
+        if chunk:
+            kept.append(capitalize_sentence_starts_in_paragraph(chunk))
+    return " ".join(kept).strip()
+
+
+def trim_block_discourse_connectors(text: str) -> str:
+    """Apply per-paragraph discourse trim across a region block."""
+    parts = _split_paragraphs(text)
+    if not parts:
+        return trim_discourse_in_paragraph(text or "")
+    return "\n\n".join(trim_discourse_in_paragraph(p) for p in parts if p.strip()).strip()
+
+
+def ensure_block_paragraph_structure(
+    text: str,
+    *,
+    max_sentences_per_paragraph: int | None = None,
+) -> str:
+    """Split wall-of-text blocks into readable paragraphs for Telegram/email."""
+    raw = (text or "").strip()
+    if not raw:
+        return ""
+    try:
+        max_sents = int(
+            max_sentences_per_paragraph
+            if max_sentences_per_paragraph is not None
+            else os.environ.get("DIGEST_BLOCK_MAX_SENTENCES_PER_PARA", "4")
+        )
+    except ValueError:
+        max_sents = 4
+    parts = _split_paragraphs(raw)
+    if not parts:
+        parts = [raw]
+    out: list[str] = []
+    for part in parts:
+        sents = _sentences(part)
+        if len(sents) <= max_sents:
+            out.append(" ".join(sents))
+            continue
+        for i in range(0, len(sents), max_sents):
+            chunk = " ".join(sents[i : i + max_sents]).strip()
+            if chunk:
+                out.append(chunk)
+    return "\n\n".join(out).strip()
+
+
+def theses_to_paragraphs(theses: list[str], *, max_paragraphs: int = 4) -> list[str]:
+    """One publishable paragraph per thesis (1–2 sentences), without narrative glue."""
+    paras: list[str] = []
+    for th in theses:
+        if len(paras) >= max_paragraphs:
+            break
+        chunk = strip_verification_boilerplate(th)
+        chunk = strip_leading_discourse_connectors(chunk)
+        if _TEMPLATE_EVENT_LEAD_RE.search(chunk):
+            continue
+        sents = split_sentences(chunk)
+        if not sents:
+            continue
+        body = " ".join(sents[:2]).strip()
+        if len(body) < 35 or not paragraph_publishable(body):
+            continue
+        if is_dangling_sentence_fragment(sents[0]):
+            if len(sents) < 2:
+                continue
+            body = " ".join(sents[1:3]).strip()
+        paras.append(capitalize_paragraph_starts(capitalize_sentence_starts_in_paragraph(body)))
+    return paras
+
+
 def coalesce_block_paragraphs(
     paragraphs: list[str],
     region_id: RegionId,
@@ -1110,14 +1248,26 @@ def coalesce_block_paragraphs(
     body = [p for p in body if paragraph_publishable(p)]
     bridges = [p for p in paragraphs if is_bridge_paragraph(p)]
     if len(body) <= 1:
-        return body + bridges
+        out = body + bridges
+        return [trim_discourse_in_paragraph(p) for p in out]
 
+    aggressive = os.environ.get("DIGEST_BLOCK_AGGRESSIVE_WEAVE", "0").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    )
     merged: list[str] = []
     for part in body:
-        if merged and _paragraph_similarity(merged[-1], part) > 0.38:
+        if (
+            aggressive
+            and merged
+            and _paragraph_similarity(merged[-1], part) > 0.38
+        ):
             merged[-1] = _merge_two_paragraphs_narrative(merged[-1], part, "При этом")
         elif (
-            merged
+            aggressive
+            and merged
             and region_id == "middle_east"
             and _middle_east_theme_bucket(merged[-1]) == _middle_east_theme_bucket(part)
             and _middle_east_theme_bucket(part)
@@ -1161,10 +1311,10 @@ def coalesce_block_paragraphs(
         if len(part) > 1900:
             sents = _sentences(part)
             mid = max(1, len(sents) // 2)
-            split_out.append(" ".join(sents[:mid]))
-            split_out.append(" ".join(sents[mid:]))
+            split_out.append(trim_discourse_in_paragraph(" ".join(sents[:mid])))
+            split_out.append(trim_discourse_in_paragraph(" ".join(sents[mid:])))
         else:
-            split_out.append(part)
+            split_out.append(trim_discourse_in_paragraph(part))
     return split_out + bridges
 
 
@@ -1175,11 +1325,24 @@ def weave_theses_to_block_text(
     max_paragraphs: int = 4,
 ) -> str:
     """Fallback-сборка: тезисы → связный блок без маркированного списка."""
-    paras = [t.strip() for t in theses if t and paragraph_publishable(t.strip())]
-    if not paras:
+    raw_list = [t.strip() for t in theses if t and paragraph_publishable(t.strip())]
+    if not raw_list:
         return ""
+    one_per_thesis = os.environ.get("DIGEST_BLOCK_ONE_THESIS_PER_PARA", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+    if one_per_thesis:
+        paras = theses_to_paragraphs(raw_list, max_paragraphs=max_paragraphs)
+        if paras:
+            body = "\n\n".join(paras).strip()
+            return trim_block_discourse_connectors(ensure_block_paragraph_structure(body))
+    paras = raw_list
     woven = coalesce_block_paragraphs(paras, region_id, max_paragraphs=max_paragraphs)
-    return "\n\n".join(woven).strip()
+    body = "\n\n".join(woven).strip()
+    return trim_block_discourse_connectors(ensure_block_paragraph_structure(body))
 
 
 def fix_role_sentence_capitalization(text: str) -> str:
@@ -1279,6 +1442,35 @@ def is_date_only_paragraph(paragraph: str) -> bool:
     return False
 
 
+_DANGLING_FRAGMENT_RE = re.compile(
+    r"^(?:На|на)\s+(?:создание|формирование|развитие|организацию|проведение|обеспечение|"
+    r"укрепление|расширение|модернизацию|внедрение)\b",
+    re.I,
+)
+
+
+def strip_dangling_leading_sentences(text: str) -> str:
+    """Remove orphan sentence tails left after bad splits (e.g. «На создание…»)."""
+    kept: list[str] = []
+    for sent in split_sentences(text):
+        if is_dangling_sentence_fragment(sent):
+            continue
+        kept.append(sent)
+    return " ".join(kept).strip()
+
+
+def is_dangling_sentence_fragment(sentence: str) -> bool:
+    """Detect orphan tails like «На создание военной сети…» after bad sentence split."""
+    chunk = (sentence or "").strip()
+    if not chunk:
+        return True
+    if _DANGLING_FRAGMENT_RE.match(chunk):
+        return True
+    if re.match(r"^(?:На|на)\s+[а-яё-]+\s+[а-яё-]+(?:ых|их|ой|ей)\s+данн", chunk, re.I):
+        return True
+    return False
+
+
 def paragraph_publishable(paragraph: str) -> bool:
     chunk = (paragraph or "").strip()
     if len(chunk) < 30:
@@ -1295,6 +1487,9 @@ def paragraph_publishable(paragraph: str) -> bool:
         return False
     if re.search(r"\w{1,4}\)\s+из\s+\w+", chunk, re.I):
         return False
+    first = split_sentences(chunk)[0] if chunk else ""
+    if is_dangling_sentence_fragment(first):
+        return False
     return True
 
 
@@ -1304,6 +1499,10 @@ def _lead_sentence_score(sentence: str, region_id: str) -> int:
     low = sent.lower()
     if is_vague_situation_reference(sent) or _VAGUE_FILLER_RE.search(sent):
         return 100
+    if is_dangling_sentence_fragment(sent):
+        return 150
+    if _DISCOURSE_STARTER_RE.match(sent.strip()):
+        return 40
     if region_id in ("ukraine_line", "ukraine"):
         if re.search(r"массированн|ночн\w+\s+(?:российск\w+\s+)?атак|погибл|ранен|циркон|искандер", low):
             return 0
@@ -1405,6 +1604,34 @@ def order_ukraine_paragraphs(paragraphs: list[str]) -> list[str]:
     return body + bridges
 
 
+def polish_intro_lead(lead: str) -> str:
+    """Prepare a single intro bullet lead: no discourse starters, proper capitalization."""
+    chunk = strip_leading_discourse_connectors((lead or "").strip())
+    chunk = capitalize_paragraph_starts(chunk)
+    chunk = re.sub(r"\bсша\b", "США", chunk, flags=re.I)
+    if not chunk or len(chunk) < 20:
+        return ""
+    if is_dangling_sentence_fragment(chunk):
+        return ""
+    if not intro_opener_valid(chunk):
+        return ""
+    return chunk
+
+
+def polish_intro_bullet_line(line: str) -> str:
+    """Polish «— Регион: lead» intro bullet lines."""
+    raw = (line or "").strip()
+    if not raw.startswith("—"):
+        return polish_intro_lead(raw) if raw else ""
+    if ":" not in raw:
+        return raw
+    prefix, _, body = raw.partition(":")
+    lead = polish_intro_lead(body.strip())
+    if not lead:
+        return ""
+    return f"{prefix.strip()}: {lead}"
+
+
 def block_lead_sentence(block: dict[str, Any]) -> str:
     rid = str(block.get("id") or "")
     paras = _split_paragraphs(str(block.get("digest_text") or ""))
@@ -1416,17 +1643,21 @@ def block_lead_sentence(block: dict[str, Any]) -> str:
         chunk = re.sub(r"На этом фоне.*", "", chunk, flags=re.I).strip()
         if is_date_only_paragraph(chunk):
             continue
-        if not paragraph_publishable(chunk):
-            continue
-        first = re.split(r"(?<=[.!?])\s+", chunk, maxsplit=1)[0].strip()
-        if is_date_only_paragraph(first):
-            continue
-        if len(first) >= 25:
-            candidates.append((_lead_sentence_score(first, rid), first))
+        for sent in split_sentences(chunk):
+            if is_date_only_paragraph(sent) or is_dangling_sentence_fragment(sent):
+                continue
+            if _TEMPLATE_EVENT_LEAD_RE.search(sent):
+                continue
+            sent = strip_leading_discourse_connectors(sent)
+            if len(sent) < 25:
+                continue
+            if not paragraph_publishable(sent):
+                continue
+            candidates.append((_lead_sentence_score(sent, rid), sent))
     if not candidates:
         return ""
     candidates.sort(key=lambda item: item[0])
-    return capitalize_paragraph_starts(candidates[0][1])
+    return polish_intro_lead(candidates[0][1]) or capitalize_paragraph_starts(candidates[0][1])
 
 
 def build_intro_from_block_leads(
@@ -1620,7 +1851,13 @@ def polish_intro_overture(text: str, *, as_of_utc: str | None = None) -> str:
     parts = _split_paragraphs(strip_verification_boilerplate(text))
     polished: list[str] = []
     for part in parts:
+        if part.strip().startswith("—") and ":" in part:
+            bullet = polish_intro_bullet_line(part)
+            if bullet:
+                polished.append(bullet)
+            continue
         chunk = strip_region_label_prefix(strip_leading_discourse_connectors(part))
+        chunk = polish_intro_lead(chunk) or chunk
         if len(chunk) < 25:
             continue
         if not intro_paragraph_valid(chunk):
@@ -1648,6 +1885,7 @@ def polish_block_prose(
     t = strip_placeholder_paragraphs(t)
     t = strip_vague_filler_paragraphs(t)
     t = strip_mismatched_paragraphs(t, region_id, events)
+    t = strip_dangling_leading_sentences(t)
     human_label = human_block_label(region_id, block_label or "")
     human_next = (
         human_block_label("", next_block_label)
@@ -1670,11 +1908,15 @@ def polish_block_prose(
         paragraphs = drop_redundant_ukraine_meals(paragraphs)
         paragraphs = order_ukraine_paragraphs(paragraphs)
     paragraphs = dedupe_near_duplicate_paragraphs(paragraphs)
-    if narrative_weave_enabled():
+    if narrative_weave_enabled() and len(paragraphs) > 5:
         paragraphs = coalesce_block_paragraphs(paragraphs, region_id, max_paragraphs=4)
     paragraphs = [
         capitalize_paragraph_starts(capitalize_sentence_starts_in_paragraph(p)) for p in paragraphs
     ]
+    t = "\n\n".join(paragraphs).strip()
+    t = ensure_block_paragraph_structure(t)
+    t = trim_block_discourse_connectors(t)
+    paragraphs = filter_narrow_story_paragraphs(_split_paragraphs(t), region_id)
     t = "\n\n".join(paragraphs).strip()
     t = structure_block_prose(
         t,
@@ -1757,6 +1999,7 @@ def build_intro_from_assessments(
         line = strip_leading_discourse_connectors(
             thesis_one_liner(strip_verification_boilerplate(str(ev.get("thesis") or "")))
         )
+        line = polish_intro_lead(line) or line
         if len(line) < 35 or not intro_paragraph_valid(line):
             continue
         if _NARROW_STORY_RE.search(line):

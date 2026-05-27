@@ -26,17 +26,27 @@ class DigestOksmClassifierTests(unittest.TestCase):
         item = {"thesis": "USCIS изменил правила грин-карт", "title": ""}
         self.assertEqual(classify_publication_block(item), "usa_nato")
 
-    def test_publication_plan_singles_to_other_world(self) -> None:
+    def test_publication_plan_single_event_macro_own_block(self) -> None:
         groups = {
             "europe": [{"news_id": "e1", "thesis": "Молдова МВФ"}],
             "asia": [{"news_id": "a1", "thesis": "Япония саммит"}],
         }
         order, pools = publication_assembly_plan(groups)
-        self.assertIn(OTHER_WORLD_ID, order)
-        other_items = pools.get(OTHER_WORLD_ID) or []
-        ids = {str(x.get("news_id")) for x in other_items}
-        self.assertIn("e1", ids)
-        self.assertIn("a1", ids)
+        self.assertIn("europe", order)
+        self.assertIn("asia", order)
+        self.assertEqual(len(pools.get("europe") or []), 1)
+        self.assertEqual(len(pools.get("asia") or []), 1)
+        self.assertNotIn(OTHER_WORLD_ID, order)
+
+    def test_moldova_classified_as_europe(self) -> None:
+        item = {
+            "thesis": (
+                "Министр иностранных дел Молдовы отметил риски получения "
+                "российского гражданства для жителей Приднестровья."
+            ),
+            "title": "",
+        }
+        self.assertEqual(classify_publication_block(item), "europe")
 
     def test_publication_plan_two_europe_own_block(self) -> None:
         groups = {

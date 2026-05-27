@@ -18,7 +18,13 @@ from collector import (
     fetch_targets_from_subscriptions,
 )
 from config import AnalyzerConfig, parse_config
-from report import RankedPost, now_local, render_channel_section
+from report import (
+    ChannelAnalysisResult,
+    RankedPost,
+    now_local,
+    render_channel_section,
+    render_compact_telegram_report,
+)
 from scoring import score_message
 from topic_features import detect_topic_cluster
 from trend_store import TrendStore
@@ -29,6 +35,10 @@ DEFAULT_CHANNELS: list[tuple[str, str]] = [
     ("Moscow_Central_Diameters_3", "МЦД-3 Раменское-Зеленоград"),
     ("cyber_MipZ", "КиберВойна и мiрZ"),
 ]
+
+
+def _log(message: str, *, compact: bool) -> None:
+    print(message, file=sys.stderr if compact else sys.stdout)
 
 
 async def resolve_targets(client, cfg: AnalyzerConfig) -> list[ChannelTarget]:
@@ -59,7 +69,7 @@ async def analyze_target(
     cfg: AnalyzerConfig,
     trend_store: TrendStore,
     rate_limiter: GlobalRateLimiter,
-) -> tuple[str, dict[str, int], dict[str, str | int]]:
+) -> tuple[str, dict[str, int], dict[str, str | int], ChannelAnalysisResult]:
     await client.get_chat(target.username)
     now = now_local()
     fetch_result = await fetch_history_resilient(
@@ -137,30 +147,46 @@ async def analyze_target(
         "flood_wait_count": fetch_result.flood_wait_count,
         "last_error": effective_error,
     }
-    return section, topic_counts, diag
+    channel_result = ChannelAnalysisResult(
+        title=target.title,
+        username=target.username,
+        ranked_posts=top_ranked,
+        status=effective_status,
+    )
+    return section, topic_counts, diag, channel_result
 
 
 async def run(cfg: AnalyzerConfig) -> int:
-    print("=" * 80)
-    print("🔍 УМНЫЙ АНАЛИЗАТОР TELEGRAM КАНАЛОВ (Final v3)")
-    print("Оценка: свежесть + медиа + активность + упоминания (+ просмотры опционально)")
-    print("=" * 80)
+    compact = cfg.compact
+
+    if not compact:
+        print("=" * 80)
+        print("🔍 УМНЫЙ АНАЛИЗАТОР TELEGRAM КАНАЛОВ (Final v3)")
+        print("Оценка: свежесть + медиа + активность + упоминания (+ просмотры опционально)")
+        print("=" * 80)
 
     try:
         async with TelegramClientManager(cfg.session_file) as client:
             trend_store = TrendStore.load(cfg.trend_store_path)
             me = await client.get_me()
-            print(f"✅ Вход как: @{getattr(me, 'username', 'unknown')} ({getattr(me, 'first_name', '')})")
+            _log(
+                f"✅ Вход как: @{getattr(me, 'username', 'unknown')} ({getattr(me, 'first_name', '')})",
+                compact=compact,
+            )
 
             targets = await resolve_targets(client, cfg)
             if not targets:
-                print("⚠️ Не найдено каналов для анализа.")
+                if compact:
+                    print("📊 Telegram · нет каналов для анализа")
+                else:
+                    print("⚠️ Не найдено каналов для анализа.")
                 return 2
 
-            print(f"📊 Каналов для анализа: {len(targets)}")
+            _log(f"📊 Каналов для анализа: {len(targets)}", compact=compact)
 
             failed = 0
             aggregated_topics: dict[str, int] = {}
+            channel_results: list[ChannelAnalysisResult] = []
             metrics = {
                 "processed_total": 0,
                 "success_count": 0,
@@ -175,16 +201,19 @@ async def run(cfg: AnalyzerConfig) -> int:
             deferred_targets: list[ChannelTarget] = []
             rate_limiter = GlobalRateLimiter(cfg.global_rpm)
             for target in targets:
-                print(f"\n{'=' * 60}")
+                if not compact:
+                    print(f"\n{'=' * 60}")
                 try:
-                    section, topic_counts, diag = await analyze_target(
+                    section, topic_counts, diag, channel_result = await analyze_target(
                         client,
                         target,
                         cfg,
                         trend_store,
                         rate_limiter,
                     )
-                    print(section)
+                    channel_results.append(channel_result)
+                    if not compact:
+                        print(section)
                     metrics["processed_total"] += 1
                     status = str(diag.get("status", "unknown"))
                     if status == "ok":
@@ -216,7 +245,15 @@ async def run(cfg: AnalyzerConfig) -> int:
                     failed += 1
                     metrics["processed_total"] += 1
                     metrics["fatal_count"] += 1
-                    print(f"❌ Ошибка обработки @{target.username}: {err}")
+                    channel_results.append(
+                        ChannelAnalysisResult(
+                            title=target.title,
+                            username=target.username,
+                            ranked_posts=[],
+                            status="fatal_error",
+                        )
+                    )
+                    _log(f"❌ Ошибка обработки @{target.username}: {err}", compact=compact)
                     chat_diagnostics.append(
                         {
                             "username": target.username,
@@ -230,19 +267,22 @@ async def run(cfg: AnalyzerConfig) -> int:
                         return 1
 
             if deferred_targets:
-                print("\n🔁 Повторная попытка для чатов с ограничениями API...")
+                _log("\n🔁 Повторная попытка для чатов с ограничениями API...", compact=compact)
             for target in deferred_targets:
-                print(f"\n{'=' * 60}")
-                print(f"Повтор @{target.username}")
+                if not compact:
+                    print(f"\n{'=' * 60}")
+                    print(f"Повтор @{target.username}")
                 try:
-                    section, topic_counts, diag = await analyze_target(
+                    section, topic_counts, diag, channel_result = await analyze_target(
                         client,
                         target,
                         cfg,
                         trend_store,
                         rate_limiter,
                     )
-                    print(section)
+                    channel_results.append(channel_result)
+                    if not compact:
+                        print(section)
                     chat_diagnostics.append(
                         {
                             "username": f"{target.username}#retry",
@@ -268,39 +308,58 @@ async def run(cfg: AnalyzerConfig) -> int:
             if cfg.with_trend:
                 trend_store.save_counts(aggregated_topics)
 
-            print("\n📈 Диагностика выполнения:")
             metrics["empty_count"] = (
                 metrics["empty_fetch_count"] + metrics["empty_after_filter_count"]
             )
-            print(f"- processed_total: {metrics['processed_total']}")
-            print(f"- success_count: {metrics['success_count']}")
-            print(f"- floodwait_count: {metrics['floodwait_count']}")
-            print(f"- private_count: {metrics['private_count']}")
-            print(f"- empty_count: {metrics['empty_count']}")
-            print(f"- empty_fetch_count: {metrics['empty_fetch_count']}")
-            print(f"- empty_after_filter_count: {metrics['empty_after_filter_count']}")
-            print(f"- fatal_count: {metrics['fatal_count']}")
-            if chat_diagnostics:
-                print("\n🧾 Причины по чатам:")
-                for item in chat_diagnostics:
-                    print(
-                        f"- @{item['username']}: status={item['status']}, retries={item['retries']}, "
-                        f"flood_wait_count={item['flood_wait_count']}, last_error={item['last_error']}"
-                    )
 
-            print("\n" + "=" * 80)
+            if compact:
+                print(
+                    render_compact_telegram_report(
+                        generated_at=now_local(),
+                        max_age_hours=cfg.max_age_hours,
+                        active_count=metrics["success_count"],
+                        total_count=metrics["processed_total"],
+                        empty_count=metrics["empty_after_filter_count"],
+                        channels=channel_results,
+                    )
+                )
+            else:
+                print("\n📈 Диагностика выполнения:")
+                print(f"- processed_total: {metrics['processed_total']}")
+                print(f"- success_count: {metrics['success_count']}")
+                print(f"- floodwait_count: {metrics['floodwait_count']}")
+                print(f"- private_count: {metrics['private_count']}")
+                print(f"- empty_count: {metrics['empty_count']}")
+                print(f"- empty_fetch_count: {metrics['empty_fetch_count']}")
+                print(f"- empty_after_filter_count: {metrics['empty_after_filter_count']}")
+                print(f"- fatal_count: {metrics['fatal_count']}")
+                if chat_diagnostics:
+                    print("\n🧾 Причины по чатам:")
+                    for item in chat_diagnostics:
+                        print(
+                            f"- @{item['username']}: status={item['status']}, retries={item['retries']}, "
+                            f"flood_wait_count={item['flood_wait_count']}, last_error={item['last_error']}"
+                        )
+
+                print("\n" + "=" * 80)
+                if failed == 0:
+                    print("✅ Анализ завершен успешно!")
+                else:
+                    print(f"⚠️ Анализ завершен с ошибками каналов: {failed}")
+
             if failed == 0:
-                print("✅ Анализ завершен успешно!")
                 return 0
-            print(f"⚠️ Анализ завершен с ошибками каналов: {failed}")
             return 0 if cfg.safe_mode else 1
     except Exception as err:
-        print(f"❌ Критическая ошибка запуска: {err}")
+        if compact:
+            print(f"❌ Ошибка анализа: {err}")
+        else:
+            print(f"❌ Критическая ошибка запуска: {err}")
         return 1
 
 
-def main() -> int:
-    cfg = parse_config()
+def main(argv: list[str] | None = None) -> int:
+    cfg = parse_config(argv)
     return asyncio.run(run(cfg))
 
 
