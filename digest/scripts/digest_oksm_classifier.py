@@ -30,6 +30,9 @@ OVERLAY_BLOCKS: dict[RegionId, dict[str, Any]] = {
             r"\bсибига",
             r"\bтихановск",
             r"\bukraine\b",
+            r"федоров\w*",
+            r"реформ\w*\s+служб\w*\s+.{0,20}\s+всу",
+            r"министр\w*\s+оборон\w*\s+украин",
         ),
     },
     "middle_east": {
@@ -67,6 +70,11 @@ OVERLAY_BLOCKS: dict[RegionId, dict[str, Any]] = {
             r"\bstarship\b",
             r"\bnato\b",
             r"\busa\b",
+            r"250\s*доллар",
+            r"купюр\w*\s+номиналом\s+250",
+            r"путин\w*\s+.{0,40}\s+си\b",
+            r"\bси\s+.{0,40}\s+трамп",
+            r"putin\s+and\s+xi",
         ),
     },
     "russia_internal": {
@@ -103,6 +111,7 @@ SINGLE_EVENT_MACRO_REGIONS: frozenset[RegionId] = frozenset(
         "cis",
         "asia",
         "africa",
+        "usa_nato",
         "russia_internal",
         "north_america",
         "latin_america",
@@ -250,6 +259,12 @@ _COUNTRY_PUBLICATION_BLOCK: dict[str, RegionId] = {
     "840": "usa_nato",
     "112": "cis",
     "498": "europe",
+    "268": "europe",
+    "756": "europe",
+    "729": "africa",
+    "710": "africa",
+    "800": "africa",
+    "180": "africa",
 }
 
 

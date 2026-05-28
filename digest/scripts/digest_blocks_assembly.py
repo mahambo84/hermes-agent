@@ -24,6 +24,39 @@ MAX_CONCLUSION_CHARS = 3000
 MIN_BLOCK_CHARS = 80
 MIN_BLOCK_CHARS_RICH_FALLBACK = int(os.environ.get("DIGEST_MIN_BLOCK_CHARS_RICH", "450"))
 MIN_BLOCK_EVENTS = 1
+
+
+def _tails_min_block_events() -> int:
+    raw = os.environ.get("DIGEST_TAILS_MIN_EVENTS", "1").strip()
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 1
+
+
+def _event_ids_for_usage(ev: dict[str, Any]) -> list[str]:
+    ids: list[str] = []
+    nid = str(ev.get("news_id") or "").strip()
+    if nid:
+        ids.append(nid)
+    variant_ids = ev.get("variant_news_ids")
+    if isinstance(variant_ids, list):
+        for vid in variant_ids:
+            v = str(vid or "").strip()
+            if v and v not in ids:
+                ids.append(v)
+    return ids
+
+
+def _unused_approved_events(approved: list[dict[str, Any]], used_ids: set[str]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for ev in approved:
+        eids = _event_ids_for_usage(ev)
+        if not eids:
+            continue
+        if not any(eid in used_ids for eid in eids):
+            out.append(ev)
+    return out
 LANGUAGE_RU_GOAL = (
     " Весь digest_text — исключительно русский. Переведи факты из JSON на русский. "
     "Anglosaxon тезисы не копируй дословно. Заголовки блоков — по-русски."
@@ -49,6 +82,11 @@ def _assembly_goal(template_name: str, *, fallback: str, **variables: str | int)
 
 def _truthy(name: str, default: str = "0") -> bool:
     return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
+
+
+def blocks_assembly_mode() -> str:
+    """deterministic = thesis weave + polish only; llm = Hermes digestassembler delegate."""
+    return os.environ.get("DIGEST_BLOCKS_ASSEMBLY_MODE", "deterministic").strip().lower()
 
 
 def region_blocks_enabled() -> bool:
@@ -136,7 +174,24 @@ def _thesis_fallback(
 
     theses: list[str] = []
     used: list[str] = []
+    max_cluster_sentences = 4
     for ev in events[:limit]:
+        variant_theses = ev.get("variant_theses")
+        if isinstance(variant_theses, list) and len(variant_theses) > 1:
+            for th_raw in variant_theses[:max_cluster_sentences]:
+                th = str(th_raw or "").strip()
+                if th and is_russian_thesis(th) and paragraph_publishable(th):
+                    theses.append(th)
+            variant_ids = ev.get("variant_news_ids")
+            if isinstance(variant_ids, list):
+                for vid in variant_ids:
+                    if vid and str(vid) not in used:
+                        used.append(str(vid))
+            else:
+                nid = ev.get("news_id")
+                if nid:
+                    used.append(str(nid))
+            continue
         th = str(ev.get("thesis") or "").strip()
         if th and is_russian_thesis(th) and paragraph_publishable(th):
             theses.append(th)
@@ -294,6 +349,25 @@ def _conclusion_duplicates_blocks(conclusion: str, block_summaries: list[dict[st
     return False
 
 
+def _compute_quality_flag(
+    status: str,
+    alerts: list[str],
+    blocks_out: list[dict[str, Any]],
+    intro_text: str,
+) -> str:
+    """low — критический сбой; degraded — выпуск с предупреждениями; ok — без критики."""
+    if not blocks_out:
+        return "low"
+    block_lang_rejected = sum(1 for a in alerts if str(a).startswith("block_language_rejected:"))
+    if block_lang_rejected >= len(blocks_out):
+        return "low"
+    if "intro_language_rejected" in alerts and not (intro_text or "").strip():
+        return "low"
+    if status == "degraded":
+        return "degraded"
+    return "ok"
+
+
 def _rf_conclusion_template_fallback(block_summaries: list[dict[str, Any]]) -> str:
     from digest_content_quality import build_rf_conclusion_from_blocks  # noqa: WPS433
 
@@ -308,6 +382,12 @@ def _assemble_intro_overture(
     mode: str,
     draft: dict[str, Any],
 ) -> tuple[str, list[str], dict[str, Any]]:
+    if blocks_assembly_mode() == "deterministic":
+        from digest_language_guard import language_quality_report  # noqa: WPS433
+
+        text, used = _build_intro_fallback(approved, block_summaries)
+        return text[:MAX_INTRO_CHARS], used, language_quality_report(text)
+
     ranked = sorted(
         approved,
         key=lambda x: (-int(x.get("significance_1_10", 0) or 0), str(x.get("news_id", ""))),
@@ -360,7 +440,32 @@ def _assemble_block_text(
     mode: str,
     draft: dict[str, Any],
     next_block_label: str | None = None,
-) -> tuple[str, list[str], dict[str, Any]]:
+) -> tuple[str, list[str], dict[str, Any], list[str]]:
+    rag_alerts: list[str] = []
+    if blocks_assembly_mode() == "deterministic":
+        from digest_language_guard import language_quality_report  # noqa: WPS433
+
+        theses = [str(ev.get("thesis") or "").strip() for ev in events if str(ev.get("thesis") or "").strip()]
+        try:
+            from digest_quality_index import validate_theses_bundle  # noqa: WPS433
+
+            _ok, corpus_alerts = validate_theses_bundle(theses, region_id)
+            if corpus_alerts:
+                rag_alerts.extend(f"{region_id}:{a}" for a in corpus_alerts)
+                logger.warning("quality corpus alerts %s: %s", region_id, "; ".join(corpus_alerts))
+        except ImportError:
+            pass
+        text, used = _thesis_fallback(events, limit=10, region_id=region_id)
+        text = _polish_assembled_block(
+            text,
+            region_id,
+            events,
+            block_label=label,
+            next_block_label=next_block_label,
+        )
+        used = _clamp_events_used(used, events)[:24]
+        return text[:MAX_BLOCK_CHARS], used, language_quality_report(text), rag_alerts
+
     compact = json.dumps(events[:24], ensure_ascii=False)[:14000]
     me_order = ""
     if region_id == "middle_east":
@@ -452,7 +557,8 @@ def _assemble_block_text(
             used = _clamp_events_used(used, events)
         return text[:MAX_BLOCK_CHARS], used[:24]
 
-    return _assemble_with_language_guard(_once, goal=goal, events_for_fallback=events)
+    text, used, lang = _assemble_with_language_guard(_once, goal=goal, events_for_fallback=events)
+    return text, used, lang, rag_alerts
 
 
 def _assemble_tails_block(
@@ -464,6 +570,14 @@ def _assemble_tails_block(
 
     if not events:
         return "", [], {"language_ok": True, "language_alerts": []}
+
+    if blocks_assembly_mode() == "deterministic":
+        from digest_language_guard import language_quality_report  # noqa: WPS433
+
+        text, used = _thesis_fallback(events, limit=10, region_id="tails")
+        text = _polish_assembled_block(text, "tails", events, block_label=TAILS_BLOCK_LABEL, next_block_label="ЗАКЛЮЧЕНИЕ")
+        used = _clamp_events_used(used, events)[:20]
+        return text[:MAX_BLOCK_CHARS], used, language_quality_report(text)
 
     goal = (
         f"Ты digestAssemblerAgent. Собери блок «{TAILS_BLOCK_LABEL}»: события вне основных регионов. "
@@ -496,6 +610,14 @@ def _assemble_rf_conclusion(
     draft: dict[str, Any],
     block_summaries: list[dict[str, Any]],
 ) -> tuple[str, list[str], dict[str, Any]]:
+    if blocks_assembly_mode() == "deterministic":
+        from digest_content_quality import build_rf_conclusion_from_blocks  # noqa: WPS433
+        from digest_language_guard import language_quality_report  # noqa: WPS433
+
+        publishable = [b for b in block_summaries if isinstance(b, dict)]
+        text = build_rf_conclusion_from_blocks(publishable, max_chars=MAX_CONCLUSION_CHARS)
+        return text, [], language_quality_report(text)
+
     ranked = sorted(
         all_events,
         key=lambda x: (-int(x.get("significance_1_10", 0) or 0), str(x.get("news_id", ""))),
@@ -562,6 +684,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         explode_multi_topic_items,
         filter_events_for_block,
         finalize_blocks_payload,
+        group_assessment_variants,
         normalize_publication_lexicon,
     )
     from digest_region_classifier import (  # noqa: WPS433
@@ -569,6 +692,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         plan_assembly_pools,
     )
     from digest_source_policy import annotate_verification_meta  # noqa: WPS433
+    from digest_assessment_routing import annotate_assessments_routing  # noqa: WPS433
     from digest_geopolitical_actors import annotate_assessments_with_actors  # noqa: WPS433
 
     assessments = load_assessments()
@@ -579,6 +703,17 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
     approved = explode_multi_topic_items(approved)
     approved = annotate_verification_meta(approved)
     approved = annotate_assessments_with_actors(approved)
+    approved = annotate_assessments_routing(approved)
+    try:
+        from digest_assessment_rules import filter_forbidden_assessments, polish_assessment_item  # noqa: WPS433
+
+        approved = [polish_assessment_item(it) for it in approved if isinstance(it, dict)]
+        approved, _dropped = filter_forbidden_assessments(approved)
+        if _dropped:
+            logger.warning("dropped %s assessments with prose_forbid_hit", _dropped)
+    except ImportError:
+        pass
+    approved = group_assessment_variants(approved)
     if not approved:
         out = {"status": "error", "reason": "no_approved_assessments", "generated_at_utc": _utc_now_iso()}
         write_blocks_artifact(out)
@@ -603,7 +738,7 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         if idx + 1 < len(block_plan):
             next_label = block_plan[idx + 1][1]
         try:
-            text, used, lang = _assemble_block_text(
+            text, used, lang, block_rag = _assemble_block_text(
                 rid,
                 label,
                 evs,
@@ -611,6 +746,8 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
                 draft=draft,
                 next_block_label=next_label,
             )
+            if block_rag:
+                alerts.extend(block_rag)
         except Exception as exc:
             logger.exception("block assembly failed %s", rid)
             alerts.append(f"block_failed:{rid}:{exc}")
@@ -660,13 +797,21 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
                 used_ids.add(str(nid))
     for nid in intro_used:
         used_ids.add(str(nid))
-    tail_pool = [
+    from digest_content_quality import keep_min_significance_for_block  # noqa: WPS433
+
+    unused_approved = _unused_approved_events(approved, used_ids)
+    sig_floor = keep_min_significance_for_block()
+    high_sig_unused = [
         ev
-        for ev in approved
-        if str(ev.get("news_id") or "") and str(ev.get("news_id")) not in used_ids
+        for ev in unused_approved
+        if int(ev.get("significance_1_10", 0) or 0) >= sig_floor
     ]
-    tail_pool = filter_events_for_block(tail_pool, "other_world", mode=digest_mode)
-    if len(tail_pool) >= MIN_BLOCK_EVENTS:
+    other_unused = [ev for ev in unused_approved if ev not in high_sig_unused]
+    tail_pool = list(high_sig_unused)
+    tail_pool.extend(filter_events_for_block(other_unused, "other_world", mode=digest_mode))
+    tail_pool = filter_events_for_block(tail_pool, "tails", mode=digest_mode)
+    tails_min_events = _tails_min_block_events()
+    if len(tail_pool) >= tails_min_events:
         try:
             t_text, t_used, t_lang = _assemble_tails_block(tail_pool, mode=digest_mode)
             if t_lang.get("language_ok") and t_text.strip():
@@ -695,6 +840,8 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
             alerts.append(f"tails_failed:{exc}")
     elif tail_pool:
         alerts.append("tails_skipped_short")
+    elif high_sig_unused:
+        alerts.append("tails_high_sig_unused_not_published")
 
     if blocks_out and not tails_block:
         last = blocks_out[-1]
@@ -800,8 +947,11 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
             "assemble_block_ids": assemble_ids,
         },
         "alerts": alerts,
-        "quality_flag": "low" if "intro_language_rejected" in alerts or status == "degraded" else "ok",
+        "quality_flag": _compute_quality_flag(status, alerts, blocks_out, intro_text),
     }
+    rag_only = [a for a in alerts if any(x in a for x in ("low_gold", "matches_bad", "gold_similarity"))]
+    if rag_only:
+        payload["rag_alerts"] = rag_only
     payload = dedupe_blocks_payload(payload)
     payload = finalize_blocks_payload(payload, approved)
     write_blocks_artifact(payload)

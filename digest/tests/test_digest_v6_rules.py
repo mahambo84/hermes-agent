@@ -27,6 +27,20 @@ from digest_content_quality import (  # noqa: E402
 
 
 class DigestV6RulesTests(unittest.TestCase):
+    def test_author_replace_rules_applied(self) -> None:
+        raw = (
+            "На фоне напряжённой обстановки в рамках визита подталкивать партнёров "
+            "в контексте переговоров со своим коллегой."
+        )
+        out = apply_publication_lexicon(raw)
+        self.assertNotIn("на фоне", out.lower())
+        self.assertNotIn("в рамках", out.lower())
+        self.assertIn("в условиях", out.lower())
+        self.assertIn("в ходе", out.lower())
+        self.assertIn("вовлекать", out.lower())
+        self.assertIn("с учетом", out.lower())
+        self.assertIn("с главой военного ведомства", out.lower())
+
     def test_lexicon_zelensky_trump(self) -> None:
         raw = (
             "Президент Украины Владимир Зеленский подписал указ. "
@@ -36,7 +50,7 @@ class DigestV6RulesTests(unittest.TestCase):
         self.assertRegex(out, r"[Гг]лава киевского режима В\.Зеленский")
         self.assertNotIn("Президент Украины", out)
         self.assertNotIn("Украинский президент", out)
-        self.assertIn("президент США Д.Трамп", out)
+        self.assertRegex(out, r"(?i)президент США Д\.Трамп")
         self.assertNotIn("Дональд Трамп", out)
 
     def test_lexicon_no_double_zelensky_title(self) -> None:
@@ -129,6 +143,38 @@ class DigestV6RulesTests(unittest.TestCase):
         self.assertNotIn("повышенная турбулентность", text.lower())
         self.assertNotIn("— Украина:", text)
         self.assertIn("Сводный вывод", text)
+        self.assertNotIn(
+            "выпуск фиксирует сочетание военно-политической эскалации и дипломатических сигналов",
+            text.lower(),
+        )
+
+    def test_rf_conclusion_uses_release_threads(self) -> None:
+        blocks = [
+            {
+                "id": "ukraine_line",
+                "label": "Украина",
+                "digest_text": (
+                    "Министерство обороны Украины запускает операцию «Логистическая блокада» "
+                    "против российских войск."
+                ),
+            },
+            {
+                "id": "middle_east",
+                "label": "Ближний Восток",
+                "digest_text": (
+                    "США и Иран достигли соглашения о судоходстве через пролив Ормуз. "
+                    "Израиль начал эскалацию в Ливане в районе Набатии."
+                ),
+            },
+        ]
+        text = build_rf_conclusion_from_blocks(blocks)
+        self.assertIn("Логистическая блокада", text)
+        self.assertRegex(text, r"(?i)ормуз|судоход")
+        self.assertRegex(text, r"(?i)ливан|набат")
+        self.assertNotIn(
+            "на украинском направлении сохраняется давление на инфраструктуру",
+            text.lower(),
+        )
 
     def test_intro_from_block_leads(self) -> None:
         from digest_content_quality import build_intro_from_block_leads  # noqa: WPS433

@@ -100,6 +100,26 @@ def _retry_on_empty_enabled() -> bool:
     return raw not in {"0", "false", "no", "off"}
 
 
+def _fallback_needs_review_decisions(candidates: list[dict], *, reason: str) -> list[dict]:
+    """Rescue batch when delegate returns empty JSON — hybrid gate can still include items."""
+    out: list[dict] = []
+    for row in candidates:
+        cid = str(row.get("candidate_id") or "").strip()
+        if not cid:
+            continue
+        out.append(
+            {
+                "candidate_id": cid,
+                "relevance_label": "needs_review",
+                "relevance_score": 0.55,
+                "confidence": 0.4,
+                "topic_tags": [],
+                "reason_short": reason[:240],
+            }
+        )
+    return out
+
+
 def _write_diagnostics(record: dict) -> None:
     RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
     record.setdefault("generated_at_utc", datetime.now(timezone.utc).isoformat())
@@ -214,15 +234,21 @@ def select_candidates(
             }
         )
         return result
-    if result.get("error") == "empty_decisions" and _retry_on_empty_enabled() and len(candidates) > 1:
-        half = max(1, len(candidates) // 2)
-        retry_candidates = candidates[:half]
+    if result.get("error") == "empty_decisions" and _retry_on_empty_enabled():
+        retry_candidates = candidates[:1] if len(candidates) == 1 else candidates[: max(1, len(candidates) // 2)]
         retry = _invoke_selection(
             retry_candidates,
             topic_query=topic_query,
             keywords=keywords,
             strict_json=True,
         )
+        if retry.get("status") != "ok" and len(candidates) == 1:
+            retry = _invoke_selection(
+                candidates,
+                topic_query=topic_query,
+                keywords=keywords,
+                strict_json=True,
+            )
         _write_diagnostics(
             {
                 "status": retry.get("status"),
@@ -236,6 +262,19 @@ def select_candidates(
         )
         if retry.get("status") == "ok":
             return retry
+        fallback = _fallback_needs_review_decisions(candidates, reason="empty_decisions_hybrid_rescue")
+        if fallback:
+            _write_diagnostics(
+                {
+                    "status": "ok",
+                    "candidate_count": len(candidates),
+                    "decision_count": len(fallback),
+                    "retry_used": True,
+                    "rescue": "needs_review_fallback",
+                    "first_error": result.get("error"),
+                }
+            )
+            return {"status": "ok", "decisions": fallback, "rescue": "needs_review_fallback"}
     _write_diagnostics(
         {
             "status": result.get("status"),

@@ -32,6 +32,14 @@ class SubjectAndStyleProfilesTests(unittest.TestCase):
             "media_analytic",
         )
 
+    def test_style_profile_maps_to_content_mode(self) -> None:
+        from digest_assessment_rules import resolve_content_mode  # noqa: WPS433
+
+        self.assertEqual(
+            resolve_content_mode({"style_profile": "media_analytic"}),
+            "media_analytics",
+        )
+
     def test_extract_actor_and_title_from_text(self) -> None:
         text = (
             "Министр иностранных дел Турции Х. Фидан заявил: "

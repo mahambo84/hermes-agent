@@ -81,6 +81,10 @@ entities:
       rf_interest_link: string
       source_count: integer
       source_conflict_flag: boolean
+      topic_class: enum[military_political, domestic_soft, diplomatic, economic]
+      geo_tags: list[string]
+      primary_region: string
+      publication_block: string
 
   NewsUnit:
     required:

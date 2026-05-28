@@ -1,0 +1,74 @@
+version: 1
+description: Эталоны и антипримеры качества военно-политической сводки
+
+entries:
+  - id: gold_ukraine_gripen_lead
+    path: gold/ukraine_line/gripen_lead.txt
+    region_id: ukraine_line
+    quality: gold
+    tags: [ukraine, gripen, lead]
+
+  - id: gold_middle_east_beirut
+    path: gold/middle_east/beirut_strike.txt
+    region_id: middle_east
+    quality: gold
+    tags: [beirut, lebanon, strike]
+
+  - id: bad_ukraine_shoigu_atr
+    path: bad/ukraine_line/shoigu_asia_pacific.txt
+    region_id: ukraine_line
+    quality: bad
+    tags: [misroute, asia_pacific]
+    source_issue: may28_evening
+
+  - id: bad_orphan_pronoun
+    path: bad/ukraine_line/orphan_she_discussion.txt
+    region_id: ukraine_line
+    quality: bad
+    tags: [orphan, pronoun]
+    source_issue: may28_evening
+
+  - id: bad_me_orphan_strike_lead
+    path: bad/middle_east/orphan_strike_lead.txt
+    region_id: middle_east
+    quality: bad
+    tags: [vague, strike_lead]
+    source_issue: may28_evening
+
+  - id: bad_africa_cjk
+    path: bad/africa/cjk_suspected.txt
+    region_id: africa
+    quality: bad
+    tags: [cjk, language]
+    source_issue: may28_evening
+
+  - id: bad_rf_nabatieh_ungrounded
+    path: bad/rf_conclusion/nabatieh_without_body.txt
+    region_id: rf_conclusion
+    quality: bad
+    tags: [conclusion, ungrounded]
+    source_issue: may28_evening
+
+  - id: gold_africa_edited
+    path: gold/africa/edited_block.txt
+    region_id: africa
+    quality: gold
+    tags: [africa, sahel, author_edited]
+
+  - id: gold_syria_media_lead
+    path: gold/middle_east/syria_media_lead.txt
+    region_id: middle_east
+    quality: gold
+    tags: [syria, media, lead]
+
+  - id: bad_forbid_event_linked
+    path: bad/global/forbid_event_linked.txt
+    region_id: global
+    quality: bad
+    tags: [forbid_prose, event_linked]
+
+  - id: bad_terminology_bpla
+    path: bad/global/terminology_bpla.txt
+    region_id: global
+    quality: bad
+    tags: [terminology, bpla]

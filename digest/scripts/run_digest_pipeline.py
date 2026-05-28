@@ -880,6 +880,11 @@ def main() -> int:
         default=None,
         help="Ограничить число событий в оркестраторе (--limit-events)",
     )
+    parser.add_argument(
+        "--rules-diagnostics",
+        action="store_true",
+        help="После editorial_gate записать digest/runtime/rules_diagnostics_*.json",
+    )
     args = parser.parse_args()
     run_multi_agent = not bool(getattr(args, "no_multi_agent_pipeline", False))
 
@@ -1124,6 +1129,30 @@ def main() -> int:
 
     gate_result = run_editorial_gate(py, env, logger, args.mode)
     summary["stages"].append(gate_result)
+    if getattr(args, "rules_diagnostics", False):
+        diag_path = RUNTIME_DIR / f"rules_diagnostics_{ts}.json"
+        blocks_path = RUNTIME_DIR / "digest_blocks_latest.json"
+        r_diag = run_stage(
+            "rules_diagnostics",
+            [
+                py,
+                str(SCRIPTS_DIR / "digest_rules_diagnostics.py"),
+                "--stage",
+                "all",
+                "--assessments",
+                str(RUNTIME_DIR / "news_assessments_latest.json"),
+                "--blocks",
+                str(blocks_path),
+                "--output",
+                str(diag_path),
+            ],
+            env,
+            60,
+            logger,
+        )
+        summary["stages"].append(r_diag)
+        if r_diag.get("ok") and diag_path.is_file():
+            summary["rules_diagnostics_ref"] = str(diag_path)
     if not gate_result.get("ok"):
         summary["status_label"] = "DEGRADED"
         summary["alerts"].append("editorial_gate_blocked")

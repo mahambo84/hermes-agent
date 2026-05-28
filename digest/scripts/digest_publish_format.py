@@ -529,7 +529,14 @@ def load_blocks_artifact(hermes_home: Path | None = None) -> dict[str, Any]:
 
 def _is_template_rf_conclusion(text: str) -> bool:
     low = (text or "").lower()
-    return "сохраняется повышенная турбулентность" in low and "мониторинг первичных источников" in low
+    if "сохраняется повышенная турбулентность" in low and "мониторинг первичных источников" in low:
+        return True
+    try:
+        from digest_content_quality import is_legacy_rf_conclusion_template  # noqa: WPS433
+
+        return is_legacy_rf_conclusion_template(text)
+    except ImportError:
+        return False
 
 
 def _block_publishable(block: dict[str, Any]) -> bool:

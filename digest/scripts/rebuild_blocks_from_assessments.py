@@ -34,11 +34,13 @@ def main() -> int:
         explode_multi_topic_items,
         finalize_blocks_payload,
         format_digest_publication_header,
+        group_assessment_variants,
         polish_block_prose,
         polish_intro_overture,
     )
     from digest_hermes_delegation import filter_approved_assessments  # noqa: WPS433
     from digest_language_guard import apply_language_fields  # noqa: WPS433
+    from digest_assessment_routing import annotate_assessments_routing  # noqa: WPS433
     from digest_region_classifier import REGION_LABELS, plan_assembly_pools  # noqa: WPS433
     from digest_rf_conclusion_guard import validate_rf_conclusion  # noqa: WPS433
     from digest_source_policy import annotate_verification_meta  # noqa: WPS433
@@ -59,6 +61,8 @@ def main() -> int:
     approved = explode_multi_topic_items(approved)
     approved = annotate_verification_meta(approved)
     approved = annotate_assessments_with_actors(approved)
+    approved = annotate_assessments_routing(approved)
+    approved = group_assessment_variants(approved)
 
     assemble_ids, pools = plan_assembly_pools(approved)
     blocks_out: list[dict] = []

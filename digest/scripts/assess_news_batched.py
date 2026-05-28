@@ -55,14 +55,20 @@ PROVIDERS = {
     "OpenRouter": ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "qwen/qwen3-vl-235b-a22b-thinking"),
 }
 
-PROMPT_TEMPLATE = (
-    "Ты — аналитик военно-политических новостей. Для каждой новости из батча "
-    "верни JSON: {\"id\":..., \"thesis\":..., \"significance_1_10\": 1-10, "
-    "\"rationale\": \"...\"}. Значимость определяется по влиянию на конфликты "
-    "(Ukraine/MiddleEast/US-Israel-Iran/Russia/NATO/Europe).\n\n"
-    "БАТЧ:\n{items_json}\n\n"
-    "Ответь только массивом JSON без обёрток."
-)
+def _prompt_template(batch_items: list[dict] | None = None) -> str:
+    try:
+        from digest_assessment_rules import build_assessment_llm_prompt  # noqa: WPS433
+
+        return build_assessment_llm_prompt(batch_items=batch_items)
+    except ImportError:
+        return (
+            "Ты — аналитик военно-политических новостей. Для каждой новости из батча "
+            'верни JSON: {"id":..., "thesis":..., "significance_1_10": 1-10, '
+            '"rationale": "..."}. Значимость определяется по влиянию на конфликты '
+            "(Ukraine/MiddleEast/US-Israel-Iran/Russia/NATO/Europe).\n\n"
+            "БАТЧ:\n{items_json}\n\n"
+            "Ответь только массивом JSON без обёрток."
+        )
 
 
 def get_active_provider() -> str:
@@ -104,7 +110,7 @@ def call_llm_chat(provider: str, prompt: str, timeout: int = DEFAULT_TIMEOUT_S) 
 
 def assess_batch(provider: str, batch_idx: int, items: list[dict]) -> dict:
     items_json = json.dumps(items, ensure_ascii=False, indent=2)[:6000]
-    prompt = PROMPT_TEMPLATE.format(items_json=items_json)
+    prompt = _prompt_template(items).format(items_json=items_json)
     try:
         raw = call_llm_chat(provider, prompt)
     except urllib.error.URLError as exc:
@@ -217,6 +223,12 @@ def main() -> int:
         "news_assessments": results,
         "errors": errors,
     }
+    try:
+        from digest_assessment_rules import polish_assessments_payload  # noqa: WPS433
+
+        out = polish_assessments_payload(out)
+    except ImportError:
+        pass
     Path(args.output).write_text(
         json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8"
     )

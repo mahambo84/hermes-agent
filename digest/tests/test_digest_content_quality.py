@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import sys
 import unittest
@@ -12,11 +13,13 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 from digest_content_quality import (  # noqa: E402
+    _africa_humanitarian_eligible,
     block_lead_sentence,
     build_intro_from_assessments,
     classify_primary_region_enhanced,
     explode_multi_topic_items,
     filter_events_for_block,
+    group_assessment_variants,
     is_dangling_sentence_fragment,
     is_date_only_paragraph,
     is_multi_topic_thesis,
@@ -194,6 +197,26 @@ class DigestContentQualityTests(unittest.TestCase):
         out = ensure_block_paragraph_structure(wall, max_sentences_per_paragraph=3)
         self.assertGreaterEqual(out.count("\n\n"), 2)
 
+    def test_strip_dangling_preserves_paragraphs(self) -> None:
+        from digest_content_quality import strip_dangling_leading_sentences  # noqa: E402
+
+        raw = "В Вашингтоне перестрелка у Белого дома.\n\nВторой абзац без обрыва."
+        out = strip_dangling_leading_sentences(raw)
+        self.assertIn("\n\n", out)
+        self.assertIn("Белого дома", out)
+        self.assertIn("Второй абзац", out)
+
+    def test_strip_template_event_lead(self) -> None:
+        from digest_content_quality import strip_template_event_leads  # noqa: E402
+
+        raw = (
+            "Событие произошло 27 мая 2026 года и отражает эскалацию напряженности. "
+            "Эфиопия готовится к выборам 1 июня 2026 года."
+        )
+        out = strip_template_event_leads(raw)
+        self.assertNotRegex(out, r"(?i)событие произошло.*отражает")
+        self.assertIn("Эфиопия", out)
+
     def test_trim_discourse_limits_connectors(self) -> None:
         from digest_content_quality import trim_block_discourse_connectors  # noqa: E402
 
@@ -219,6 +242,172 @@ class DigestContentQualityTests(unittest.TestCase):
         out = weave_theses_to_block_text(theses, "ukraine_line", max_paragraphs=4)
         self.assertGreaterEqual(out.count("\n\n"), 2)
         self.assertNotIn("При этом франция", out.lower())
+
+    def test_ukraine_france_paragraphs_are_merged(self) -> None:
+        raw = (
+            "Франция вызвала российского посла в Париж после ударов.\n\n"
+            "Франция выразила обеспокоенность угрозами украинским дипломатам."
+        )
+        out = polish_block_prose(raw, "ukraine_line", [{"thesis": raw, "significance_1_10": 8}])
+        self.assertEqual(out.count("\n\n"), 0)
+        self.assertIn("вызвала российского посла", out)
+        self.assertIn("угрозами украинским дипломатам", out)
+
+    def test_rf_conclusion_from_current_blocks_shape(self) -> None:
+        from digest_content_quality import build_rf_conclusion_from_blocks  # noqa: E402
+
+        blocks = [
+            {
+                "id": "ukraine_line",
+                "digest_text": (
+                    "США усилили поддержку Украины. "
+                    "Министерство обороны Украины запускает операцию «Логистическая блокада». "
+                    "Франция вызвала российского посла в Париж."
+                ),
+            },
+            {
+                "id": "middle_east",
+                "digest_text": (
+                    "США и Иран достигли соглашения о судоходстве через Ормуз. "
+                    "Командир Хамаса Мухаммед Одех был убит израильским ударом в Газе."
+                ),
+            },
+        ]
+        out = build_rf_conclusion_from_blocks(blocks)
+        self.assertIn("Логистическая блокада", out)
+        self.assertRegex(out, r"(?i)ормуз|судоход")
+        self.assertNotIn("эскалации и дипломатических сигналов", out.lower())
+
+    def test_middle_east_vague_tension_paragraph_filtered(self) -> None:
+        raw = (
+            "США и Иран достигли предварительного соглашения о судоходстве.\n\n"
+            "На Ближнем Востоке: напряженность сохраняется вокруг Израиля, Ливана и Йемена — "
+            "США призывают стороны к деэскалации."
+        )
+        out = polish_block_prose(raw, "middle_east", [{"thesis": raw, "significance_1_10": 8}])
+        self.assertIn("соглашения о судоходстве", out)
+        self.assertNotIn("напряженность сохраняется вокруг Израиля, Ливана и Йемена", out)
+
+    def test_evening_digest_quality_fixes_may28(self) -> None:
+        from digest_content_quality import (  # noqa: E402
+            build_rf_conclusion_from_blocks,
+            normalize_publication_lexicon,
+            polish_block_prose,
+        )
+
+        ukraine = (
+            "Секретарь Совбеза России Сергей Шойгу допустил возможность появления ядерного оружия "
+            "в Азиатско-Тихоокеанском регионе.\n\n"
+            "Глава киевского режима В.Зеленский заявил о поставках Gripen.\n\n"
+            "В ходе обсуждения она затронула вопрос уступок, которые Брюссель потребует от Москвы."
+        )
+        u_out = polish_block_prose(ukraine, "ukraine_line", [{"thesis": ukraine, "significance_1_10": 8}])
+        self.assertNotIn("Азиатско-Тихоокеан", u_out)
+        self.assertNotIn("она затронула", u_out)
+        self.assertIn("Gripen", u_out)
+
+        me = (
+            "По данным израильских СМИ, целью удара стал глава иранского ополчения.\n\n"
+            "Израиль нанес удар по ливанской столице Бейрут в рамках целевой операции."
+        )
+        me_out = polish_block_prose(me, "middle_east", [{"thesis": me, "significance_1_10": 8}])
+        self.assertNotIn("целью удара стал глава иранского", me_out)
+        self.assertIn("Бейрут", me_out)
+
+        europe = (
+            "Кая Каллас высказала позицию о недопущении российских войск в Грузии и Молдове.\n\n"
+            "В Молдове рекордное число учащихся получат оценку «10» по умолчанию на бакалауреате.\n\n"
+            "400 мэров соберутся на площади в Кишинёве."
+        )
+        e_out = polish_block_prose(europe, "europe", [{"thesis": europe, "significance_1_10": 8}])
+        self.assertIn("Каллас", e_out)
+        self.assertNotIn("бакалаурат", e_out.lower())
+
+        africa = normalize_publication_lexicon(
+            "Подтверждено 8 случаев, 246疑似 случаев и 80疑似 смертей."
+        )
+        self.assertNotIn("疑似", africa)
+        self.assertIn("предполагаемых", africa)
+
+        rf = build_rf_conclusion_from_blocks(
+            [{"id": "middle_east", "digest_text": "Израиль нанес удар по Бейруту."}]
+        )
+        self.assertNotIn("Набатия", rf)
+
+    def test_filter_keeps_all_sig7_plus_when_cap_exceeded(self) -> None:
+        import os
+
+        prev_cap = os.environ.get("DIGEST_BLOCK_MAX_EVENTS")
+        prev_keep = os.environ.get("DIGEST_BLOCK_KEEP_MIN_SIGNIFICANCE")
+        os.environ["DIGEST_BLOCK_MAX_EVENTS"] = "3"
+        os.environ["DIGEST_BLOCK_KEEP_MIN_SIGNIFICANCE"] = "7"
+        try:
+            evs = [
+                {
+                    "news_id": f"ev_high_{i}",
+                    "thesis": f"Военные действия в регионе {i}, обстрелы и потери.",
+                    "significance_1_10": 8,
+                }
+                for i in range(5)
+            ] + [
+                {
+                    "news_id": "ev_low",
+                    "thesis": "Мягкая новость без военной лексики в Европе.",
+                    "significance_1_10": 5,
+                }
+            ]
+            kept = filter_events_for_block(evs, "africa", mode="daily")
+            high_ids = {e["news_id"] for e in kept if e["news_id"].startswith("ev_high_")}
+            self.assertEqual(len(high_ids), 5)
+            self.assertNotIn("ev_low", {e["news_id"] for e in kept})
+        finally:
+            if prev_cap is None:
+                os.environ.pop("DIGEST_BLOCK_MAX_EVENTS", None)
+            else:
+                os.environ["DIGEST_BLOCK_MAX_EVENTS"] = prev_cap
+            if prev_keep is None:
+                os.environ.pop("DIGEST_BLOCK_KEEP_MIN_SIGNIFICANCE", None)
+            else:
+                os.environ["DIGEST_BLOCK_KEEP_MIN_SIGNIFICANCE"] = prev_keep
+
+    def test_group_assessment_variants_merges_split_rows(self) -> None:
+        items = [
+            {"news_id": "ev_x__v0", "thesis": "Первая часть события.", "significance_1_10": 8},
+            {"news_id": "ev_x__v1", "thesis": "Вторая часть события.", "significance_1_10": 7},
+        ]
+        out = group_assessment_variants(items)
+        self.assertEqual(len(out), 1)
+        self.assertIn("variant_theses", out[0])
+        self.assertEqual(len(out[0]["variant_theses"]), 2)
+
+    def test_africa_humanitarian_low_sig(self) -> None:
+        prev = os.environ.get("DIGEST_AFRICA_HUMANITARIAN_MIN_SIG")
+        os.environ["DIGEST_AFRICA_HUMANITARIAN_MIN_SIG"] = "3"
+        self.addCleanup(
+            lambda: (
+                os.environ.pop("DIGEST_AFRICA_HUMANITARIAN_MIN_SIG", None)
+                if prev is None
+                else os.environ.__setitem__("DIGEST_AFRICA_HUMANITARIAN_MIN_SIG", prev)
+            )
+        )
+        self.assertTrue(
+            _africa_humanitarian_eligible(
+                "ВОЗ объявила вспышку Эболы в ДР Конго чрезвычайной ситуацией.",
+                3,
+            )
+        )
+        self.assertTrue(
+            _africa_humanitarian_eligible(
+                "Africa CDC продолжает мониторинг эпидемиологической ситуации в Африке.",
+                3,
+            )
+        )
+        self.assertTrue(
+            _africa_humanitarian_eligible(
+                "ВОЗ объявила вспышку Эболы в ДР Конго чрезвычайной ситуацией.",
+                5,
+            )
+        )
 
 
 if __name__ == "__main__":

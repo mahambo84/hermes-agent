@@ -59,6 +59,28 @@ class DigestOksmClassifierTests(unittest.TestCase):
         self.assertIn("europe", order)
         self.assertEqual(len(pools.get("europe") or []), 2)
 
+    def test_sudan_classified_africa(self) -> None:
+        item = {"thesis": "Судан сталкивается с гуманитарным кризисом и голодом.", "title": ""}
+        self.assertEqual(classify_publication_block(item), "africa")
+
+    def test_georgia_classified_europe(self) -> None:
+        item = {"thesis": "Прокуратура Грузии сообщила об арестах в Гори.", "title": ""}
+        self.assertEqual(classify_publication_block(item), "europe")
+
+    def test_usa_250_bill_overlay(self) -> None:
+        item = {
+            "thesis": "Администрация президента США требует купюру номиналом 250 долларов с портретом Трампа.",
+            "title": "",
+        }
+        self.assertEqual(classify_publication_block(item), "usa_nato")
+
+    def test_fedorov_ukraine_overlay(self) -> None:
+        item = {
+            "thesis": "Министр обороны Украины Федоров представил реформу службы в ВСУ.",
+            "title": "",
+        }
+        self.assertEqual(classify_publication_block(item), "ukraine_line")
+
 
 if __name__ == "__main__":
     unittest.main()

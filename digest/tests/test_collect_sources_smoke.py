@@ -139,12 +139,22 @@ class BuildSourceInventoryTests(unittest.TestCase):
         self.assertEqual(grouped, inv["catalog_size"])
         self.assertEqual(inv["catalog_size"], len(loaded["catalog"]))
 
-    def test_inventory_includes_closed_telegram(self) -> None:
+    def test_inventory_closed_telegram_matches_catalog(self) -> None:
         loaded = collect_sources.load_sources()
         inv = collect_sources.build_source_inventory(
             loaded["sources"], loaded["catalog"]
         )
-        self.assertGreaterEqual(inv["groups"]["telegram_closed_channels"], 1)
+        expected_closed = sum(
+            1
+            for entry in (loaded["catalog"] or [])
+            if isinstance(entry, dict)
+            and (entry.get("type") or "").lower() == "telegram"
+            and entry.get("access_profile") == "auth_required"
+        )
+        self.assertEqual(
+            inv["groups"]["telegram_closed_channels"],
+            expected_closed,
+        )
 
 
 class TelegramRegexTests(unittest.TestCase):

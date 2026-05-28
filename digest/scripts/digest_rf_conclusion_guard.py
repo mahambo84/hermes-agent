@@ -65,4 +65,12 @@ def validate_rf_conclusion(
     if "для москвы приоритетны раннее выявление эскалации" in low and len(body) < 500:
         alerts.append("rf_conclusion_template_like")
         return False, "", alerts
+    try:
+        from digest_content_quality import is_legacy_rf_conclusion_template  # noqa: WPS433
+
+        if is_legacy_rf_conclusion_template(body):
+            alerts.append("rf_conclusion_template_like")
+            return False, "", alerts
+    except ImportError:
+        pass
     return True, body, alerts

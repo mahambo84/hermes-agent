@@ -3774,6 +3774,50 @@ def _pick_evidence_cluster_primary(cluster_items: list[dict]) -> dict:
     )
 
 
+def _text_token_jaccard(a: str, b: str) -> float:
+    import re
+
+    tok = lambda s: {w for w in re.findall(r"[\w\u0400-\u04ff]{3,}", (s or "").lower()) if len(w) >= 3}
+    ta, tb = tok(a), tok(b)
+    if not ta or not tb:
+        return 0.0
+    return len(ta & tb) / max(1, len(ta | tb))
+
+
+def _cluster_has_novelty_vs_previous(primary: dict, prev_sem: dict, *, max_overlap: float = 0.85) -> bool:
+    prev_blob = " ".join(
+        [
+            str(prev_sem.get("title") or ""),
+            str(prev_sem.get("body_excerpt") or prev_sem.get("body") or "")[:600],
+        ]
+    )
+    cur_blob = " ".join([str(primary.get("title") or ""), str(primary.get("body") or "")[:600]])
+    return _text_token_jaccard(prev_blob, cur_blob) < max_overlap
+
+
+def _build_cluster_variants(cluster_items: list[dict], primary: dict) -> list[dict]:
+    variants: list[dict] = []
+    primary_body = str(primary.get("body") or "")[:300]
+    for it in cluster_items:
+        if it is primary:
+            continue
+        body = str(it.get("body") or "").strip()
+        if not body:
+            continue
+        if _text_token_jaccard(primary_body, body[:300]) >= 0.92:
+            continue
+        variants.append(
+            {
+                "title": str(it.get("title") or "")[:300],
+                "body_excerpt": body[:500],
+                "source_url": str(it.get("source_url") or "")[:500],
+                "source_role": str(it.get("source_role") or "primary")[:80],
+                "hybrid_relevance_score": float(it.get("hybrid_relevance_score", 0.0) or 0.0),
+            }
+        )
+    return variants[:6]
+
+
 def compute_confidence(cluster_items: list[dict], window_hours: int) -> tuple[float, dict]:
     unique_domains = {domain_of(it.get("source_url", "")) for it in cluster_items if it.get("source_url")}
     unique_domains = {d for d in unique_domains if d}
@@ -4090,8 +4134,9 @@ def build_evidence_table_from_candidates(
             except Exception:  # noqa: BLE001
                 prev_sem_dt = now_dt
             if now_dt - prev_sem_dt <= timedelta(hours=DUPLICATE_WINDOW_HOURS):
-                semantic_duplicates += 1
-                continue
+                if not _cluster_has_novelty_vs_previous(primary, prev_sem):
+                    semantic_duplicates += 1
+                    continue
 
         confidence, confidence_components = compute_confidence(cluster_items, window_hours)
         cluster_domains = sorted({domain_of(it.get("source_url", "")) for it in cluster_items if it.get("source_url")})
@@ -4154,6 +4199,9 @@ def build_evidence_table_from_candidates(
             },
             "semantic_strength": semantic_strength,
         }
+        cluster_variants = _build_cluster_variants(cluster_items, primary)
+        if cluster_variants:
+            event["cluster_variants"] = cluster_variants
         if event["vector"]["similarity_duplicate_flag"]:
             try:
                 from x_content_quality import keep_despite_vector_duplicate_flag
@@ -4172,7 +4220,11 @@ def build_evidence_table_from_candidates(
             "source_url": primary.get("source_url"),
             "published_at": primary.get("published_at"),
         }
-        seen_semantic[semantic_key] = {"last_seen_at": now_iso, "title": primary.get("title")}
+        seen_semantic[semantic_key] = {
+            "last_seen_at": now_iso,
+            "title": primary.get("title"),
+            "body_excerpt": str(primary.get("body") or "")[:600],
+        }
         if ingress_seen_index is not None:
             try:
                 from ingress_seen import record_item_seen
@@ -5080,6 +5132,12 @@ def build_news_assessments(evidence_table: dict, source_snapshots: dict) -> dict
         "attribution_markers": list(ATTRIBUTION_MARKERS),
         "news_assessments": assessments,
     }
+    try:
+        from digest_assessment_rules import polish_assessments_payload  # noqa: WPS433
+
+        payload = polish_assessments_payload(payload)
+    except ImportError:
+        pass
     RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
     NEWS_ASSESSMENTS_FILE.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     MONITORING_QUEUE_FILE.write_text(

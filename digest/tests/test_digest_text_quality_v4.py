@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -104,19 +105,20 @@ class DigestTextQualityV4Tests(unittest.TestCase):
 
     def test_block_structure_adds_bridge(self) -> None:
         raw = "Удары по линии фронта продолжаются.\n\nЗафиксированы новые обстрелы."
-        out = structure_block_prose(
-            raw,
-            "ukraine_line",
-            [{"thesis": "Удары по линии фронта.", "news_id": "a"}],
-            next_block_label="Ближний Восток",
-        )
+        with unittest.mock.patch.dict(os.environ, {"DIGEST_BRIDGES_ENABLED": "1"}):
+            out = structure_block_prose(
+                raw,
+                "ukraine_line",
+                [{"thesis": "Удары по линии фронта.", "news_id": "a"}],
+                next_block_label="Ближний Восток",
+            )
         self.assertIn("Ближний Восток", out)
         self.assertNotIn("При этом", out.split("\n\n")[0][:12])
 
     def test_polish_intro_removes_connectors(self) -> None:
         raw = (
-            "При этом в регионе обострилась обстановка.\n\n"
-            "В то же время на Ближнем Востоке идут переговоры."
+            "При этом на линии фронта зафиксированы удары по позициям противника.\n\n"
+            "В то же время на Ближнем Востоке стороны заявили о готовности к перемирию."
         )
         out = polish_intro_overture(raw)
         self.assertFalse(out.startswith("При этом"))

@@ -620,10 +620,10 @@ digest_pipeline:
       max_items: 80
       body_chars: 600
       batch_size: 8
-    hybrid_include_threshold: 2.5
-    hybrid_review_threshold: 0.75
+    hybrid_include_threshold: 2.2
+    hybrid_review_threshold: 0.6
     hybrid_hard_include_min_signals: 2
-    llm_degraded_min_hybrid_for_include: 0.75
+    llm_degraded_min_hybrid_for_include: 0.65
     primary_never_llm_exclude_unless_explicit: true
     multi_domain_skip_verification_penalty: true
   llm_selection:
@@ -631,7 +631,7 @@ digest_pipeline:
     batch_size: 4
     batch_timeout_sec: 180
     max_stage_sec: 1200
-    needs_review_min_score: 0.55
+    needs_review_min_score: 0.5
   orchestrator:
     parallel_workers: 2
   publication:

@@ -113,6 +113,19 @@ def main() -> int:
             if blocks_path.is_file():
                 blocks = json.loads(blocks_path.read_text(encoding="utf-8"))
         if blocks:
+            gate_raw = os.environ.get("DIGEST_PUBLISH_GATE", "1").strip().lower()
+            if gate_raw not in ("0", "false", "no", "off"):
+                sys.path.insert(0, str(_HERMES / "digest" / "scripts"))
+                from digest_publish_gate import validate_blocks_payload  # noqa: WPS433
+
+                gate_ok, gate_errors = validate_blocks_payload(blocks)
+                if not gate_ok:
+                    print(
+                        "## DIGEST_PUBLISH_GATE_FAILED "
+                        + "; ".join(gate_errors),
+                        file=sys.stderr,
+                    )
+                    return 5
             _setup_telegram_bot_env(job)
             parts: list[str] = []
             for body, sources in format_region_delivery_messages(blocks):

@@ -32,7 +32,14 @@ _SAMPLE_ITEM = {
 }
 
 
-def _fake_hydrate(candidates: list, budget: float) -> tuple[list, dict]:
+def _fake_hydrate(
+    candidates: list,
+    budget: float,
+    *,
+    catalog_index: dict | None = None,
+    ingress_policy: object | None = None,
+) -> tuple[list, dict]:
+    del budget, catalog_index, ingress_policy
     return candidates, {"status": "mock", "hydrated": len(candidates)}
 
 

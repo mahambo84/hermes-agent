@@ -533,6 +533,20 @@ def run_pipeline(
         }
 
     merged = merge_news_assessments(finals, evidence)
+    try:
+        from digest_assessment_routing import annotate_assessments_routing  # noqa: WPS433
+
+        na = merged.get("news_assessments")
+        if isinstance(na, list) and na:
+            merged["news_assessments"] = annotate_assessments_routing(na)
+    except Exception:
+        pass
+    try:
+        from digest_assessment_rules import polish_assessments_payload  # noqa: WPS433
+
+        merged = polish_assessments_payload(merged)
+    except ImportError:
+        pass
     ASSESSMENTS_FILE.write_text(json.dumps(merged, ensure_ascii=False, indent=2), encoding="utf-8")
     _append_queue(run_dir, {"action": "merge_done", "assessments_path": str(ASSESSMENTS_FILE)})
     manifest["finished_at_utc"] = _utc_now_iso()

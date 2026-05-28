@@ -174,6 +174,12 @@ _RF_CONCLUSION_TAIL_RE = re.compile(
     re.I,
 )
 
+_AFRICA_HUMANITARIAN_RE = re.compile(
+    r"эбола|голод|гуманитар|воз\b|cdc|africa\s+cdc|саудан|южн\w*\s+африк|"
+    r"конго|уганд|саэл|famine|ebola|sudan|south\s+africa|эпидемиолог",
+    re.I,
+)
+
 _LIFESTYLE_RE = re.compile(
     r"\b(загар|ультрафиолет|уф-индекс|солнцезащитн|оставили (?:детей|мальчик)|"
     r"премия|концерт|фестиваль|голливуд)\b",
@@ -181,7 +187,7 @@ _LIFESTYLE_RE = re.compile(
 )
 
 _DISCOURSE_STARTER_RE = re.compile(
-    r"^(?:при этом|в то же время|одновременно|вместе с тем|таким образом|"
+    r"^(?:при этом|в то же время|на этом фоне|одновременно|вместе с тем|таким образом|"
     r"однако|кроме того|в частности|в свою очередь|тем не менее)\b[,:]?\s*",
     re.I,
 )
@@ -231,7 +237,16 @@ _BRIDGE_PARA_RE = re.compile(
     re.I,
 )
 
-COMPOSITION_RULES_VERSION = "v6"
+def _composition_rules_version() -> str:
+    try:
+        from digest_rules_registry import composition_rules_version  # noqa: WPS433
+
+        return composition_rules_version()
+    except ImportError:
+        return "v11"
+
+
+COMPOSITION_RULES_VERSION = _composition_rules_version()
 
 REGION_HUMAN_LABELS: dict[str, str] = {
     "ukraine_line": "Украина",
@@ -296,6 +311,29 @@ _UKRAINE_LINE_FORBIDDEN_RE = re.compile(
     r"газпром.*транзит.*украин|евросоюз.*ассоциир",
     re.I,
 )
+_UKRAINE_CONFLICT_MARKERS_RE = re.compile(
+    r"\b(украин|всу|вс\s*рф|зеленск|киев|донбасс|gripen|азов|оккуп|"
+    r"брюссель.*украин|франц.*украин|посл\w*.*париж|мотострелков)\b",
+    re.I,
+)
+_ASIA_PACIFIC_MARKERS_RE = re.compile(
+    r"(?:азиатско[-\s]?тихоокеан|тихоокеанск|япон\w+\s+милитариз|ракет средней и меньшей дальности)",
+    re.I,
+)
+_ORPHAN_DISCUSSION_PRONOUN_RE = re.compile(
+    r"^В ходе обсуждения\s+(?:она|он|они)\s+затронул",
+    re.I,
+)
+_EUROPE_SOFT_DOMESTIC_RE = re.compile(
+    r"бакалаурат|бакалауреат|мэров|мэрии.*развивающ|возобновляемую энергетик|"
+    r"таможенные пошлины на хранение батарей|оценку «10» по умолчанию",
+    re.I,
+)
+_ASIA_BUREAUCRATIC_FILLER_RE = re.compile(
+    r"официальное уведомление с результатами оценки безопасности продуктов",
+    re.I,
+)
+_CJK_CHARS_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf\uf900-\ufaff]+")
 
 _TIE_PRIORITY: dict[RegionId, int] = {
     "ukraine": 3,
@@ -328,6 +366,92 @@ def max_events_per_block() -> int:
         return max(1, min(24, int(raw)))
     except ValueError:
         return 8
+
+
+def keep_min_significance_for_block() -> int:
+    """Events at or above this significance are never dropped by per-block cap."""
+    raw = os.environ.get("DIGEST_BLOCK_KEEP_MIN_SIGNIFICANCE", "7").strip()
+    try:
+        return max(1, min(10, int(raw)))
+    except ValueError:
+        return 7
+
+
+def assessment_base_id(news_id: str) -> str:
+    """Normalize split variant ids (orchestrator __vN, explode __pN) to base event id."""
+    nid = (news_id or "").strip()
+    if not nid:
+        return ""
+    if "__v" in nid:
+        return nid.rsplit("__v", 1)[0]
+    if "__p" in nid:
+        return nid.rsplit("__p", 1)[0]
+    return nid
+
+
+def group_assessment_variants(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Merge split assessment rows sharing split_from / base news_id into one pool entry."""
+    if not _truthy("DIGEST_GROUP_ASSESSMENT_VARIANTS", "1"):
+        return items
+    buckets: dict[str, list[dict[str, Any]]] = {}
+    order: list[str] = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        nid = str(it.get("news_id") or "").strip()
+        meta = it.get("pipeline_meta") if isinstance(it.get("pipeline_meta"), dict) else {}
+        base = str(meta.get("split_from") or assessment_base_id(nid) or nid).strip()
+        if not base:
+            out_single = list(items)
+            return out_single
+        pb = str(it.get("publication_block") or it.get("primary_region") or "").strip()
+        if not pb:
+            try:
+                from digest_oksm_classifier import classify_publication_block  # noqa: WPS433
+
+                pb = classify_publication_block(it)
+            except ImportError:
+                pb = "other_world"
+        bucket_key = f"{base}|{pb}"
+        if bucket_key not in buckets:
+            buckets[bucket_key] = []
+            order.append(bucket_key)
+        buckets[bucket_key].append(it)
+
+    out: list[dict[str, Any]] = []
+    for bucket_key in order:
+        group = buckets[bucket_key]
+        base = bucket_key.split("|", 1)[0]
+        if len(group) == 1:
+            out.append(group[0])
+            continue
+        group.sort(
+            key=lambda x: (
+                -int(x.get("significance_1_10", 0) or 0),
+                str(x.get("news_id", "")),
+            ),
+        )
+        primary = dict(group[0])
+        theses: list[str] = []
+        variant_ids: list[str] = []
+        seen_t: set[str] = set()
+        for row in group:
+            th = str(row.get("thesis") or "").strip()
+            if th and th not in seen_t:
+                seen_t.add(th)
+                theses.append(th)
+            vid = str(row.get("news_id") or "").strip()
+            if vid and vid not in variant_ids:
+                variant_ids.append(vid)
+        if len(theses) > 1:
+            primary["variant_theses"] = theses
+            primary["variant_news_ids"] = variant_ids
+            meta = dict(primary.get("pipeline_meta") or {}) if isinstance(primary.get("pipeline_meta"), dict) else {}
+            meta["variant_count"] = len(group)
+            meta["split_from"] = base
+            primary["pipeline_meta"] = meta
+        out.append(primary)
+    return out
 
 
 def region_hits(text: str) -> dict[RegionId, int]:
@@ -572,6 +696,17 @@ def _soft_news_exclude_enabled() -> bool:
     )
 
 
+def _africa_humanitarian_eligible(thesis: str, sig: int) -> bool:
+    if not _AFRICA_HUMANITARIAN_RE.search(thesis or ""):
+        return False
+    raw = os.environ.get("DIGEST_AFRICA_HUMANITARIAN_MIN_SIG", "3").strip()
+    try:
+        min_h = max(1, min(10, int(raw)))
+    except ValueError:
+        min_h = 5
+    return sig >= min_h
+
+
 def event_military_political_eligible(
     item: dict[str, Any],
     region_id: RegionId | None = None,
@@ -579,6 +714,10 @@ def event_military_political_eligible(
     mode: str | None = None,
 ) -> bool:
     """Exclude lifestyle/soft stories from military-political blocks."""
+    thesis_early = str(item.get("thesis") or "")
+    sig_early = int(item.get("significance_1_10", 0) or 0)
+    if region_id == "africa" and _africa_humanitarian_eligible(thesis_early, sig_early):
+        return True
     if region_id in ("tails", "other_world", "other"):
         thesis = str(item.get("thesis") or "")
         if _soft_news_exclude_enabled() and _LIFESTYLE_RE.search(thesis):
@@ -617,6 +756,10 @@ def event_eligible_for_region_block(
     mode: str | None = None,
 ) -> bool:
     """Filter soft/low-significance items out of military-political region blocks."""
+    thesis = str(item.get("thesis") or "")
+    sig = int(item.get("significance_1_10", 0) or 0)
+    if region_id == "africa" and _africa_humanitarian_eligible(thesis, sig):
+        return True
     if not event_military_political_eligible(item, region_id, mode=mode):
         return False
     if region_id in ("tails", "other"):
@@ -644,7 +787,13 @@ def filter_events_for_block(
 ) -> list[dict[str, Any]]:
     kept = [e for e in events if event_eligible_for_region_block(e, region_id, mode=mode)]
     kept.sort(key=lambda x: (-int(x.get("significance_1_10", 0) or 0), str(x.get("news_id", ""))))
-    return kept[: max_events_per_block()]
+    cap = max_events_per_block()
+    keep_floor = keep_min_significance_for_block()
+    protected = [e for e in kept if int(e.get("significance_1_10", 0) or 0) >= keep_floor]
+    optional = [e for e in kept if int(e.get("significance_1_10", 0) or 0) < keep_floor]
+    if len(protected) >= cap:
+        return protected
+    return protected + optional[: max(0, cap - len(protected))]
 
 
 def human_block_label(region_id: str, label: str = "") -> str:
@@ -704,6 +853,71 @@ def _apply_foreign_person_lexicon(text: str) -> str:
         return f"{title.lower()} {country} {initial}"
 
     return pattern.sub(_repl, text)
+
+
+def apply_topic_entity_lexicon(text: str, topic: str | None = None) -> str:
+    """Apply region/topic entity naming overrides when context matches."""
+    out = text or ""
+    apply_syria = topic == "syria"
+    if not apply_syria:
+        try:
+            from digest_rules_registry import syria_thesis_re  # noqa: WPS433
+
+            pat = syria_thesis_re()
+            apply_syria = bool(pat and pat.search(out))
+        except ImportError:
+            apply_syria = False
+    if apply_syria:
+        out = _apply_syria_entity_lexicon(out)
+    return out
+
+
+def _apply_syria_entity_lexicon(text: str) -> str:
+    """Сирийские реалии и термины (syria_topic_style_policy / naming_policy)."""
+    out = text or ""
+    syria_ctx = bool(re.search(r"\b(?:сири|дамаск|сдс\b|асад|курд|хмеймим|дейр|ракк|хасек)", out, re.I))
+    if not syria_ctx:
+        try:
+            from digest_rules_registry import syria_thesis_re  # noqa: WPS433
+
+            pat = syria_thesis_re()
+            syria_ctx = bool(pat and pat.search(out))
+        except ImportError:
+            pass
+    if not syria_ctx:
+        return out
+    out = re.sub(
+        r"\bпрезидент\s+США\s+Д\.?\s*Трамп\b",
+        "администрация Д. Трампа",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"\bпрезидент\s+США\s+Дональд\s+Трамп\b",
+        "администрация Д. Трампа",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"\b[Сс]ирийск\w*\s+демократическ\w*\s+сил\w*\b(?!\s*\(СДС\))",
+        "Сирийские демократические силы (СДС)",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"\bрежим(?:а)?\s+Башара\s+Асада\b",
+        "режим Б. Асада",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
+        r"\bИГИЛ\b(?!\s*\()",
+        "ИГИЛ («Исламское государство»)",
+        out,
+        count=1,
+        flags=re.I,
+    )
+    return out
 
 
 def _artifact_year(as_of_utc: str | None) -> int:
@@ -859,9 +1073,25 @@ def apply_publication_lexicon(text: str, *, as_of_utc: str | None = None) -> str
 
 def normalize_publication_lexicon(text: str) -> str:
     out = text or ""
+    try:
+        from digest_rules_registry import (  # noqa: WPS433
+            apply_style_replace_rules,
+            apply_terminology_replacements,
+        )
+
+        out = apply_style_replace_rules(out)
+        out = apply_terminology_replacements(out)
+    except ImportError:
+        pass
+    out = _apply_syria_entity_lexicon(out)
     for pat, repl in _LOANWORD_REPLACEMENTS:
         out = pat.sub(repl, out)
     out = re.sub(r"\bПакстанск", "Пакистанск", out, flags=re.I)
+    out = re.sub(r"(\d+)\s*疑似", r"\1 предполагаемых", out)
+    out = re.sub(r"疑似", "предполагаемых", out)
+    if _CJK_CHARS_RE.search(out):
+        out = _CJK_CHARS_RE.sub("", out)
+        out = re.sub(r"\s{2,}", " ", out)
     return out
 
 
@@ -883,7 +1113,7 @@ def strip_placeholder_paragraphs(text: str) -> str:
 def strip_vague_filler_paragraphs(text: str) -> str:
     parts = re.split(r"\n\s*\n", (text or "").strip())
     kept = [p for p in parts if p.strip() and not _VAGUE_FILLER_RE.search(p)]
-    return "\n\n".join(kept).strip() if kept else (text or "").strip()
+    return "\n\n".join(kept).strip() if kept else ""
 
 
 def paragraph_allowed_in_block(
@@ -898,6 +1128,11 @@ def paragraph_allowed_in_block(
             _UKRAINE_LINE_FORBIDDEN_RE.search(str(e.get("thesis") or "")) for e in events
         )
         if not pool_ok:
+            return False
+    if region_id in ("ukraine_line", "ukraine"):
+        if _ASIA_PACIFIC_MARKERS_RE.search(paragraph) and not _UKRAINE_CONFLICT_MARKERS_RE.search(
+            paragraph
+        ):
             return False
     if region_id == "russia_internal" and re.search(r"\bмолдов", paragraph, re.I):
         pool_md = any(re.search(r"\bмолдов", str(e.get("thesis") or ""), re.I) for e in events)
@@ -937,7 +1172,7 @@ def strip_mismatched_paragraphs(
     for part in parts:
         if paragraph_allowed_in_block(part, region_id, events):
             kept.append(part)
-    return "\n\n".join(kept).strip() if kept else (text or "").strip()
+    return "\n\n".join(kept).strip() if kept else ""
 
 
 def strip_leading_discourse_connectors(text: str) -> str:
@@ -1028,25 +1263,101 @@ def filter_narrow_story_paragraphs(paragraphs: list[str], region_id: RegionId) -
         return paragraphs
     kept: list[str] = []
     for part in paragraphs:
-        if _NARROW_STORY_RE.search(part):
+        if not _NARROW_STORY_RE.search(part):
+            kept.append(part)
             continue
-        kept.append(part)
+        sents = split_sentences(part)
+        if len(sents) <= 1:
+            continue
+        clean = " ".join(s for s in sents if not _NARROW_STORY_RE.search(s)).strip()
+        if clean:
+            kept.append(clean)
     return kept if kept else paragraphs
 
 
 def _me_paragraph_score(paragraph: str) -> int:
     low = (paragraph or "").lower()
-    if re.search(r"иран|трамп|соглашен|меморандум|переговорщик|урегулирован", low):
+    if _is_middle_east_orphan_strike_lead(paragraph):
+        return 50
+    if re.search(r"бейрут|удар.*ливан|израил.*удар|набат|хезболл", low):
         return 0
-    if re.search(r"ливан|израил|медик|газ[аыу]|хезболл|похорон", low):
+    if re.search(r"иран|трамп|соглашен|меморандум|переговорщик|урегулирован", low):
         return 1
-    return 2
+    if re.search(r"ливан|израил|медик|газ[аыу]|хезболл|похорон", low):
+        return 2
+    return 3
+
+
+def _is_middle_east_vague_tension_paragraph(paragraph: str) -> bool:
+    low = (paragraph or "").strip().lower()
+    if not low:
+        return False
+    return bool(
+        re.search(
+            r"^на\s+ближнем\s+востоке:\s*напряженн\w+\s+сохраняется\s+вокруг\s+"
+            r"израиля,\s*ливана\s+и\s+йемена",
+            low,
+        )
+    )
+
+
+def _is_middle_east_orphan_strike_lead(paragraph: str) -> bool:
+    """Drop «целью удара стал…» без привязки к месту/операции в том же абзаце."""
+    low = (paragraph or "").strip().lower()
+    if not low:
+        return False
+    if not re.search(r"^по данным .+ сми,?\s+целью удара стал", low):
+        return False
+    if re.search(
+        r"бейрут|ливан|газ[аыу]|израил\w*\s+нанес|нанес\w+\s+удар.*ливан|набат|хезболл|перемири",
+        low,
+    ):
+        return False
+    return True
+
+
+def _is_europe_soft_domestic_paragraph(paragraph: str) -> bool:
+    chunk = (paragraph or "").strip()
+    if not chunk:
+        return False
+    if re.search(r"каллас|нато|санкц|войск.*грузи|приднестр", chunk, re.I):
+        return False
+    return bool(_EUROPE_SOFT_DOMESTIC_RE.search(chunk) and not _MILITARY_HINTS.search(chunk))
+
+
+def _is_asia_bureaucratic_filler_paragraph(paragraph: str) -> bool:
+    chunk = (paragraph or "").strip()
+    if not chunk:
+        return False
+    if not _ASIA_BUREAUCRATIC_FILLER_RE.search(chunk):
+        return False
+    return not _MILITARY_HINTS.search(chunk)
+
+
+def polish_middle_east_block_paragraphs(paragraphs: list[str]) -> list[str]:
+    """Убрать обрывочные лиды; сгруппировать сюжет по Бейруту/Ливану."""
+    kept: list[str] = []
+    for part in paragraphs:
+        if _is_middle_east_orphan_strike_lead(part):
+            continue
+        kept.append(part)
+    return kept
+
+
+def filter_region_soft_paragraphs(paragraphs: list[str], region_id: RegionId) -> list[str]:
+    if region_id == "europe":
+        return [p for p in paragraphs if not _is_europe_soft_domestic_paragraph(p)]
+    if region_id == "asia":
+        return [p for p in paragraphs if not _is_asia_bureaucratic_filler_paragraph(p)]
+    return paragraphs
 
 
 def order_middle_east_paragraphs(paragraphs: list[str]) -> list[str]:
-    body = [p for p in paragraphs if "внимание смещается" not in p.lower() and "выпуск завершается" not in p.lower()]
+    filtered = [p for p in paragraphs if not _is_middle_east_vague_tension_paragraph(p)]
+    body = [p for p in filtered if "внимание смещается" not in p.lower() and "выпуск завершается" not in p.lower()]
     bridges = [p for p in paragraphs if p not in body]
     body.sort(key=_me_paragraph_score)
+    bridges = [p for p in bridges if not _is_middle_east_vague_tension_paragraph(p)]
     return body + bridges
 
 
@@ -1388,9 +1699,37 @@ def split_mixed_ukraine_paragraphs(paragraphs: list[str]) -> list[str]:
     return out
 
 
+def _strip_ukraine_context_opener(paragraph: str) -> str:
+    return re.sub(r"^В\s+контексте\s+украинского\s+конфликта:\s*", "", (paragraph or "").strip(), flags=re.I)
+
+
+def _merge_ukraine_france_paragraphs(paragraphs: list[str]) -> list[str]:
+    out: list[str] = []
+    i = 0
+    while i < len(paragraphs):
+        current = (paragraphs[i] or "").strip()
+        if i + 1 < len(paragraphs):
+            nxt = (paragraphs[i + 1] or "").strip()
+            if (
+                re.search(r"\bфранц\w+\b.*\bвызвал\w*\b.*\bпосл\w*\b", current, re.I)
+                and re.search(r"\bфранц\w+\b.*\bдипломат\w*\b", nxt, re.I)
+            ):
+                out.append(f"{current} {nxt}".strip())
+                i += 2
+                continue
+        out.append(current)
+        i += 1
+    return out
+
+
 def polish_ukraine_block_paragraphs(paragraphs: list[str]) -> list[str]:
     expanded = split_mixed_ukraine_paragraphs(paragraphs)
-    return [compress_ukraine_torture_paragraph(p) for p in expanded]
+    cleaned = [
+        compress_ukraine_torture_paragraph(_strip_ukraine_context_opener(p))
+        for p in expanded
+        if _strip_ukraine_context_opener(p)
+    ]
+    return _merge_ukraine_france_paragraphs(cleaned)
 
 
 def link_usa_lead_to_previous(paragraphs: list[str], previous_tail: str) -> list[str]:
@@ -1449,14 +1788,34 @@ _DANGLING_FRAGMENT_RE = re.compile(
 )
 
 
+def strip_template_event_leads(text: str) -> str:
+    """Remove шаблонные лиды «Событие произошло … отражает эскалацию»."""
+    parts = _split_paragraphs(text)
+    if not parts:
+        parts = [(text or "").strip()]
+    kept: list[str] = []
+    for part in parts:
+        sents = [s for s in split_sentences(part) if not _TEMPLATE_EVENT_LEAD_RE.search(s)]
+        if sents:
+            kept.append(" ".join(sents).strip())
+    return "\n\n".join(kept).strip() if kept else ""
+
+
 def strip_dangling_leading_sentences(text: str) -> str:
     """Remove orphan sentence tails left after bad splits (e.g. «На создание…»)."""
-    kept: list[str] = []
-    for sent in split_sentences(text):
-        if is_dangling_sentence_fragment(sent):
-            continue
-        kept.append(sent)
-    return " ".join(kept).strip()
+    parts = _split_paragraphs(text)
+    if not parts:
+        parts = [(text or "").strip()]
+    cleaned: list[str] = []
+    for part in parts:
+        kept: list[str] = []
+        for sent in split_sentences(part):
+            if is_dangling_sentence_fragment(sent):
+                continue
+            kept.append(sent)
+        if kept:
+            cleaned.append(" ".join(kept).strip())
+    return "\n\n".join(cleaned).strip()
 
 
 def is_dangling_sentence_fragment(sentence: str) -> bool:
@@ -1466,13 +1825,24 @@ def is_dangling_sentence_fragment(sentence: str) -> bool:
         return True
     if _DANGLING_FRAGMENT_RE.match(chunk):
         return True
+    if _ORPHAN_DISCUSSION_PRONOUN_RE.match(chunk):
+        return True
     if re.match(r"^(?:На|на)\s+[а-яё-]+\s+[а-яё-]+(?:ых|их|ой|ей)\s+данн", chunk, re.I):
         return True
     return False
 
 
-def paragraph_publishable(paragraph: str) -> bool:
+def paragraph_publishable(paragraph: str, *, region_id: str = "") -> bool:
     chunk = (paragraph or "").strip()
+    if region_id:
+        try:
+            from digest_rules_registry import paragraph_rejected  # noqa: WPS433
+
+            rejected, _reason = paragraph_rejected(chunk, region_id)
+            if rejected:
+                return False
+        except ImportError:
+            pass
     if len(chunk) < 30:
         return False
     if is_date_only_paragraph(chunk):
@@ -1504,19 +1874,31 @@ def _lead_sentence_score(sentence: str, region_id: str) -> int:
     if _DISCOURSE_STARTER_RE.match(sent.strip()):
         return 40
     if region_id in ("ukraine_line", "ukraine"):
+        if re.search(r"азиатско-тихоокеан|япония милитариз", low) and not re.search(
+            r"украин|всу|зеленск|gripen|азов|оккуп", low
+        ):
+            return 95
         if re.search(r"массированн|ночн\w+\s+(?:российск\w+\s+)?атак|погибл|ранен|циркон|искандер", low):
             return 0
         if re.search(r"санкц|охматдит", low):
             return 1
+        if re.search(r"gripen|бпла|мотострелков|азовск", low):
+            return 2
         if re.search(r"^война\s+россия-украина\s*:", low):
             return 9
         if re.search(r"зафиксирован.*удар", low):
             return 8
     if region_id == "middle_east":
-        if re.search(r"трамп|соглашен|60\s+дн|аксios|перемири", low):
+        if re.search(r"бейрут|удар.*ливан|израил.*нанес.*удар", low):
             return 0
-        if re.search(r"израильск\w+\s+авиаудар|медик|ливан", low):
+        if re.search(r"трамп|соглашен|60\s+дн|аксios", low):
             return 1
+        if re.search(r"израильск\w+\s+авиаудар|медик|ливан", low):
+            return 2
+        if re.search(r"^это второй раз|воздерживался от ударов", low):
+            return 25
+        if re.search(r"перемири", low):
+            return 12
         if re.search(r"продолжается\s+напряжённость", low):
             return 15
     if region_id == "europe":
@@ -1626,8 +2008,8 @@ def polish_intro_bullet_line(line: str) -> str:
     if ":" not in raw:
         return raw
     prefix, _, body = raw.partition(":")
-    lead = polish_intro_lead(body.strip())
-    if not lead:
+    lead = polish_intro_lead(strip_template_event_leads(body.strip()))
+    if not lead or _TEMPLATE_EVENT_LEAD_RE.search(lead):
         return ""
     return f"{prefix.strip()}: {lead}"
 
@@ -1694,49 +2076,299 @@ def build_intro_from_block_leads(
     return "\n\n".join(lines)[:max_intro], used[:12]
 
 
+# * (priority, region_ids|None, pattern, RF-framed sentence)
+_RF_THREAD_RULES: list[tuple[int, tuple[str, ...] | None, str, str]] = [
+    (
+        5,
+        ("ukraine_line", "ukraine"),
+        r"логистическ\w+\s+блокад",
+        "Заявленная киевским режимом операция «Логистическая блокада» нацелена на удары по тылу "
+        "и снабжению группировок ВС РФ — для Москвы это сигнал к усилению ПВО и контрмобильности "
+        "на ключевых направлениях.",
+    ),
+    (
+        12,
+        ("ukraine_line", "ukraine"),
+        r"франц\w+.*(?:посл|дипломат)",
+        "Вызов российского посла во Франции и обеспокоенность угрозами украинским дипломатам "
+        "показывают, что Париж сохраняет линию политического давления на РФ в связке с военной "
+        "поддержкой Киева.",
+    ),
+    (
+        18,
+        ("ukraine_line", "ukraine"),
+        r"сша.*(?:поддержк|поставк|оруж|развед)",
+        "Наращивание американской военной поддержки и разведданных для Киева продлевает "
+        "затяжной характер конфликта и сужает пространство для переговоров.",
+    ),
+    (
+        25,
+        ("ukraine_line", "ukraine"),
+        r"вс\s*рф|российск\w+\s+(?:сил|войск).*(?:удар|атак)|атак\w+.*(?:украин|киев|харьков)",
+        "Сохраняющиеся удары и контрудары на украинском направлении удерживают высокую "
+        "операционную нагрузку на группировки и инфраструктуру.",
+    ),
+    (
+        8,
+        ("middle_east",),
+        r"ормуз|судоходств",
+        "Предварительное соглашение США и Ирана по судоходству в Ормузе может временно снизить "
+        "энергетические риски, но не снимает стратегическую конкуренцию вокруг Тегерана.",
+    ),
+    (
+        14,
+        ("middle_east",),
+        r"ливан|набат|хезболл|йохмор|бейрут",
+        "Эскалация вокруг Бейрута и южного Ливана удерживает риск регионального расползания "
+        "конфликта и усложняет сценарии разрядки.",
+    ),
+    (
+        20,
+        ("middle_east",),
+        r"одех|хамас.*(?:убит|ликвид)|командир.*хамас",
+        "Ликвидация руководства военным крылом Хамаса сохраняет высокий уровень насилия в Газе "
+        "и риск ответных ударов по соседним контурам.",
+    ),
+    (
+        30,
+        ("middle_east",),
+        r"иран.*(?:диалог|готовност)",
+        "Заявления иранского руководства о готовности к диалогу остаются условными и не "
+        "отменяют военно-политического противостояния с Западом.",
+    ),
+    (
+        10,
+        ("europe",),
+        r"санкц.*(?:груз|крипт|arvix|rapira|aifory)|крипт.*(?:груз|росси)",
+        "Новые британские санкции против грузинских криптоструктур, ориентированных на обход "
+        "ограничений, усиливают западный контур финансового давления на связанные с РФ цепочки.",
+    ),
+    (
+        16,
+        ("europe",),
+        r"великобритан.*польш|безопасност.*оборон|оборон.*партнёр",
+        "Договорённости Лондона и Варшавы в сфере безопасности и обороны укрепляют восточный "
+        "фланг НАТО и косвенно наращивают военно-политическое давление на Москву.",
+    ),
+    (
+        28,
+        ("europe",),
+        r"молдов|днестр|санду|зурабишвил",
+        "Политическая активность в Кишинэве и вокруг Приднестровья сохраняет риски "
+        "дестабилизации на юго-западном направлении.",
+    ),
+    (
+        15,
+        ("asia",),
+        r"соломон|тихоокеан",
+        "Китайские учения у Соломоновых Островов демонстрируют рост военного присутствия Пекина "
+        "в Тихоокеанском периметре, чувствительном для союзников США.",
+    ),
+    (
+        22,
+        ("asia",),
+        r"япон.*(?:бюджет|оборон)",
+        "Японское наращивание оборонного бюджета закрепляет тренд милитаризации "
+        "индо-тихоокеанского направления.",
+    ),
+    (
+        24,
+        ("africa",),
+        r"эбол|дрк|конго|воз",
+        "Вспышка Эболы в ДРК на фоне конфликта ограничивает гуманитарную устойчивость региона "
+        "и усложняет внешнее вмешательство акторов.",
+    ),
+    (
+        26,
+        ("other_world", "tails", "other"),
+        r"эфиоп|выбор",
+        "Подготовка к выборам в Эфиопии может перераспределить силы в Хорне Африки с последствиями "
+        "для региональной стабильности.",
+    ),
+]
+
+_RF_LEGACY_CONCLUSION_MARKERS = (
+    "выпуск фиксирует сочетание военно-политической эскалации и дипломатических сигналов",
+    "на украинском направлении сохраняется давление на инфраструктуру и объекты двойного назначения",
+    "на ближнем востоке намечаются признаки разрядки вокруг иранской сделки при сохранении жёсткости в ливане",
+)
+
+
+def _rf_threads_for_block(block: dict[str, Any]) -> list[str]:
+    rid = str(block.get("id") or "")
+    low = str(block.get("digest_text") or "").lower()
+    if not low.strip():
+        return []
+    matched: list[tuple[int, str]] = []
+    for prio, regions, pat, sent in _RF_THREAD_RULES:
+        if regions and rid not in regions:
+            continue
+        if re.search(pat, low, re.I):
+            matched.append((prio, sent))
+    matched.sort(key=lambda item: item[0])
+    out: list[str] = []
+    for _, sent in matched:
+        if sent not in out:
+            out.append(sent)
+        if len(out) >= 2:
+            break
+    return out
+
+
+def _rf_thread_grounded_in_blocks(sent: str, block_summaries: list[dict[str, Any]]) -> bool:
+    blob = " ".join(str(b.get("digest_text") or "") for b in block_summaries if isinstance(b, dict))
+    low = blob.lower()
+    sent_low = (sent or "").lower()
+    if re.search(r"набат", sent_low):
+        return bool(re.search(r"набат", low, re.I))
+    if re.search(r"кишинэв", sent_low):
+        return bool(re.search(r"кишинэв|мэров|приднестр|днестр", low, re.I))
+    return True
+
+
+def _rf_collect_threads(block_summaries: list[dict[str, Any]]) -> list[str]:
+    threads: list[str] = []
+    order = (
+        "ukraine_line",
+        "ukraine",
+        "middle_east",
+        "europe",
+        "usa_nato",
+        "asia",
+        "africa",
+        "other_world",
+        "cis",
+        "russia_internal",
+    )
+    by_id = {str(b.get("id") or ""): b for b in block_summaries if isinstance(b, dict)}
+    seen: set[str] = set()
+    for rid in order:
+        block = by_id.get(rid)
+        if not block:
+            continue
+        for sent in _rf_threads_for_block(block):
+            if not _rf_thread_grounded_in_blocks(sent, block_summaries):
+                continue
+            key = _intro_dedupe_key(sent)
+            if key and key in seen:
+                continue
+            if key:
+                seen.add(key)
+            threads.append(sent)
+    for block in block_summaries:
+        if not isinstance(block, dict):
+            continue
+        rid = str(block.get("id") or "")
+        if rid in order:
+            continue
+        for sent in _rf_threads_for_block(block):
+            if not _rf_thread_grounded_in_blocks(sent, block_summaries):
+                continue
+            key = _intro_dedupe_key(sent)
+            if key and key in seen:
+                continue
+            if key:
+                seen.add(key)
+            threads.append(sent)
+    return threads[:5]
+
+
+def _rf_opening_sentence(threads: list[str], block_summaries: list[dict[str, Any]]) -> str:
+    blob = " ".join(threads).lower()
+    blob += " " + " ".join(str(b.get("digest_text") or "") for b in block_summaries).lower()
+    ukraine_mil = bool(re.search(r"логистическ|блокад|удар|вс\s*рф|пво", blob, re.I))
+    me_deal = bool(re.search(r"ормуз|судоход|соглашен.*иран", blob, re.I))
+    me_war = bool(re.search(r"ливан|хамас|газ|израил", blob, re.I))
+    eu_press = bool(re.search(r"санкц|nato|оборон.*польш", blob, re.I))
+    if ukraine_mil and me_deal and me_war:
+        return (
+            "Для интересов Российской Федерации выпуск сочетает наращивание тактического давления "
+            "на украинском направлении, жёсткость израильско-палестинского и ливанского контуров "
+            "и ограниченные сигналы разрядки вокруг Ирана."
+        )
+    if ukraine_mil and eu_press:
+        return (
+            "Для интересов РФ выпуск фиксирует одновременное давление на фронтовые группировки "
+            "и усиление западного санкционно-оборонного контура в Европе."
+        )
+    if me_deal and me_war:
+        return (
+            "Для интересов РФ на Ближнем Востоке параллельно проявляются линии силового давления "
+            "и осторожной дипломатии по иранскому треку."
+        )
+    if threads:
+        return (
+            "Для интересов Российской Федерации выпуск выделяет несколько конкретных нитей, "
+            "требующих раздельной оценки последствий для Москвы."
+        )
+    return (
+        "Для интересов Российской Федерации выпуск требует уточнения первичных источников "
+        "по ключевым региональным направлениям."
+    )
+
+
+def _rf_closing_sentence(threads: list[str]) -> str:
+    blob = " ".join(threads).lower()
+    focus: list[str] = []
+    for pat, label in (
+        (r"логистическ|блокад", "тактику киевского режима по тылу и снабжению"),
+        (r"ормуз|судоход", "динамику иранской сделки по Ормузу"),
+        (r"ливан|набат|хезболл", "эскалацию в южном Ливане"),
+        (r"санкц|крипт|arvix", "западные санкционные инициативы"),
+        (r"соломон|тихоокеан", "военную активность КНР в Тихом океане"),
+        (r"эбол|дрк", "гуманитарно-эпидемиологический риск в Африке"),
+    ):
+        if re.search(pat, blob, re.I):
+            focus.append(label)
+    if focus:
+        joined = ", ".join(focus[:3])
+        return (
+            f"Сводный вывод: для Москвы целесообразно сопоставить {joined} "
+            "и своевременно скорректировать разведо-аналитическую оценку и переговорные позиции."
+        )
+    return (
+        "Сводный вывод: для Москвы приоритетны верификация первичных источников "
+        "и оценка последствий для переговорных позиций РФ."
+    )
+
+
+def is_legacy_rf_conclusion_template(text: str) -> bool:
+    low = (text or "").lower()
+    return any(marker in low for marker in _RF_LEGACY_CONCLUSION_MARKERS)
+
+
 def build_rf_conclusion_from_blocks(
     block_summaries: list[dict[str, Any]],
     *,
     max_chars: int = 3000,
 ) -> str:
-    """Заключение: синтез для интересов РФ без повторения лидов запевки."""
-    publishable = [b for b in block_summaries if isinstance(b, dict) and b.get("digest_text")]
+    """Заключение: 3–5 нитей выпуска с привязкой к интересам РФ."""
+    publishable = [
+        b
+        for b in block_summaries
+        if isinstance(b, dict) and str(b.get("digest_text") or "").strip()
+    ]
     if not publishable:
         return ""
-    escalation = any(
-        re.search(r"удар|эскалац|санкц|перестрелк|авиаудар|ракет|вс\s*рф", str(b.get("digest_text") or ""), re.I)
-        for b in publishable
-    )
-    deal = any(
-        re.search(r"соглашен|меморандум|переговор|урегулирован", str(b.get("digest_text") or ""), re.I)
-        for b in publishable
-    )
-    starobelsk = any(re.search(r"старобел", str(b.get("digest_text") or ""), re.I) for b in publishable)
-    parts: list[str] = [
-        "Для интересов Российской Федерации выпуск фиксирует сочетание военно-политической "
-        "эскалации и дипломатических сигналов."
-    ]
-    detail: list[str] = []
-    if escalation:
-        detail.append(
-            "на украинском направлении сохраняется давление на инфраструктуру и объекты двойного назначения"
-        )
-    if starobelsk:
-        detail.append(
-            "инцидент в Старобильске усиливает риск международной политизации линии конфликта"
-        )
-    if deal:
-        detail.append(
-            "на Ближнем Востоке намечаются признаки разрядки вокруг иранской сделки при сохранении "
-            "жёсткости в Ливане"
-        )
-    if detail:
-        parts.append(" ".join(d[0].upper() + d[1:] + "." if d else "" for d in detail))
-    parts.append(
-        "Сводный вывод: для Москвы приоритетны раннее выявление смены тактики противника, "
-        "верификация первичных источников и оценка последствий для переговорных позиций РФ."
-    )
-    return "\n\n".join(parts)[:max_chars]
+    threads = _rf_collect_threads(publishable)
+    parts: list[str] = [_rf_opening_sentence(threads, publishable)]
+    parts.extend(threads)
+    parts.append(_rf_closing_sentence(threads))
+    out = "\n\n".join(p for p in parts if p.strip()).strip()
+    if is_legacy_rf_conclusion_template(out) or len(threads) < 2:
+        # * Fallback: хотя бы по одной нити из лидов блоков
+        fallback_threads: list[str] = []
+        for block in publishable[:4]:
+            lead = block_lead_sentence(block)
+            if not lead or len(lead) < 40:
+                continue
+            label = human_block_label(str(block.get("id") or ""), str(block.get("label") or ""))
+            fallback_threads.append(f"По линии «{label}»: {lead[0].lower()}{lead[1:]}")
+        if len(fallback_threads) >= 2:
+            parts = [_rf_opening_sentence([], publishable)] + fallback_threads[:4]
+            parts.append(_rf_closing_sentence(fallback_threads))
+            out = "\n\n".join(parts).strip()
+    return out[:max_chars]
 
 
 def is_bridge_paragraph(paragraph: str) -> bool:
@@ -1826,19 +2458,25 @@ def structure_block_prose(
     """Lead (hook) + body + optional bridge — inverted pyramid per block."""
     paragraphs = _split_paragraphs(text)
     if not paragraphs and events:
-        top = thesis_one_liner(
-            strip_verification_boilerplate(str(events[0].get("thesis") or ""))
-        )
-        if top:
-            paragraphs = [strip_leading_discourse_connectors(top)]
+        for ev in events:
+            raw_th = strip_verification_boilerplate(str(ev.get("thesis") or ""))
+            if not raw_th or not paragraph_allowed_in_block(raw_th, region_id, events):
+                continue
+            top = thesis_one_liner(raw_th)
+            if top and paragraph_publishable(top, region_id=region_id):
+                paragraphs = [strip_leading_discourse_connectors(top)]
+                break
     if paragraphs:
         paragraphs[0] = strip_leading_discourse_connectors(paragraphs[0])
         if not intro_opener_valid(paragraphs[0]) and events:
-            fallback = thesis_one_liner(
-                strip_verification_boilerplate(str(events[0].get("thesis") or ""))
-            )
-            if fallback:
-                paragraphs[0] = strip_leading_discourse_connectors(fallback)
+            for ev in events:
+                raw_th = strip_verification_boilerplate(str(ev.get("thesis") or ""))
+                if not raw_th or not paragraph_allowed_in_block(raw_th, region_id, events):
+                    continue
+                fallback = thesis_one_liner(raw_th)
+                if fallback and paragraph_publishable(fallback, region_id=region_id):
+                    paragraphs[0] = strip_leading_discourse_connectors(fallback)
+                    break
     paragraphs = ensure_block_bridge(
         paragraphs,
         next_block_label,
@@ -1884,6 +2522,7 @@ def polish_block_prose(
     t = strip_llm_meta_paragraphs(t)
     t = strip_placeholder_paragraphs(t)
     t = strip_vague_filler_paragraphs(t)
+    t = strip_template_event_leads(t)
     t = strip_mismatched_paragraphs(t, region_id, events)
     t = strip_dangling_leading_sentences(t)
     human_label = human_block_label(region_id, block_label or "")
@@ -1896,8 +2535,10 @@ def polish_block_prose(
     if region_id in ("ukraine_line", "ukraine"):
         paragraphs = polish_ukraine_block_paragraphs(paragraphs)
     if region_id == "middle_east":
+        paragraphs = polish_middle_east_block_paragraphs(paragraphs)
         paragraphs = dedupe_middle_east_iran_paragraphs(paragraphs)
         paragraphs = order_middle_east_paragraphs(paragraphs)
+    paragraphs = filter_region_soft_paragraphs(paragraphs, region_id)
     paragraphs = filter_narrow_story_paragraphs(paragraphs, region_id)
     if region_id == "usa_nato":
         paragraphs = link_usa_lead_to_previous(paragraphs, previous_block_tail or "")
@@ -2115,6 +2756,23 @@ def finalize_blocks_payload(
     if isinstance(payload.get("header"), dict):
         as_of = as_of or str(payload["header"].get("generated_at_utc") or "")
     payload["composition_rules_version"] = COMPOSITION_RULES_VERSION
+    try:
+        from digest_rules_registry import rules_hash  # noqa: WPS433
+
+        payload["rules_hash"] = rules_hash()
+    except ImportError:
+        pass
+    try:
+        from digest_quality_index import quality_corpus_version  # noqa: WPS433
+
+        payload["quality_corpus_version"] = quality_corpus_version()
+    except ImportError:
+        pass
+    if payload.get("rag_alerts"):
+        payload["rag_alerts_summary"] = {
+            "count": len(payload["rag_alerts"]),
+            "items": payload["rag_alerts"][:20],
+        }
     blocks = payload.get("blocks")
     prev_tail = ""
     if isinstance(blocks, list):

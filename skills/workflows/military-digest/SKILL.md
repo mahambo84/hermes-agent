@@ -139,9 +139,27 @@ Weekly-only additions:
 - Scenarios (>=50%)
 - Significance for Russian interests
 
+## Rules-first prose (region blocks v7)
+
+**Граница LLM:** нейросеть на этапах ingest/assess (thesis, significance, subject/stance). Текст региональных блоков, запевки, заключения РФ и публикация в Telegram — **без block-level LLM** по умолчанию.
+
+| Слой | Механизм | Env / артефакт |
+|------|----------|----------------|
+| Оценки | `digest_pipeline_orchestrator` + delegate | `news_assessments_latest.json` (`topic_class`, `geo_tags`, `primary_region` после pre-route) |
+| Правила | [`digest_style_rules.yaml`](digest_style_rules.yaml) + [`digest_rules_registry.py`](digest/scripts/digest_rules_registry.py) | `composition_rules_version: v11`, `digest_assessment_rules`, `digest_rules_diagnostics`, quality-RAG, `lint_style_rules` |
+| Сборка prose | [`digest_blocks_assembly.py`](digest/scripts/digest_blocks_assembly.py) deterministic / [`rebuild_blocks_from_assessments.py`](digest/scripts/rebuild_blocks_from_assessments.py) | `DIGEST_BLOCKS_ASSEMBLY_MODE=deterministic` (default) |
+| Полировка | [`digest_content_quality.py`](digest/scripts/digest_content_quality.py) | regex + registry hooks |
+| RAG-контроль | [`digest_quality_index.py`](digest/scripts/digest_quality_index.py) + `digest/quality_corpus/` | `DIGEST_QUALITY_RAG_VALIDATE=1` — validate, не переписывание |
+| Gate | [`digest_publish_gate.py`](digest/scripts/digest_publish_gate.py) | `DIGEST_PUBLISH_GATE=1` перед Bot API |
+| Тесты | `digest/tests/test_digest_quality_contract.py`, `test_digest_region_routing.py` | fixture-driven corpus |
+
+- **Не включать** `DIGEST_BLOCKS_EDITORIAL=1` в cron без A/B — дублирует правила и ломает идемпотентность.
+- Промпты [`digest/prompts/blocks/*.txt`](digest/prompts/blocks/) — legacy LLM assembly; для prose не использовать в проде.
+- LLM assembly только для экспериментов: `DIGEST_BLOCKS_ASSEMBLY_MODE=llm`.
+
 ## Pipeline artifacts (оркестратор)
 
-Когда email-пайплайн запускается через [`run_digest_pipeline.py`](digest/scripts/run_digest_pipeline.py) **без** `--no-multi-agent-pipeline` (режим по умолчанию), либо через [`run_digest_pipeline.sh`](digest/scripts/run_digest_pipeline.sh) при `DIGEST_ENABLE_MULTI_AGENT` не равном `0`, после `collect_sources` выполняется [`digest_pipeline_orchestrator.py`](digest/scripts/digest_pipeline_orchestrator.py):
+Когда email-pайплайн запускается через [`run_digest_pipeline.py`](digest/scripts/run_digest_pipeline.py) **без** `--no-multi-agent-pipeline` (режим по умолчанию), либо через [`run_digest_pipeline.sh`](digest/scripts/run_digest_pipeline.sh) при `DIGEST_ENABLE_MULTI_AGENT` не равном `0`, после `collect_sources` выполняется [`digest_pipeline_orchestrator.py`](digest/scripts/digest_pipeline_orchestrator.py):
 
 - Артефакты: `digest/runtime/pipeline/<run_id>/` — см. [`digest/runtime/pipeline/README.md`](digest/runtime/pipeline/README.md) (`manifest.json`, `queue.jsonl`, `items/<event_id>/stage_*.json`, `critique_history.jsonl`, `final_assessment.json`).
 - Режим `backend=stub` (по умолчанию): детерминированные стадии без LLM; поля профилей (`infocollector`, `infoanalyst`, `infovalidator`) фиксируются в JSON как подсказка для аудита и будущего LLM-backend.

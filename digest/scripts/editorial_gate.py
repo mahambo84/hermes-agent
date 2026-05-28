@@ -66,14 +66,43 @@ def validate(text: str, rules: dict, report_type: str = "daily") -> dict:
             if wrong and wrong.lower() in lc_text:
                 warnings.append(f"[{category}] требуется замена: {wrong}")
 
+    try:
+        from digest_rules_registry import compiled_forbid_prose_patterns  # noqa: WPS433
+
+        for row in compiled_forbid_prose_patterns():
+            pat = str(row.get("pattern") or "")
+            if pat and pat.lower() in lc_text:
+                blockers.append(f"forbid_prose: {pat[:60]}")
+    except ImportError:
+        pass
+
     approved = len(blockers) == 0
+    version = rules.get("composition_rules_version") or rules.get("version", "unknown")
     return {
         "approved": approved,
         "blockers": blockers,
         "warnings": warnings,
         "char_count": len(text),
-        "rules_version": rules.get("version", "unknown"),
+        "rules_version": version,
     }
+
+
+def validate_assessments_rules(assessments_payload: dict | None) -> dict:
+    blockers: list[str] = []
+    warnings: list[str] = []
+    if not assessments_payload:
+        return {"blockers": blockers, "warnings": warnings}
+    items = assessments_payload.get("news_assessments") or []
+    if not isinstance(items, list) or not items:
+        return {"blockers": blockers, "warnings": warnings}
+    total = len(items)
+    with_mode = sum(1 for it in items if isinstance(it, dict) and it.get("content_mode"))
+    forbid = sum(1 for it in items if isinstance(it, dict) and it.get("prose_forbid_hit"))
+    if with_mode < total:
+        warnings.append(f"assessments без content_mode: {total - with_mode}/{total}")
+    if forbid:
+        warnings.append(f"assessments с prose_forbid_hit: {forbid}/{total}")
+    return {"blockers": blockers, "warnings": warnings}
 
 
 def validate_availability_and_attribution(assessments_payload: dict | None) -> dict:
@@ -123,8 +152,10 @@ def main() -> None:
     if args.assessments_file:
         assessments_payload = json.loads(Path(args.assessments_file).read_text(encoding="utf-8"))
     extra = validate_availability_and_attribution(assessments_payload)
+    rules_extra = validate_assessments_rules(assessments_payload)
     result["blockers"].extend(extra.get("blockers", []))
     result["warnings"].extend(extra.get("warnings", []))
+    result["warnings"].extend(rules_extra.get("warnings", []))
     result["approved"] = len(result["blockers"]) == 0
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

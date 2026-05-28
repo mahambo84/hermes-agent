@@ -1066,7 +1066,13 @@ def filter_approved_assessments(items: list[dict[str, Any]]) -> list[dict[str, A
             continue
         meta = it.get("pipeline_meta") if isinstance(it.get("pipeline_meta"), dict) else {}
         if meta.get("strict_rejected"):
-            continue
+            raw_floor = os.environ.get("DIGEST_INCLUDE_STRICT_REJECTED_MIN_SIG", "8").strip()
+            try:
+                sig_floor = max(1, min(10, int(raw_floor)))
+            except ValueError:
+                sig_floor = 8
+            if int(it.get("significance_1_10", 0) or 0) < sig_floor:
+                continue
         thesis = str(it.get("thesis") or "").strip()
         if not thesis:
             continue
