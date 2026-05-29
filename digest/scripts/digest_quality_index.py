@@ -225,6 +225,21 @@ def validate_block_against_corpus(
         if b_score >= max_bad:
             alerts.append(f"matches_bad_corpus:{entry.get('id')}:{b_score:.2f}")
 
+    if _truthy("DIGEST_QUALITY_STYLE_REFERENCE_VALIDATE", "0"):
+        try:
+            min_style = float(os.environ.get("DIGEST_QUALITY_MIN_STYLE_REF_SIM", "0.05"))
+        except ValueError:
+            min_style = 0.05
+        style = retrieve_similar(text, region_id=region_id, quality="style_reference", top_k=1)
+        if style and len(text) > 120:
+            s_score = _jaccard(_token_set(text), _token_set(str(style[0].get("text") or "")))
+            emb = style[0].get("embedding")
+            q_emb = _embed_text(text)
+            if q_emb and isinstance(emb, list):
+                s_score = max(s_score, _cosine(q_emb, emb))
+            if s_score < min_style:
+                alerts.append(f"low_style_reference_similarity:{region_id}:{s_score:.2f}")
+
     ok = len(alerts) == 0
     if alerts and sev == "block":
         return False, alerts
@@ -251,4 +266,30 @@ def validate_theses_bundle(
 
 def quality_corpus_version() -> str:
     entries = load_manifest()
-    return f"v1:{len(entries)}"
+    counts: dict[str, int] = {}
+    for e in entries:
+        if not isinstance(e, dict):
+            continue
+        q = str(e.get("quality") or "unknown")
+        counts[q] = counts.get(q, 0) + 1
+    parts = ",".join(f"{k}={v}" for k, v in sorted(counts.items()))
+    return f"v1:{len(entries)}:{parts}"
+
+
+def main() -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Quality corpus index utilities")
+    parser.add_argument("--rebuild", action="store_true", help="Rebuild quality_corpus_index.json")
+    parser.add_argument("--no-embeddings", action="store_true")
+    args = parser.parse_args()
+    if args.rebuild:
+        payload = build_index(use_embeddings=not args.no_embeddings)
+        print(json.dumps({"entry_count": payload.get("entry_count"), "path": str(INDEX_PATH)}, ensure_ascii=False))
+        return 0
+    print(quality_corpus_version())
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

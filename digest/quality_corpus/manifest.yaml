@@ -1,74 +1,3289 @@
 version: 1
 description: Эталоны и антипримеры качества военно-политической сводки
-
 entries:
-  - id: gold_ukraine_gripen_lead
-    path: gold/ukraine_line/gripen_lead.txt
-    region_id: ukraine_line
-    quality: gold
-    tags: [ukraine, gripen, lead]
-
-  - id: gold_middle_east_beirut
-    path: gold/middle_east/beirut_strike.txt
-    region_id: middle_east
-    quality: gold
-    tags: [beirut, lebanon, strike]
-
-  - id: bad_ukraine_shoigu_atr
-    path: bad/ukraine_line/shoigu_asia_pacific.txt
-    region_id: ukraine_line
-    quality: bad
-    tags: [misroute, asia_pacific]
-    source_issue: may28_evening
-
-  - id: bad_orphan_pronoun
-    path: bad/ukraine_line/orphan_she_discussion.txt
-    region_id: ukraine_line
-    quality: bad
-    tags: [orphan, pronoun]
-    source_issue: may28_evening
-
-  - id: bad_me_orphan_strike_lead
-    path: bad/middle_east/orphan_strike_lead.txt
-    region_id: middle_east
-    quality: bad
-    tags: [vague, strike_lead]
-    source_issue: may28_evening
-
-  - id: bad_africa_cjk
-    path: bad/africa/cjk_suspected.txt
-    region_id: africa
-    quality: bad
-    tags: [cjk, language]
-    source_issue: may28_evening
-
-  - id: bad_rf_nabatieh_ungrounded
-    path: bad/rf_conclusion/nabatieh_without_body.txt
-    region_id: rf_conclusion
-    quality: bad
-    tags: [conclusion, ungrounded]
-    source_issue: may28_evening
-
-  - id: gold_africa_edited
-    path: gold/africa/edited_block.txt
-    region_id: africa
-    quality: gold
-    tags: [africa, sahel, author_edited]
-
-  - id: gold_syria_media_lead
-    path: gold/middle_east/syria_media_lead.txt
-    region_id: middle_east
-    quality: gold
-    tags: [syria, media, lead]
-
-  - id: bad_forbid_event_linked
-    path: bad/global/forbid_event_linked.txt
-    region_id: global
-    quality: bad
-    tags: [forbid_prose, event_linked]
-
-  - id: bad_terminology_bpla
-    path: bad/global/terminology_bpla.txt
-    region_id: global
-    quality: bad
-    tags: [terminology, bpla]
+- id: gold_ukraine_gripen_lead
+  path: gold/ukraine_line/gripen_lead.txt
+  region_id: ukraine_line
+  quality: gold
+  tags:
+  - ukraine
+  - gripen
+  - lead
+- id: gold_middle_east_beirut
+  path: gold/middle_east/beirut_strike.txt
+  region_id: middle_east
+  quality: gold
+  tags:
+  - beirut
+  - lebanon
+  - strike
+- id: bad_ukraine_shoigu_atr
+  path: bad/ukraine_line/shoigu_asia_pacific.txt
+  region_id: ukraine_line
+  quality: bad
+  tags:
+  - misroute
+  - asia_pacific
+  source_issue: may28_evening
+- id: bad_orphan_pronoun
+  path: bad/ukraine_line/orphan_she_discussion.txt
+  region_id: ukraine_line
+  quality: bad
+  tags:
+  - orphan
+  - pronoun
+  source_issue: may28_evening
+- id: bad_me_orphan_strike_lead
+  path: bad/middle_east/orphan_strike_lead.txt
+  region_id: middle_east
+  quality: bad
+  tags:
+  - vague
+  - strike_lead
+  source_issue: may28_evening
+- id: bad_africa_cjk
+  path: bad/africa/cjk_suspected.txt
+  region_id: africa
+  quality: bad
+  tags:
+  - cjk
+  - language
+  source_issue: may28_evening
+- id: bad_rf_nabatieh_ungrounded
+  path: bad/rf_conclusion/nabatieh_without_body.txt
+  region_id: rf_conclusion
+  quality: bad
+  tags:
+  - conclusion
+  - ungrounded
+  source_issue: may28_evening
+- id: gold_africa_edited
+  path: gold/africa/edited_block.txt
+  region_id: africa
+  quality: gold
+  tags:
+  - africa
+  - sahel
+  - author_edited
+- id: gold_syria_media_lead
+  path: gold/middle_east/syria_media_lead.txt
+  region_id: middle_east
+  quality: gold
+  tags:
+  - syria
+  - media
+  - lead
+- id: bad_forbid_event_linked
+  path: bad/global/forbid_event_linked.txt
+  region_id: global
+  quality: bad
+  tags:
+  - forbid_prose
+  - event_linked
+- id: bad_terminology_bpla
+  path: bad/global/terminology_bpla.txt
+  region_id: global
+  quality: bad
+  tags:
+  - terminology
+  - bpla
+- id: style_ref_tass_b5c6ceec9c47
+  path: reference/tass/style_ref_tass_b5c6ceec9c47.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3917f7546597
+  path: reference/tass/style_ref_tass_3917f7546597.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6e73ff9037bc
+  path: reference/tass/style_ref_tass_6e73ff9037bc.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_06c00525a24d
+  path: reference/tass/style_ref_tass_06c00525a24d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7d9d9688057e
+  path: reference/tass/style_ref_tass_7d9d9688057e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ea00f459255d
+  path: reference/tass/style_ref_tass_ea00f459255d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_922270fa605e
+  path: reference/tass/style_ref_tass_922270fa605e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_eb036ad0b95a
+  path: reference/tass/style_ref_tass_eb036ad0b95a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_73a5a82922aa
+  path: reference/tass/style_ref_tass_73a5a82922aa.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6b68258f620a
+  path: reference/tass/style_ref_tass_6b68258f620a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_e9ce72d0324e
+  path: reference/tass/style_ref_tass_e9ce72d0324e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_db9c128bf501
+  path: reference/tass/style_ref_tass_db9c128bf501.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7094264c07be
+  path: reference/tass/style_ref_tass_7094264c07be.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f5c15121a8e8
+  path: reference/tass/style_ref_tass_f5c15121a8e8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_598136af54d4
+  path: reference/tass/style_ref_tass_598136af54d4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1c04572b5a7a
+  path: reference/tass/style_ref_tass_1c04572b5a7a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_53589b8f9f19
+  path: reference/tass/style_ref_tass_53589b8f9f19.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_15e52ba9d7dd
+  path: reference/tass/style_ref_tass_15e52ba9d7dd.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1d64aa37c37a
+  path: reference/tass/style_ref_tass_1d64aa37c37a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6ecd08c664b9
+  path: reference/tass/style_ref_tass_6ecd08c664b9.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3475868f577a
+  path: reference/tass/style_ref_tass_3475868f577a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b979d12d1611
+  path: reference/tass/style_ref_tass_b979d12d1611.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_486ffa237d39
+  path: reference/tass/style_ref_tass_486ffa237d39.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_67b64e00e621
+  path: reference/tass/style_ref_tass_67b64e00e621.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ae0583474be8
+  path: reference/tass/style_ref_tass_ae0583474be8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f59b4fb253a9
+  path: reference/tass/style_ref_tass_f59b4fb253a9.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2242943e9406
+  path: reference/tass/style_ref_tass_2242943e9406.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_adbe7e62b1d9
+  path: reference/tass/style_ref_tass_adbe7e62b1d9.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_94f78b5ffd81
+  path: reference/tass/style_ref_tass_94f78b5ffd81.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ea4ca09a2bab
+  path: reference/tass/style_ref_tass_ea4ca09a2bab.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_76aa29d53082
+  path: reference/tass/style_ref_tass_76aa29d53082.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b46148a7cdc2
+  path: reference/tass/style_ref_tass_b46148a7cdc2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_484785258586
+  path: reference/tass/style_ref_tass_484785258586.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ebf2a001615a
+  path: reference/tass/style_ref_tass_ebf2a001615a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2e1b3cc5d279
+  path: reference/tass/style_ref_tass_2e1b3cc5d279.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c153ad7753d8
+  path: reference/tass/style_ref_tass_c153ad7753d8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_fc39a9733498
+  path: reference/tass/style_ref_tass_fc39a9733498.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_8e49f7a1eadf
+  path: reference/tass/style_ref_tass_8e49f7a1eadf.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7d9a0eeeb52f
+  path: reference/tass/style_ref_tass_7d9a0eeeb52f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_914902141c01
+  path: reference/tass/style_ref_tass_914902141c01.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_36b054bdb730
+  path: reference/tass/style_ref_tass_36b054bdb730.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_932cebd8ffcb
+  path: reference/tass/style_ref_tass_932cebd8ffcb.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_99ff59271e9c
+  path: reference/tass/style_ref_tass_99ff59271e9c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6f7a098465f8
+  path: reference/tass/style_ref_tass_6f7a098465f8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_5a243a0c2cf3
+  path: reference/tass/style_ref_tass_5a243a0c2cf3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_884c2e1d80da
+  path: reference/tass/style_ref_tass_884c2e1d80da.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_0aa88e30c2b5
+  path: reference/tass/style_ref_tass_0aa88e30c2b5.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_e208c30473d6
+  path: reference/tass/style_ref_tass_e208c30473d6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_37bbdd3efccb
+  path: reference/tass/style_ref_tass_37bbdd3efccb.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7dbfd3888a34
+  path: reference/tass/style_ref_tass_7dbfd3888a34.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f6c66026ffc6
+  path: reference/tass/style_ref_tass_f6c66026ffc6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_0e9de1eb87e2
+  path: reference/tass/style_ref_tass_0e9de1eb87e2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_778cab9131dc
+  path: reference/tass/style_ref_tass_778cab9131dc.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_5b55ebdfd3f0
+  path: reference/tass/style_ref_tass_5b55ebdfd3f0.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_50eb94435209
+  path: reference/tass/style_ref_tass_50eb94435209.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_8c83fae277c7
+  path: reference/tass/style_ref_tass_8c83fae277c7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_8525c51cc4d4
+  path: reference/tass/style_ref_tass_8525c51cc4d4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4334548c2b67
+  path: reference/tass/style_ref_tass_4334548c2b67.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b3e2de6978af
+  path: reference/tass/style_ref_tass_b3e2de6978af.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1efeba7cf175
+  path: reference/tass/style_ref_tass_1efeba7cf175.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9f07af500635
+  path: reference/tass/style_ref_tass_9f07af500635.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ac64008f7586
+  path: reference/tass/style_ref_tass_ac64008f7586.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_49bb78386835
+  path: reference/tass/style_ref_tass_49bb78386835.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3beabc716631
+  path: reference/tass/style_ref_tass_3beabc716631.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_d871ef714576
+  path: reference/tass/style_ref_tass_d871ef714576.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f3c3b48b6b79
+  path: reference/tass/style_ref_tass_f3c3b48b6b79.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_764200d1184b
+  path: reference/tass/style_ref_tass_764200d1184b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_893b392e865e
+  path: reference/tass/style_ref_tass_893b392e865e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a40f2cc58839
+  path: reference/tass/style_ref_tass_a40f2cc58839.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1dcea568b374
+  path: reference/tass/style_ref_tass_1dcea568b374.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_5c3ab6b9e65f
+  path: reference/tass/style_ref_tass_5c3ab6b9e65f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_273edb741819
+  path: reference/tass/style_ref_tass_273edb741819.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c92c549a185b
+  path: reference/tass/style_ref_tass_c92c549a185b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ed0e75f6a562
+  path: reference/tass/style_ref_tass_ed0e75f6a562.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f425b815715e
+  path: reference/tass/style_ref_tass_f425b815715e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9be184352879
+  path: reference/tass/style_ref_tass_9be184352879.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_864561c755a3
+  path: reference/tass/style_ref_tass_864561c755a3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_148695d7031f
+  path: reference/tass/style_ref_tass_148695d7031f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_664a45df011b
+  path: reference/tass/style_ref_tass_664a45df011b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9ad9030a9a4e
+  path: reference/tass/style_ref_tass_9ad9030a9a4e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2afc688c71d8
+  path: reference/tass/style_ref_tass_2afc688c71d8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7b8d16443c52
+  path: reference/tass/style_ref_tass_7b8d16443c52.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_588b5e8a82b4
+  path: reference/tass/style_ref_tass_588b5e8a82b4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_97ba4449d023
+  path: reference/tass/style_ref_tass_97ba4449d023.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b6f28d67c106
+  path: reference/tass/style_ref_tass_b6f28d67c106.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_37abd4fae42d
+  path: reference/tass/style_ref_tass_37abd4fae42d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_004f32afbaec
+  path: reference/tass/style_ref_tass_004f32afbaec.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a1f1f964c467
+  path: reference/tass/style_ref_tass_a1f1f964c467.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_54b6ac6d3852
+  path: reference/tass/style_ref_tass_54b6ac6d3852.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ab7e9e6b26de
+  path: reference/tass/style_ref_tass_ab7e9e6b26de.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_655262ea58d5
+  path: reference/tass/style_ref_tass_655262ea58d5.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ea0064d0babf
+  path: reference/tass/style_ref_tass_ea0064d0babf.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_e69fae2cd020
+  path: reference/tass/style_ref_tass_e69fae2cd020.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_068d0ef62ac7
+  path: reference/tass/style_ref_tass_068d0ef62ac7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7cb72f18fa9d
+  path: reference/tass/style_ref_tass_7cb72f18fa9d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_cb655e093e7e
+  path: reference/tass/style_ref_tass_cb655e093e7e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_dce44dd77c45
+  path: reference/tass/style_ref_tass_dce44dd77c45.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b3169ce3897a
+  path: reference/tass/style_ref_tass_b3169ce3897a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6ccc564a399a
+  path: reference/tass/style_ref_tass_6ccc564a399a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_91cc5fed1301
+  path: reference/tass/style_ref_tass_91cc5fed1301.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_46c033c5dbd2
+  path: reference/tass/style_ref_tass_46c033c5dbd2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b8df72eeaaa3
+  path: reference/tass/style_ref_tass_b8df72eeaaa3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_381dda45a266
+  path: reference/tass/style_ref_tass_381dda45a266.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_70e8856bff90
+  path: reference/tass/style_ref_tass_70e8856bff90.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6e5562b2ba2a
+  path: reference/tass/style_ref_tass_6e5562b2ba2a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_cea0840cd614
+  path: reference/tass/style_ref_tass_cea0840cd614.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f0f356d93556
+  path: reference/tass/style_ref_tass_f0f356d93556.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3d50245d8443
+  path: reference/tass/style_ref_tass_3d50245d8443.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_485310521b3f
+  path: reference/tass/style_ref_tass_485310521b3f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_94edb3104a0d
+  path: reference/tass/style_ref_tass_94edb3104a0d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_13398381c00e
+  path: reference/tass/style_ref_tass_13398381c00e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_43c693507816
+  path: reference/tass/style_ref_tass_43c693507816.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_0775ceb3d126
+  path: reference/tass/style_ref_tass_0775ceb3d126.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a3c44eeb2835
+  path: reference/tass/style_ref_tass_a3c44eeb2835.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9750adf952b1
+  path: reference/tass/style_ref_tass_9750adf952b1.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ad8cf36707bd
+  path: reference/tass/style_ref_tass_ad8cf36707bd.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c37b826c05fa
+  path: reference/tass/style_ref_tass_c37b826c05fa.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2042965b945f
+  path: reference/tass/style_ref_tass_2042965b945f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ab85995c69ee
+  path: reference/tass/style_ref_tass_ab85995c69ee.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_77400a56f1f6
+  path: reference/tass/style_ref_tass_77400a56f1f6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a504edebaf0b
+  path: reference/tass/style_ref_tass_a504edebaf0b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_929c64e2827f
+  path: reference/tass/style_ref_tass_929c64e2827f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3d515a1f2c6d
+  path: reference/tass/style_ref_tass_3d515a1f2c6d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_d4c2218a07d0
+  path: reference/tass/style_ref_tass_d4c2218a07d0.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_262a9d03ca2e
+  path: reference/tass/style_ref_tass_262a9d03ca2e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_17650cd84762
+  path: reference/tass/style_ref_tass_17650cd84762.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b32954e5b34b
+  path: reference/tass/style_ref_tass_b32954e5b34b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_bc5028e3f73d
+  path: reference/tass/style_ref_tass_bc5028e3f73d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2d14c94aafbb
+  path: reference/tass/style_ref_tass_2d14c94aafbb.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_df9e3b62c023
+  path: reference/tass/style_ref_tass_df9e3b62c023.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b5d31c6a4ff0
+  path: reference/tass/style_ref_tass_b5d31c6a4ff0.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_5fd04bb9b977
+  path: reference/tass/style_ref_tass_5fd04bb9b977.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_74206c628fac
+  path: reference/tass/style_ref_tass_74206c628fac.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_d46238b16813
+  path: reference/tass/style_ref_tass_d46238b16813.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1baa5506e007
+  path: reference/tass/style_ref_tass_1baa5506e007.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2492af11b2b3
+  path: reference/tass/style_ref_tass_2492af11b2b3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b9e40a924304
+  path: reference/tass/style_ref_tass_b9e40a924304.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b3a24f40c5e3
+  path: reference/tass/style_ref_tass_b3a24f40c5e3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f6ac6139e02c
+  path: reference/tass/style_ref_tass_f6ac6139e02c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_abe3ca239e95
+  path: reference/tass/style_ref_tass_abe3ca239e95.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_eb1f708c8e63
+  path: reference/tass/style_ref_tass_eb1f708c8e63.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c9c7ba56bbd1
+  path: reference/tass/style_ref_tass_c9c7ba56bbd1.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_e3eb1484e63e
+  path: reference/tass/style_ref_tass_e3eb1484e63e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_30da81ed9902
+  path: reference/tass/style_ref_tass_30da81ed9902.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_12fd159f2450
+  path: reference/tass/style_ref_tass_12fd159f2450.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_556386d29db1
+  path: reference/tass/style_ref_tass_556386d29db1.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ec70fab5ecea
+  path: reference/tass/style_ref_tass_ec70fab5ecea.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4baad7a2655a
+  path: reference/tass/style_ref_tass_4baad7a2655a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_263cbdabb633
+  path: reference/tass/style_ref_tass_263cbdabb633.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1f2a29fbe409
+  path: reference/tass/style_ref_tass_1f2a29fbe409.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_81e5bdf588fa
+  path: reference/tass/style_ref_tass_81e5bdf588fa.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ef90a0649b2c
+  path: reference/tass/style_ref_tass_ef90a0649b2c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_358e6a04a47a
+  path: reference/tass/style_ref_tass_358e6a04a47a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_709374044edf
+  path: reference/tass/style_ref_tass_709374044edf.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_66bf507e1bac
+  path: reference/tass/style_ref_tass_66bf507e1bac.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_d50ce567ad79
+  path: reference/tass/style_ref_tass_d50ce567ad79.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_008fb0150c0b
+  path: reference/tass/style_ref_tass_008fb0150c0b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2cb74936b9cf
+  path: reference/tass/style_ref_tass_2cb74936b9cf.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_fae02437b29f
+  path: reference/tass/style_ref_tass_fae02437b29f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b4a4c6209eaf
+  path: reference/tass/style_ref_tass_b4a4c6209eaf.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_cf2933f07294
+  path: reference/tass/style_ref_tass_cf2933f07294.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_18ba1fc29786
+  path: reference/tass/style_ref_tass_18ba1fc29786.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_dd23445e0163
+  path: reference/tass/style_ref_tass_dd23445e0163.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_07c9702f74ef
+  path: reference/tass/style_ref_tass_07c9702f74ef.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_daab04979ca0
+  path: reference/tass/style_ref_tass_daab04979ca0.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ce6bcbc7f51c
+  path: reference/tass/style_ref_tass_ce6bcbc7f51c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7b5d9ed12d01
+  path: reference/tass/style_ref_tass_7b5d9ed12d01.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ffce34d259c1
+  path: reference/tass/style_ref_tass_ffce34d259c1.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_5f0c2c909adf
+  path: reference/tass/style_ref_tass_5f0c2c909adf.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_da8d031fba36
+  path: reference/tass/style_ref_tass_da8d031fba36.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_de0a0599208c
+  path: reference/tass/style_ref_tass_de0a0599208c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c9c274041825
+  path: reference/tass/style_ref_tass_c9c274041825.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a9c3dbe10ab4
+  path: reference/tass/style_ref_tass_a9c3dbe10ab4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6e8bcee69af8
+  path: reference/tass/style_ref_tass_6e8bcee69af8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_df633547a7ca
+  path: reference/tass/style_ref_tass_df633547a7ca.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c435f08ecf11
+  path: reference/tass/style_ref_tass_c435f08ecf11.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4d02e96eb7a9
+  path: reference/tass/style_ref_tass_4d02e96eb7a9.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_bb734cea0423
+  path: reference/tass/style_ref_tass_bb734cea0423.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4414f16e57a4
+  path: reference/tass/style_ref_tass_4414f16e57a4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_fd8166273ea7
+  path: reference/tass/style_ref_tass_fd8166273ea7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_dc0b8b7f339a
+  path: reference/tass/style_ref_tass_dc0b8b7f339a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_bd8b92364afb
+  path: reference/tass/style_ref_tass_bd8b92364afb.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_958266ab1f46
+  path: reference/tass/style_ref_tass_958266ab1f46.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_dce71ec95291
+  path: reference/tass/style_ref_tass_dce71ec95291.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_950c1a084ab7
+  path: reference/tass/style_ref_tass_950c1a084ab7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7f5713bc5814
+  path: reference/tass/style_ref_tass_7f5713bc5814.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_470bdd4608a7
+  path: reference/tass/style_ref_tass_470bdd4608a7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_194450f61728
+  path: reference/tass/style_ref_tass_194450f61728.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_14fb9ab56e1f
+  path: reference/tass/style_ref_tass_14fb9ab56e1f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_232bcfba6255
+  path: reference/tass/style_ref_tass_232bcfba6255.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c43bd93e9331
+  path: reference/tass/style_ref_tass_c43bd93e9331.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_0ddeeeda479a
+  path: reference/tass/style_ref_tass_0ddeeeda479a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_30fe339cd04a
+  path: reference/tass/style_ref_tass_30fe339cd04a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_41322b2ed7ab
+  path: reference/tass/style_ref_tass_41322b2ed7ab.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_eeeee3f26f50
+  path: reference/tass/style_ref_tass_eeeee3f26f50.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4b21c694edc4
+  path: reference/tass/style_ref_tass_4b21c694edc4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7f961d653679
+  path: reference/tass/style_ref_tass_7f961d653679.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c9f1580cb1fc
+  path: reference/tass/style_ref_tass_c9f1580cb1fc.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_834cfe92bc3c
+  path: reference/tass/style_ref_tass_834cfe92bc3c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7c24b2f2bcdd
+  path: reference/tass/style_ref_tass_7c24b2f2bcdd.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1621c8e60fb6
+  path: reference/tass/style_ref_tass_1621c8e60fb6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a3a47b12bd1d
+  path: reference/tass/style_ref_tass_a3a47b12bd1d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c8488b66e193
+  path: reference/tass/style_ref_tass_c8488b66e193.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_da0eaca0312d
+  path: reference/tass/style_ref_tass_da0eaca0312d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a3f128cda1d2
+  path: reference/tass/style_ref_tass_a3f128cda1d2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_fb4aaae40092
+  path: reference/tass/style_ref_tass_fb4aaae40092.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6bf50bc21e20
+  path: reference/tass/style_ref_tass_6bf50bc21e20.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_fa3aaa1fc98f
+  path: reference/tass/style_ref_tass_fa3aaa1fc98f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9aafa1e66318
+  path: reference/tass/style_ref_tass_9aafa1e66318.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_14cf18046eea
+  path: reference/tass/style_ref_tass_14cf18046eea.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9ef44e52f20f
+  path: reference/tass/style_ref_tass_9ef44e52f20f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a5323c76df7c
+  path: reference/tass/style_ref_tass_a5323c76df7c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1b42bd78170e
+  path: reference/tass/style_ref_tass_1b42bd78170e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_be4335cebe06
+  path: reference/tass/style_ref_tass_be4335cebe06.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_d5bec286c188
+  path: reference/tass/style_ref_tass_d5bec286c188.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_d12b6aceaec2
+  path: reference/tass/style_ref_tass_d12b6aceaec2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_939a08cffc8a
+  path: reference/tass/style_ref_tass_939a08cffc8a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_68106a779adb
+  path: reference/tass/style_ref_tass_68106a779adb.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a9233dc5ec10
+  path: reference/tass/style_ref_tass_a9233dc5ec10.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_fe8c8a8fe4b5
+  path: reference/tass/style_ref_tass_fe8c8a8fe4b5.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3419771a869d
+  path: reference/tass/style_ref_tass_3419771a869d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4eb1a539d810
+  path: reference/tass/style_ref_tass_4eb1a539d810.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_196fc7f9b0d7
+  path: reference/tass/style_ref_tass_196fc7f9b0d7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b831df4cc7ba
+  path: reference/tass/style_ref_tass_b831df4cc7ba.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_052470bd0e5d
+  path: reference/tass/style_ref_tass_052470bd0e5d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2884d27dd741
+  path: reference/tass/style_ref_tass_2884d27dd741.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_431b60386315
+  path: reference/tass/style_ref_tass_431b60386315.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_34f4c0c8358e
+  path: reference/tass/style_ref_tass_34f4c0c8358e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ba4080a9bdf5
+  path: reference/tass/style_ref_tass_ba4080a9bdf5.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a3fe248fdf95
+  path: reference/tass/style_ref_tass_a3fe248fdf95.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_039fdde8d69f
+  path: reference/tass/style_ref_tass_039fdde8d69f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_355e42c15668
+  path: reference/tass/style_ref_tass_355e42c15668.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_e004ff4a7d01
+  path: reference/tass/style_ref_tass_e004ff4a7d01.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3c51ef49dcf4
+  path: reference/tass/style_ref_tass_3c51ef49dcf4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_190bef0a54bd
+  path: reference/tass/style_ref_tass_190bef0a54bd.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_619d285d24d4
+  path: reference/tass/style_ref_tass_619d285d24d4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f8882c18511d
+  path: reference/tass/style_ref_tass_f8882c18511d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_78746fac4482
+  path: reference/tass/style_ref_tass_78746fac4482.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_0c18b87bcbc2
+  path: reference/tass/style_ref_tass_0c18b87bcbc2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c3df3cfb477d
+  path: reference/tass/style_ref_tass_c3df3cfb477d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_d3ce4493f5cc
+  path: reference/tass/style_ref_tass_d3ce4493f5cc.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_217aa7c4f8bb
+  path: reference/tass/style_ref_tass_217aa7c4f8bb.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_5495661bc813
+  path: reference/tass/style_ref_tass_5495661bc813.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_bba3bd5756c6
+  path: reference/tass/style_ref_tass_bba3bd5756c6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_814775e70f89
+  path: reference/tass/style_ref_tass_814775e70f89.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_98e35ff0d7f8
+  path: reference/tass/style_ref_tass_98e35ff0d7f8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_cdb6c3aab11a
+  path: reference/tass/style_ref_tass_cdb6c3aab11a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_14d1dfbc4e8a
+  path: reference/tass/style_ref_tass_14d1dfbc4e8a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b2432d0af3cd
+  path: reference/tass/style_ref_tass_b2432d0af3cd.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ca343af16bda
+  path: reference/tass/style_ref_tass_ca343af16bda.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_8a8c59269d71
+  path: reference/tass/style_ref_tass_8a8c59269d71.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_aa1c6ab45812
+  path: reference/tass/style_ref_tass_aa1c6ab45812.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_02d221621b8f
+  path: reference/tass/style_ref_tass_02d221621b8f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_74f270ebda5a
+  path: reference/tass/style_ref_tass_74f270ebda5a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c02f98bcd6ed
+  path: reference/tass/style_ref_tass_c02f98bcd6ed.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_71b12faba915
+  path: reference/tass/style_ref_tass_71b12faba915.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1fb555dede3c
+  path: reference/tass/style_ref_tass_1fb555dede3c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_8759a873e688
+  path: reference/tass/style_ref_tass_8759a873e688.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_70a63f4896be
+  path: reference/tass/style_ref_tass_70a63f4896be.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4a7b8da63ec8
+  path: reference/tass/style_ref_tass_4a7b8da63ec8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_fb774f5fe0ca
+  path: reference/tass/style_ref_tass_fb774f5fe0ca.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ca88d4efc2c7
+  path: reference/tass/style_ref_tass_ca88d4efc2c7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_08f980694109
+  path: reference/tass/style_ref_tass_08f980694109.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a5f363a14573
+  path: reference/tass/style_ref_tass_a5f363a14573.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b09d0b2c03f3
+  path: reference/tass/style_ref_tass_b09d0b2c03f3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_987a73c8958e
+  path: reference/tass/style_ref_tass_987a73c8958e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_dbf413f74e57
+  path: reference/tass/style_ref_tass_dbf413f74e57.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_dff2c557a615
+  path: reference/tass/style_ref_tass_dff2c557a615.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f5d17f991955
+  path: reference/tass/style_ref_tass_f5d17f991955.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_556b5fc41a5f
+  path: reference/tass/style_ref_tass_556b5fc41a5f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_058d4433b3fc
+  path: reference/tass/style_ref_tass_058d4433b3fc.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_08a2e660c4b6
+  path: reference/tass/style_ref_tass_08a2e660c4b6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_bf7764a55011
+  path: reference/tass/style_ref_tass_bf7764a55011.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_525be0386fb0
+  path: reference/tass/style_ref_tass_525be0386fb0.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_542a4b241e51
+  path: reference/tass/style_ref_tass_542a4b241e51.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_28b4f57b8b71
+  path: reference/tass/style_ref_tass_28b4f57b8b71.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1933619e8d37
+  path: reference/tass/style_ref_tass_1933619e8d37.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_99d6f2a24816
+  path: reference/tass/style_ref_tass_99d6f2a24816.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_33f70caa1d19
+  path: reference/tass/style_ref_tass_33f70caa1d19.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_cbd3d580af85
+  path: reference/tass/style_ref_tass_cbd3d580af85.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_526c0e8600c5
+  path: reference/tass/style_ref_tass_526c0e8600c5.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_612315e5ba60
+  path: reference/tass/style_ref_tass_612315e5ba60.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7a09c8674519
+  path: reference/tass/style_ref_tass_7a09c8674519.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_20b97c9e91d9
+  path: reference/tass/style_ref_tass_20b97c9e91d9.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_638afcda0ecb
+  path: reference/tass/style_ref_tass_638afcda0ecb.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f0b7f8d94e7a
+  path: reference/tass/style_ref_tass_f0b7f8d94e7a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_100844909870
+  path: reference/tass/style_ref_tass_100844909870.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ff041e343123
+  path: reference/tass/style_ref_tass_ff041e343123.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_e9e82e23c632
+  path: reference/tass/style_ref_tass_e9e82e23c632.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_41cd45a69eb2
+  path: reference/tass/style_ref_tass_41cd45a69eb2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_eb1d87ae01e8
+  path: reference/tass/style_ref_tass_eb1d87ae01e8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ebd1c3cec124
+  path: reference/tass/style_ref_tass_ebd1c3cec124.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_731873a8fdf4
+  path: reference/tass/style_ref_tass_731873a8fdf4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_44309848ab4a
+  path: reference/tass/style_ref_tass_44309848ab4a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_822c91eb73fb
+  path: reference/tass/style_ref_tass_822c91eb73fb.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a90021729058
+  path: reference/tass/style_ref_tass_a90021729058.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_bd032eabb04c
+  path: reference/tass/style_ref_tass_bd032eabb04c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_39725515fc48
+  path: reference/tass/style_ref_tass_39725515fc48.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9df3666049a0
+  path: reference/tass/style_ref_tass_9df3666049a0.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2b804c47d350
+  path: reference/tass/style_ref_tass_2b804c47d350.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_dd9a90498bc7
+  path: reference/tass/style_ref_tass_dd9a90498bc7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c7a75e07455c
+  path: reference/tass/style_ref_tass_c7a75e07455c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3769f8feff32
+  path: reference/tass/style_ref_tass_3769f8feff32.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4fac7f1bb93d
+  path: reference/tass/style_ref_tass_4fac7f1bb93d.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_04cdeccaf1e2
+  path: reference/tass/style_ref_tass_04cdeccaf1e2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9d10674de4ea
+  path: reference/tass/style_ref_tass_9d10674de4ea.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_71dd1b5eb400
+  path: reference/tass/style_ref_tass_71dd1b5eb400.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6bfea7f4c803
+  path: reference/tass/style_ref_tass_6bfea7f4c803.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_711c22dea1d3
+  path: reference/tass/style_ref_tass_711c22dea1d3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c1547b159f84
+  path: reference/tass/style_ref_tass_c1547b159f84.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_15c1619bc906
+  path: reference/tass/style_ref_tass_15c1619bc906.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_01b3441128eb
+  path: reference/tass/style_ref_tass_01b3441128eb.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_72625e5d139b
+  path: reference/tass/style_ref_tass_72625e5d139b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3e5179be01d2
+  path: reference/tass/style_ref_tass_3e5179be01d2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3e8734b0e851
+  path: reference/tass/style_ref_tass_3e8734b0e851.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_72ad7e5caea4
+  path: reference/tass/style_ref_tass_72ad7e5caea4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6d65f28bddb1
+  path: reference/tass/style_ref_tass_6d65f28bddb1.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_41c4f7206447
+  path: reference/tass/style_ref_tass_41c4f7206447.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4908676bf0e3
+  path: reference/tass/style_ref_tass_4908676bf0e3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_fe0960464674
+  path: reference/tass/style_ref_tass_fe0960464674.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_479c7121269f
+  path: reference/tass/style_ref_tass_479c7121269f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_0ecf9d3eed83
+  path: reference/tass/style_ref_tass_0ecf9d3eed83.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ae7ed664ebc4
+  path: reference/tass/style_ref_tass_ae7ed664ebc4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_12abf9907c26
+  path: reference/tass/style_ref_tass_12abf9907c26.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_68c87274f6c6
+  path: reference/tass/style_ref_tass_68c87274f6c6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_684a798b3cdc
+  path: reference/tass/style_ref_tass_684a798b3cdc.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2cb3ac147cc6
+  path: reference/tass/style_ref_tass_2cb3ac147cc6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9b293e765acc
+  path: reference/tass/style_ref_tass_9b293e765acc.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3483e1f31d68
+  path: reference/tass/style_ref_tass_3483e1f31d68.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_bd1f9424c4d5
+  path: reference/tass/style_ref_tass_bd1f9424c4d5.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_da792d78b26b
+  path: reference/tass/style_ref_tass_da792d78b26b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_e8d0e92932aa
+  path: reference/tass/style_ref_tass_e8d0e92932aa.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c2fcfe0920e7
+  path: reference/tass/style_ref_tass_c2fcfe0920e7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_63fa8dc4da11
+  path: reference/tass/style_ref_tass_63fa8dc4da11.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_af83f0a4a105
+  path: reference/tass/style_ref_tass_af83f0a4a105.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_f3e596c07c83
+  path: reference/tass/style_ref_tass_f3e596c07c83.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3f9e45872daa
+  path: reference/tass/style_ref_tass_3f9e45872daa.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a790627f4ff4
+  path: reference/tass/style_ref_tass_a790627f4ff4.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6b3b52cde582
+  path: reference/tass/style_ref_tass_6b3b52cde582.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1e7b9efcc7a3
+  path: reference/tass/style_ref_tass_1e7b9efcc7a3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_43248b5c30d6
+  path: reference/tass/style_ref_tass_43248b5c30d6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_d83c54bcf3ae
+  path: reference/tass/style_ref_tass_d83c54bcf3ae.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_ad27700fb569
+  path: reference/tass/style_ref_tass_ad27700fb569.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_8a2f051b3017
+  path: reference/tass/style_ref_tass_8a2f051b3017.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_45b182bd4b69
+  path: reference/tass/style_ref_tass_45b182bd4b69.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_0161fa6a5d18
+  path: reference/tass/style_ref_tass_0161fa6a5d18.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_38bf48b72ec1
+  path: reference/tass/style_ref_tass_38bf48b72ec1.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_e5769225df43
+  path: reference/tass/style_ref_tass_e5769225df43.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4fb5eb195c0f
+  path: reference/tass/style_ref_tass_4fb5eb195c0f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_acf90656a267
+  path: reference/tass/style_ref_tass_acf90656a267.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_31c1a9463224
+  path: reference/tass/style_ref_tass_31c1a9463224.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c335bd022cb9
+  path: reference/tass/style_ref_tass_c335bd022cb9.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_2449dd8158d0
+  path: reference/tass/style_ref_tass_2449dd8158d0.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_69f35cd6780a
+  path: reference/tass/style_ref_tass_69f35cd6780a.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_3345fdbd938e
+  path: reference/tass/style_ref_tass_3345fdbd938e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_26368e4c9d9f
+  path: reference/tass/style_ref_tass_26368e4c9d9f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_e80f5d0967f6
+  path: reference/tass/style_ref_tass_e80f5d0967f6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c5563f127e2b
+  path: reference/tass/style_ref_tass_c5563f127e2b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_42b0ad32e55f
+  path: reference/tass/style_ref_tass_42b0ad32e55f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_af0f707934f6
+  path: reference/tass/style_ref_tass_af0f707934f6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_970b72cabd12
+  path: reference/tass/style_ref_tass_970b72cabd12.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6e708bac2306
+  path: reference/tass/style_ref_tass_6e708bac2306.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_af3e68878290
+  path: reference/tass/style_ref_tass_af3e68878290.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_247061094d43
+  path: reference/tass/style_ref_tass_247061094d43.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9e90b7050585
+  path: reference/tass/style_ref_tass_9e90b7050585.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c614b88cfa6b
+  path: reference/tass/style_ref_tass_c614b88cfa6b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_582b03cb97d8
+  path: reference/tass/style_ref_tass_582b03cb97d8.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_6e79a887005c
+  path: reference/tass/style_ref_tass_6e79a887005c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_8a8a207f4bd1
+  path: reference/tass/style_ref_tass_8a8a207f4bd1.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_68a36ed59c9c
+  path: reference/tass/style_ref_tass_68a36ed59c9c.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_001aee8c79d9
+  path: reference/tass/style_ref_tass_001aee8c79d9.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4269f4f7b042
+  path: reference/tass/style_ref_tass_4269f4f7b042.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_9a3c5ed3dcf5
+  path: reference/tass/style_ref_tass_9a3c5ed3dcf5.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_df66d964ae73
+  path: reference/tass/style_ref_tass_df66d964ae73.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_111901120929
+  path: reference/tass/style_ref_tass_111901120929.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_79be20a05e9b
+  path: reference/tass/style_ref_tass_79be20a05e9b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_c20ffba49adc
+  path: reference/tass/style_ref_tass_c20ffba49adc.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_b149baba8e59
+  path: reference/tass/style_ref_tass_b149baba8e59.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_984078292574
+  path: reference/tass/style_ref_tass_984078292574.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_7433b3cdb034
+  path: reference/tass/style_ref_tass_7433b3cdb034.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4bba8a20e38e
+  path: reference/tass/style_ref_tass_4bba8a20e38e.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1dd07aa60caa
+  path: reference/tass/style_ref_tass_1dd07aa60caa.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_aa1b7c4f05df
+  path: reference/tass/style_ref_tass_aa1b7c4f05df.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_43286424e6a6
+  path: reference/tass/style_ref_tass_43286424e6a6.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_add39ec0a758
+  path: reference/tass/style_ref_tass_add39ec0a758.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_173d84d44631
+  path: reference/tass/style_ref_tass_173d84d44631.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1ecab537895b
+  path: reference/tass/style_ref_tass_1ecab537895b.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_157cf70cb298
+  path: reference/tass/style_ref_tass_157cf70cb298.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_bcc6ee680320
+  path: reference/tass/style_ref_tass_bcc6ee680320.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_de4678f6e8d7
+  path: reference/tass/style_ref_tass_de4678f6e8d7.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_becb3037da51
+  path: reference/tass/style_ref_tass_becb3037da51.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_1f68f603c9c0
+  path: reference/tass/style_ref_tass_1f68f603c9c0.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_5426fe8a9a9f
+  path: reference/tass/style_ref_tass_5426fe8a9a9f.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_5fa9ad9b61c2
+  path: reference/tass/style_ref_tass_5fa9ad9b61c2.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4c9e4fbf0d60
+  path: reference/tass/style_ref_tass_4c9e4fbf0d60.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_4468cda4b7c5
+  path: reference/tass/style_ref_tass_4468cda4b7c5.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_236d5d8c1184
+  path: reference/tass/style_ref_tass_236d5d8c1184.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_a7aa3f68d286
+  path: reference/tass/style_ref_tass_a7aa3f68d286.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_04c6855fcde3
+  path: reference/tass/style_ref_tass_04c6855fcde3.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass
+- id: style_ref_tass_075e6749f025
+  path: reference/tass/style_ref_tass_075e6749f025.txt
+  region_id: global
+  quality: style_reference
+  tags:
+  - tass_lead
+  - formal_agency
+  - hf_tass

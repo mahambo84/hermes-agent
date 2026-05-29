@@ -64,6 +64,15 @@ def diagnose_rag(blocks: dict[str, Any]) -> dict[str, Any]:
     return {"count": len(alerts), "items": alerts[:20] if isinstance(alerts, list) else []}
 
 
+def diagnose_style_metrics(blocks: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from digest_style_metrics import analyze_blocks_payload  # noqa: WPS433
+
+        return analyze_blocks_payload(blocks)
+    except Exception as exc:  # noqa: BLE001
+        return {"error": str(exc), "warnings": []}
+
+
 def diagnose_rules() -> dict[str, Any]:
     try:
         from lint_style_rules import lint_rules  # noqa: WPS433
@@ -102,6 +111,8 @@ def run_diagnostics(
         report["blocks"] = diagnose_blocks(blocks)
     if "rag" in stages or "all" in stages:
         report["rag"] = diagnose_rag(blocks)
+    if "style_metrics" in stages or "all" in stages:
+        report["style_metrics"] = diagnose_style_metrics(blocks)
     if "rules" in stages or "all" in stages:
         report["rules_lint"] = diagnose_rules()
 

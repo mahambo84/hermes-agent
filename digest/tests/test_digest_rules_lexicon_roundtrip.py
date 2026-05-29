@@ -26,6 +26,12 @@ class LexiconRoundtripTests(unittest.TestCase):
         out2 = apply_publication_lexicon("Использовали БЛА.")
         self.assertIn("БпЛА", out2)
 
+    def test_bpla_does_not_break_oblast(self) -> None:
+        out = apply_publication_lexicon("В Запорожской области российские войска.")
+        self.assertIn("области", out.lower())
+        self.assertNotIn("оБпЛА", out)
+        self.assertNotIn("БпЛАст", out)
+
     def test_military_context_narashchivanie(self) -> None:
         with_mil = apply_publication_lexicon("Наращивание военного присутствия у границы группировки войск.")
         self.assertIn("усиление группировки войск", with_mil.lower())

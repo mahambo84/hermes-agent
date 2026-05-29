@@ -216,6 +216,15 @@ def terminology_replacement_pairs() -> list[tuple[str, str, re.Pattern[str] | No
     return pairs
 
 
+def _terminology_replace_pattern(src: str) -> str:
+    """Acronym pairs (short ALL-CAPS) use word boundaries to avoid breaking «области» etc."""
+    s = (src or "").strip()
+    letters = re.sub(r"[^A-Za-zА-Яа-яЁё]", "", s)
+    if len(s) <= 5 and letters and letters.upper() == letters:
+        return r"(?<![а-яёА-ЯЁa-zA-Z])" + re.escape(s) + r"(?![а-яёА-ЯЁa-zA-Z])"
+    return re.escape(s)
+
+
 def apply_terminology_replacements(text: str) -> str:
     """Apply terminology_guidelines.replacement_pairs when enabled."""
     doc = load_rules_document()
@@ -226,7 +235,7 @@ def apply_terminology_replacements(text: str) -> str:
     for src, dst, ctx_re in terminology_replacement_pairs():
         if ctx_re is not None and not ctx_re.search(out):
             continue
-        out = re.sub(re.escape(src), dst, out, flags=re.I)
+        out = re.sub(_terminology_replace_pattern(src), dst, out, flags=re.I)
     return out
 
 

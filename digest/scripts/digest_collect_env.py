@@ -383,6 +383,12 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
         os.environ.setdefault("DIGEST_OPS_TELEGRAM_CHAT_ID", "607040221")
     os.environ.setdefault("DIGEST_BLOCKS_ASSEMBLY_TIMEOUT_SEC", "3600")
     os.environ.setdefault("HERMES_HYBRID_LEMMATIZE_RU", "1")
+    try:
+        from quality_rollout_env import apply_collect_rollout_defaults  # noqa: WPS433
+
+        apply_collect_rollout_defaults()
+    except ImportError:
+        pass
     _apply_ingest_queue_from_config()
     _apply_ingress_and_relevance_from_config(profile)
     return sources

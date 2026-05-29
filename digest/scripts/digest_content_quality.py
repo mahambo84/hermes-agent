@@ -1071,8 +1071,16 @@ def apply_publication_lexicon(text: str, *, as_of_utc: str | None = None) -> str
     return out
 
 
-def normalize_publication_lexicon(text: str) -> str:
+def _repair_acronym_substring_corruption(text: str) -> str:
+    """Fix prior bad БЛА/ОМУ replacements inside common Russian words."""
     out = text or ""
+    out = re.sub(r"оБпЛАст", "област", out, flags=re.I)
+    out = re.sub(r"переходнОМП(\s+правосуд)", r"переходном\1", out, flags=re.I)
+    return out
+
+
+def normalize_publication_lexicon(text: str) -> str:
+    out = _repair_acronym_substring_corruption(text or "")
     try:
         from digest_rules_registry import (  # noqa: WPS433
             apply_style_replace_rules,

@@ -1151,8 +1151,35 @@ def main() -> int:
             logger,
         )
         summary["stages"].append(r_diag)
-        if r_diag.get("ok") and diag_path.is_file():
+        if diag_path.is_file():
             summary["rules_diagnostics_ref"] = str(diag_path)
+        # * Diagnostics must not degrade pipeline status (observability only).
+        if not r_diag.get("ok"):
+            summary["alerts"].append("rules_diagnostics_nonzero_exit")
+
+    _diag_env = os.environ.get("DIGEST_RULES_DIAGNOSTICS", "0").strip().lower()
+    if _diag_env in ("1", "true", "yes", "on") or getattr(args, "rules_diagnostics", False):
+        rollout_out = RUNTIME_DIR / "quality_rollout_latest.json"
+        r_rollout = run_stage(
+            "quality_rollout_report",
+            [
+                py,
+                str(SCRIPTS_DIR / "quality_rollout_report.py"),
+                "--assessments",
+                str(RUNTIME_DIR / "news_assessments_latest.json"),
+                "--blocks",
+                str(RUNTIME_DIR / "digest_blocks_latest.json"),
+                "--output",
+                str(rollout_out),
+            ],
+            env,
+            90,
+            logger,
+        )
+        summary["stages"].append(r_rollout)
+        if rollout_out.is_file():
+            summary["quality_rollout_ref"] = str(rollout_out)
+
     if not gate_result.get("ok"):
         summary["status_label"] = "DEGRADED"
         summary["alerts"].append("editorial_gate_blocked")

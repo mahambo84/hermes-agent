@@ -1,35 +1,49 @@
 {
-  "version": "2026.05.26",
-  "last_updated": "2026-05-26T04:45:30",
+  "version": "2026.05.29",
+  "last_updated": "2026-05-29T04:51:30",
   "sources": {
     "newsnow": {
       "url": "https://www.newsnow.co.uk/",
       "status": "success",
       "topics_collected": [
         "Ukraine",
-        "Kyiv",
-        "Russia",
+        "Gaza",
         "Iran",
         "US/Iran",
-        "Israel/Iran",
-        "Middle East",
-        "Military (World)",
-        "War and Terrorism",
-        "World Conflicts",
+        "Israel/Palestine",
+        "Israel",
         "Donald Trump",
-        "North Korea",
-        "China",
-        "Gaza",
-        "Palestine"
+        "Military (World)",
+        "UN",
+        "Middle East",
+        "AI",
+        "Oil & Gas"
       ]
     },
     "tass": {
       "url": "https://tass.ru/",
-      "status": "fallback_error",
-      "topics_collected": []
+      "status": "browser_fallback_required",
+      "topics_collected": [
+        "Международная панорама",
+        "Политика",
+        "Оборона и безопасность",
+        "Военно-политический анализ"
+      ]
     }
   },
   "keywords": [
+    "Ukraine",
+    "Gaza",
+    "Iran",
+    "US/Iran",
+    "Israel/Palestine",
+    "Israel",
+    "Donald Trump",
+    "Military (World)",
+    "UN",
+    "Middle East",
+    "AI",
+    "Oil & Gas",
     "Украина",
     "Киевский режим",
     "В.Зеленский",
@@ -44,44 +58,46 @@
     "Тель-Авив",
     "Средний Восток",
     "Ближний Восток",
-    "Северная Корея",
-    "Пхеньян",
-    "Китай",
-    "Пекин",
     "Гaza",
     "Палестина",
-    "СВО",
-    "военные действия",
-    "мироустройство",
-    "геополитика",
-    "международная безопасность"
+    "Donald Trump",
+    "Михаил Мишустин"
   ],
   "categories": {
     "ukraine_conflict": [
       "Ukraine",
-      "Kyiv",
-      "Russia",
-      "СВО",
-      "военные действия",
+      "Gaza",
+      "Israel/Palestine",
+      "Israel",
+      "Donald Trump",
+      "Military (World)",
+      "UN",
+      "Middle East",
+      "Oil & Gas",
+      "Украина",
       "Киевский режим",
-      "В.Зеленский"
+      "В.Зеленский",
+      "РФ",
+      "США",
+      "НАТО"
     ],
     "us_israel_iran_middle_east": [
       "Iran",
       "US/Iran",
-      "Israel/Iran",
+      "Israel/Palestine",
+      "Israel",
+      "Tehran",
       "Middle East",
       "War and Terrorism",
       "World Conflicts",
-      "Тегеран",
-      "Израиль",
-      "Средний Восток"
+      "Gaza",
+      "Palestine"
     ],
     "other_crisis_zones": [
       "North Korea",
       "Gaza",
       "Palestine",
-      "Пхеньян",
+      "P'yongyang",
       "Гaza",
       "Палестина"
     ],
