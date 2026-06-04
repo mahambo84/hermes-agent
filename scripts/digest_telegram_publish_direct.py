@@ -86,7 +86,7 @@ def main() -> int:
         deliver_region_blocks_to_job,
         format_delivery_text,
         format_region_delivery_messages,
-        load_blocks_if_fresh,
+        load_blocks_for_subscriber_publish,
         load_editorial_for_direct_delivery,
         region_blocks_publish_enabled,
     )
@@ -107,25 +107,65 @@ def main() -> int:
         prefix = prefix.rstrip() + "\n\n"
 
     if region_blocks_publish_enabled():
-        blocks = load_blocks_if_fresh()
+        blocks = load_blocks_for_subscriber_publish()
         if not blocks and args.force:
             blocks_path = _HERMES / "digest" / "runtime" / "digest_blocks_latest.json"
             if blocks_path.is_file():
                 blocks = json.loads(blocks_path.read_text(encoding="utf-8"))
         if blocks:
+            sys.path.insert(0, str(_HERMES / "digest" / "scripts"))
+            if os.environ.get("DIGEST_BLOCK_REGEN", "0").strip().lower() in ("1", "true", "yes", "on"):
+                os.environ.setdefault("DIGEST_REGEN_PASS_LABEL", "publish")
+                from digest_block_regen import run_block_regen  # noqa: WPS433
+
+                run_block_regen(blocks)
+                blocks_path = _HERMES / "digest" / "runtime" / "digest_blocks_latest.json"
+                if blocks_path.is_file():
+                    blocks = json.loads(blocks_path.read_text(encoding="utf-8"))
+
+            pre_check_raw = os.environ.get("DIGEST_PRE_PUBLISH_CHECK", "0").strip().lower()
+            if pre_check_raw in ("1", "true", "yes", "on"):
+                from digest_pre_publish_check import check_blocks_payload  # noqa: WPS433
+
+                pre_report = check_blocks_payload(blocks)
+                if not pre_report.get("passing"):
+                    strict = os.environ.get("DIGEST_PUBLISH_GATE_STRICT", "0").strip().lower()
+                    if strict in ("1", "true", "yes", "on"):
+                        print(
+                            "## DIGEST_PRE_PUBLISH_CHECK_FAILED "
+                            + "; ".join(str(a) for a in (pre_report.get("alerts") or [])[:12]),
+                            file=sys.stderr,
+                        )
+                        return 5
+
             gate_raw = os.environ.get("DIGEST_PUBLISH_GATE", "1").strip().lower()
             if gate_raw not in ("0", "false", "no", "off"):
                 sys.path.insert(0, str(_HERMES / "digest" / "scripts"))
-                from digest_publish_gate import validate_blocks_payload  # noqa: WPS433
+                from digest_publish_gate import (  # noqa: WPS433
+                    apply_cron_gate_soft_degrade,
+                    needs_cron_gate_soft_degrade,
+                    validate_blocks_payload,
+                )
 
                 gate_ok, gate_errors = validate_blocks_payload(blocks)
-                if not gate_ok:
-                    print(
-                        "## DIGEST_PUBLISH_GATE_FAILED "
-                        + "; ".join(gate_errors),
-                        file=sys.stderr,
-                    )
-                    return 5
+                if not gate_ok or needs_cron_gate_soft_degrade(gate_errors):
+                    soft_raw = os.environ.get("DIGEST_CRON_GATE_SOFT", "1").strip().lower()
+                    if soft_raw in ("1", "true", "yes", "on"):
+                        blocks, hard_errors = apply_cron_gate_soft_degrade(blocks, gate_errors)
+                        if hard_errors:
+                            print(
+                                "## DIGEST_PUBLISH_GATE_FAILED "
+                                + "; ".join(hard_errors),
+                                file=sys.stderr,
+                            )
+                            return 5
+                    elif not gate_ok:
+                        print(
+                            "## DIGEST_PUBLISH_GATE_FAILED "
+                            + "; ".join(gate_errors),
+                            file=sys.stderr,
+                        )
+                        return 5
             _setup_telegram_bot_env(job)
             parts: list[str] = []
             for body, sources in format_region_delivery_messages(blocks):

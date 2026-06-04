@@ -222,7 +222,7 @@ jq '{status, stages, len: (.final_text|length)}' /home/maksim/.hermes/digest/run
 
 **Pre-hybrid translate (AR/CJK без латиницы):** `digest_pipeline.relevance.prefilter_translate.enabled: true` → `HERMES_PREFILTER_TRANSLATE=1`. Перевод title/body на RU до hybrid/vector; лимиты: `max_items` 80, `body_chars` 600, `batch_size` 8. Метрики: `evidence_table_latest.json` → `hybrid_filter.prefilter_translate`. Откат: `enabled: false` или `git apply -R digest/patches/prefilter_translate_no_latin.patch`.
 
-**LM Studio `qwen/qwen3.5-9b`:** Context Length **n_ctx = 131072** (синхронизировано с `config.yaml` → `digest_pipeline.lmstudio_recommended_n_ctx`). При OOM — не поднимать n_ctx; при `context length exceeded` — урезать промпты, не откатывать Hermes на 262144 без смены настроек в LM Studio.
+**LM Studio `qwen/qwen3.5-9b`:** Context Length **n_ctx = 131072** (синхронизировано с `config.yaml` → `digest_pipeline.lmstudio_recommended_n_ctx`). На RTX 3060 (12 ГБ VRAM) допустимо только при **одном** загруженном инстансе (без `qwen/qwen3.5-9b:2`): **Max concurrent predictions = 1**, **Max instances loaded per model = 1**; для скорости — **KV Cache Quantization Q8** (K и V) и **Flash Attention**. Профили дайджеста: `reasoning_effort: none` (qwen поддерживает только on/off; `medium` форсировался в thinking). При OOM — не поднимать n_ctx; при `context length exceeded` — урезать промпты, не откатывать Hermes на 262144 без смены настроек в LM Studio.
 
 Импорт/аудит закладок:
 
@@ -264,6 +264,31 @@ systemctl --user enable hermes-embedding-proxy.service   # автозапуск 
 - Cron env: [`digest_collect_env.py`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py) → `HERMES_EMBEDDING_BASE_URL=http://127.0.0.1:8092/v1`, timeout 20, batch 64
 - Аудит: `python3 /home/maksim/.hermes/digest/scripts/agent_capability_audit.py` → `embedding_proxy` с `lmstudio_ok`, `embeddings_ok`, `model_in_catalog`
 - Если LMStudio недоступен: поднять сервер на хосте `192.168.2.107`, загрузить embedding-модель; прокси перезапуск: `systemctl --user restart hermes-embedding-proxy.service`
+
+### Strict sources v2 (публикация)
+
+Боевые дефолты в [`digest_collect_env.py`](/home/maksim/.hermes/digest/scripts/digest_collect_env.py) (также через `digest_telegram_publish_direct._apply_publish_env`):
+
+| Переменная | Значение | Назначение |
+|------------|----------|------------|
+| `DIGEST_SOURCES_STRICT` | `1` | ИСТОЧНИКИ только из `events_used` / `paragraph_bindings`, без `rest` |
+| `DIGEST_SOURCES_STRICT_RESOLVE_BASE` | `1` | `ev_x__vN` → `ev_x` + citation из pipeline |
+| `DIGEST_PRE_PUBLISH_CHECK` | `1` | Проверка перед Telegram |
+| `DIGEST_PUBLISH_GATE_STRICT` | `1` | Блокировать publish при fail pre_check |
+| `DIGEST_SOURCES_RELEVANCE_CHECK` | `1` | Покрытие абзацев URL |
+| `DIGEST_SOURCES_RELEVANCE_ORDER` | `0` | Без fuzzy-сортировки источников |
+
+Откат: `DIGEST_SOURCES_STRICT=0` (временно).
+
+Приёмка после сборки:
+
+```bash
+cd /home/maksim/.hermes
+export DIGEST_SOURCES_STRICT=1 DIGEST_PRE_PUBLISH_CHECK=1 DIGEST_PUBLISH_GATE_STRICT=1
+python3 digest/scripts/verify_full_pipeline_run.py --since-minutes 180
+python3 digest/scripts/digest_pre_publish_check.py
+python3 scripts/digest_telegram_publish_direct.py
+```
 
 ### Базовый прогон (cron / pipeline)
 

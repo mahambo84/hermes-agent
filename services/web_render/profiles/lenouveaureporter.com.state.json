@@ -1,1 +1,1 @@
-{"cookies": [], "origins": []}
+{"cookies": [], "origins": [{"origin": "https://lenouveaureporter.com", "localStorage": [{"name": "persist:qlwapp:2", "value": "{\"value\":{\"contactId\":null,\"contactsConversation\":{},\"contactResponseIsLoading\":false,\"generalConsentAccepted\":false,\"contactsHash\":\"7991bb2a6aa5dcff65245d575a98e7cc\"},\"expiration\":1782873557606}"}]}]}

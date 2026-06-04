@@ -39,6 +39,13 @@ class QualityRolloutEnvTests(unittest.TestCase):
         self.assertIn(os.environ.get("DIGEST_QUALITY_ROLLOUT_ACTIVE", "0"), ("0", ""))
 
 
+    def test_phase2_env_file_loads(self) -> None:
+        path = Path(__file__).resolve().parents[1] / "config" / "quality_rollout_v12_phase2.env"
+        data = _load_env_file(path)
+        self.assertEqual(data.get("DIGEST_QUALITY_ROLLOUT_PHASE"), "2")
+        self.assertEqual(data.get("DIGEST_BLOCKS_ASSEMBLY_MODE"), "llm")
+
+
 class QualityRolloutReportTests(unittest.TestCase):
     def test_build_report_minimal(self) -> None:
         with tempfile.TemporaryDirectory() as td:

@@ -38,6 +38,12 @@ def _rollout_env_status() -> dict[str, Any]:
         "DIGEST_PUBLISH_GATE_STRICT",
         "DIGEST_STYLE_METRICS_BLOCK",
         "DIGEST_TOPIC_CLASSIFIER",
+        "DIGEST_BLOCKS_ASSEMBLY_MODE",
+        "DIGEST_BLOCKS_EDITORIAL",
+        "DIGEST_BLOCKS_STYLE_EXAMPLES",
+        "DIGEST_PRE_PUBLISH_CHECK",
+        "DIGEST_BLOCK_REGEN",
+        "DIGEST_TEXT_LINTER",
     ]
     return {k: os.environ.get(k, "") for k in keys}
 

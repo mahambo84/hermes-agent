@@ -36,7 +36,11 @@ def _editorial_checklist() -> str:
         + " Блок региональной сводки: без индексов [N], без ИСТОЧНИКИ, без списков-маркеров. "
         "Удали префиксы «по данным мониторинга; требует верификации», мета-списки LLM "
         "и «Заключение по интересам РФ» внутри регионального блока. "
-        "Сохранить факты и атрибуцию; убрать канцелярит и английские вставки."
+        "Сохранить факты и атрибуцию; убрать канцелярит и английские вставки. "
+        "Проверь согласование рода (посол прокомментировал, не прокомментировала). "
+        "Переведи непереведённые английские фразы (MoU, unarmed, Chargé d'Affaires). "
+        "Убери самопиар канала и сырые метаданные (status id, номера постов). "
+        "Текст лаконичный, логичный, без шаблонов «имеет значение для понимания»."
     )
 
 
@@ -65,8 +69,24 @@ def _two_stage_enabled_for_block(block: dict[str, Any]) -> bool:
     rid = _block_region_id(block)
     if not rid:
         return False
+    if _truthy("DIGEST_BLOCKS_EDITORIAL_CRITIC_ALL_REGIONS", "0"):
+        return True
     pilot = _pilot_region_ids()
     return rid in pilot if pilot else False
+
+
+def _style_examples_for_block(block: dict[str, Any]) -> str:
+    try:
+        from digest_style_examples import format_style_examples_for_prompt  # noqa: WPS433
+    except ImportError:
+        return ""
+    region_id = _block_region_id(block) or "global"
+    theses = [str(block.get("digest_text") or "")]
+    events_used = block.get("events_used")
+    if isinstance(events_used, list):
+        for eid in events_used[:8]:
+            theses.append(str(eid))
+    return format_style_examples_for_prompt(region_id, theses)
 
 
 def _deterministic_polish(text: str, label: str, region_id: str = "") -> str:
@@ -77,6 +97,12 @@ def _deterministic_polish(text: str, label: str, region_id: str = "") -> str:
         strip_verification_boilerplate,
     )
 
+    try:
+        from digest_prose_sanitizer import sanitize_prose  # noqa: WPS433
+
+        text = sanitize_prose(text or "")
+    except ImportError:
+        pass
     rid = region_id or label
     t = strip_verification_boilerplate(text)
     t = polish_block_prose(t, rid, [{"thesis": t, "significance_1_10": 10}], block_label=label)
@@ -105,7 +131,7 @@ def _payload_from_delegate(asm: dict[str, Any]) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
-def _critic_block(profile: str, label: str, region_id: str, text: str) -> dict[str, Any]:
+def _critic_block(profile: str, label: str, region_id: str, text: str, *, style_block: str = "") -> dict[str, Any]:
     checklist = _editorial_checklist()
     goal = _load_block_prompt(
         "region_critic",
@@ -113,7 +139,8 @@ def _critic_block(profile: str, label: str, region_id: str, text: str) -> dict[s
         region_id=region_id,
         editorial_checklist=checklist,
     )
-    ctx = f"Блок: {label}\n\nТекст:\n{text[:9500]}\n"
+    style_section = f"\n\nПримеры подачи (стиль):\n{style_block}\n" if style_block else ""
+    ctx = f"Блок: {label}\n{style_section}\nТекст:\n{text[:9500]}\n"
     asm = _delegate(profile, goal, ctx)
     payload = _payload_from_delegate(asm)
     issues = payload.get("issues")
@@ -134,6 +161,8 @@ def _editor_block(
     region_id: str,
     text: str,
     critic: dict[str, Any],
+    *,
+    style_block: str = "",
 ) -> tuple[str, dict[str, Any]]:
     from digest_language_guard import language_quality_report  # noqa: WPS433
 
@@ -146,7 +175,8 @@ def _editor_block(
         critic_issues_json=issues_json,
         source_text=text[:9000],
     )
-    ctx = f"Блок: {label} (id={region_id})\n"
+    style_section = f"\n\nПримеры подачи (стиль):\n{style_block}\n" if style_block else ""
+    ctx = f"Блок: {label} (id={region_id})\n{style_section}\n"
     asm = _delegate(profile, goal, ctx)
     payload = _payload_from_delegate(asm)
     out = str(payload.get("digest_text") or text).strip()
@@ -194,20 +224,34 @@ def _edit_region_block(
         return stage_log
 
     try:
+        style_block = _style_examples_for_block(block)
         if _two_stage_enabled_for_block(block):
-            critic = _critic_block(critic_profile, label, region_id, before)
+            critic = _critic_block(critic_profile, label, region_id, before, style_block=style_block)
             stage_log["critic"] = critic
-            edited, meta = _editor_block(editor_profile, label, region_id, before, critic)
+            edited, meta = _editor_block(
+                editor_profile,
+                label,
+                region_id,
+                before,
+                critic,
+                style_block=style_block,
+            )
             stage_log["mode"] = meta.get("mode", "critic_editor")
             stage_log.update(meta)
+            if str(meta.get("delegate_status") or "").lower() == "failed":
+                edited = before
+                stage_log["fallback"] = "deterministic_after_failed"
         else:
             edited, meta = _edit_block_single_stage(editor_profile, label, before)
             stage_log["mode"] = meta.get("mode", "single_stage")
             stage_log.update(meta)
+        if str(stage_log.get("delegate_status") or "").lower() == "failed":
+            edited = before
+            stage_log["fallback"] = "deterministic_after_failed"
         block["digest_text"] = _deterministic_polish(edited, label, region_id)
         block["editorial_meta"] = {
             k: stage_log.get(k)
-            for k in ("mode", "delegate_status", "language", "critic")
+            for k in ("mode", "delegate_status", "language", "critic", "fallback")
             if stage_log.get(k) is not None
         }
     except Exception as exc:

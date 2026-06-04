@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -24,6 +25,14 @@ MAX_CONCLUSION_CHARS = 3000
 MIN_BLOCK_CHARS = 80
 MIN_BLOCK_CHARS_RICH_FALLBACK = int(os.environ.get("DIGEST_MIN_BLOCK_CHARS_RICH", "450"))
 MIN_BLOCK_EVENTS = 1
+
+
+def _min_standalone_block_chars() -> int:
+    raw = os.environ.get("DIGEST_MIN_STANDALONE_BLOCK_CHARS", "180").strip()
+    try:
+        return max(MIN_BLOCK_CHARS, int(raw))
+    except ValueError:
+        return 180
 
 
 def _tails_min_block_events() -> int:
@@ -135,6 +144,12 @@ def _sanitize_block_prose(text: str) -> str:
     """Remove obvious TG/RSS junk from assembled block text."""
     import re
 
+    try:
+        from digest_prose_sanitizer import sanitize_prose  # noqa: WPS433
+
+        text = sanitize_prose(text or "")
+    except ImportError:
+        pass
     lines: list[str] = []
     for line in (text or "").splitlines():
         chunk = line.strip()
@@ -167,13 +182,17 @@ def _thesis_fallback(
     *,
     limit: int = 8,
     region_id: str = "other_world",
-) -> tuple[str, list[str]]:
+) -> tuple[str, list[str], list[dict[str, Any]]]:
     from digest_language_guard import is_russian_thesis  # noqa: WPS433
 
-    from digest_content_quality import paragraph_publishable, weave_theses_to_block_text  # noqa: WPS433
+    from digest_content_quality import (  # noqa: WPS433
+        citation_url_from_event,
+        paragraph_publishable,
+        weave_theses_to_block_text,
+    )
 
     theses: list[str] = []
-    used: list[str] = []
+    pairs: list[tuple[str, dict[str, Any]]] = []
     max_cluster_sentences = 4
     for ev in events[:limit]:
         variant_theses = ev.get("variant_theses")
@@ -182,26 +201,24 @@ def _thesis_fallback(
                 th = str(th_raw or "").strip()
                 if th and is_russian_thesis(th) and paragraph_publishable(th):
                     theses.append(th)
-            variant_ids = ev.get("variant_news_ids")
-            if isinstance(variant_ids, list):
-                for vid in variant_ids:
-                    if vid and str(vid) not in used:
-                        used.append(str(vid))
-            else:
-                nid = ev.get("news_id")
-                if nid:
-                    used.append(str(nid))
+                    pairs.append((th, ev))
             continue
         th = str(ev.get("thesis") or "").strip()
         if th and is_russian_thesis(th) and paragraph_publishable(th):
             theses.append(th)
-            nid = ev.get("news_id")
-            if nid:
-                used.append(str(nid))
+            pairs.append((th, ev))
     text = weave_theses_to_block_text(theses, region_id, max_paragraphs=4)
     if not text.strip():
         text = "\n\n".join(theses)
-    return text[:MAX_BLOCK_CHARS], used
+    paras = [p.strip() for p in text.split("\n\n") if p.strip()]
+    bindings: list[dict[str, Any]] = []
+    for th, ev in pairs[: len(paras) or len(pairs)]:
+        nid = str(ev.get("news_id") or "").strip()
+        url = citation_url_from_event(ev)
+        if nid and url:
+            bindings.append({"news_id": nid, "source_url": url, "thesis": th})
+    used = [str(b["news_id"]) for b in bindings if b.get("news_id")]
+    return text[:MAX_BLOCK_CHARS], used, bindings
 
 
 def _assemble_with_language_guard(
@@ -235,7 +252,7 @@ def _assemble_with_language_guard(
         return text2, used2, rep2
 
     if events_for_fallback:
-        fb_text, fb_used = _thesis_fallback(events_for_fallback)
+        fb_text, fb_used, _fb_bindings = _thesis_fallback(events_for_fallback)
         fb_text, fb_used = _cap(fb_text, fb_used)
         rep_fb = language_quality_report(fb_text)
         if rep_fb.get("language_ok") and fb_text.strip():
@@ -258,9 +275,33 @@ def _allowed_event_ids(events: list[dict[str, Any]]) -> set[str]:
     return {str(e.get("news_id")) for e in events if e.get("news_id")}
 
 
+def _primary_url_for_event(ev: dict[str, Any]) -> str:
+    cites = ev.get("citations") or []
+    if isinstance(cites, list) and cites:
+        first = cites[0]
+        if isinstance(first, dict):
+            return str(first.get("source_url") or "").strip()
+    return ""
+
+
+def _event_ids_with_url(events: list[dict[str, Any]]) -> set[str]:
+    """news_id (and variant ids) that have a primary citation URL."""
+    out: set[str] = set()
+    for ev in events:
+        if not _primary_url_for_event(ev):
+            continue
+        for eid in _event_ids_for_usage(ev):
+            out.add(eid)
+    return out
+
+
 def _clamp_events_used(used: list[str], events: list[dict[str, Any]]) -> list[str]:
     """Keep only news_id from the regional event pool (LLM sometimes adds foreign ids)."""
     allowed = _allowed_event_ids(events)
+    if _truthy("DIGEST_EVENTS_USED_REQUIRE_URL", "0"):
+        url_ids = _event_ids_with_url(events)
+        if url_ids:
+            allowed &= url_ids
     if not allowed:
         return used[:24]
     out: list[str] = []
@@ -455,7 +496,7 @@ def _assemble_block_text(
                 logger.warning("quality corpus alerts %s: %s", region_id, "; ".join(corpus_alerts))
         except ImportError:
             pass
-        text, used = _thesis_fallback(events, limit=10, region_id=region_id)
+        text, used, _fb_bindings = _thesis_fallback(events, limit=10, region_id=region_id)
         text = _polish_assembled_block(
             text,
             region_id,
@@ -467,6 +508,16 @@ def _assemble_block_text(
         return text[:MAX_BLOCK_CHARS], used, language_quality_report(text), rag_alerts
 
     compact = json.dumps(events[:24], ensure_ascii=False)[:14000]
+    theses = [str(ev.get("thesis") or "").strip() for ev in events if str(ev.get("thesis") or "").strip()]
+    style_meta: dict[str, Any] = {}
+    style_block = ""
+    try:
+        from digest_style_examples import build_style_examples  # noqa: WPS433
+
+        style_meta = build_style_examples(region_id, theses)
+        style_block = str(style_meta.get("prompt_block") or "")
+    except ImportError:
+        pass
     me_order = ""
     if region_id == "middle_east":
         me_order = (
@@ -523,10 +574,12 @@ def _assemble_block_text(
 
     def _once(**_kw):
         g = _kw.get("goal", goal)
+        style_section = f"\n\nПримеры подачи (стиль):\n{style_block}\n" if style_block else ""
         ctx = (
             f"Режим: {mode}\nРегион: {label}\n"
             f"Следующий блок: {next_block_label or 'ЗАКЛЮЧЕНИЕ'}\n"
             f"Акторы блока: {actor_context}\n"
+            f"{style_section}"
             f"События JSON:\n{compact}\n"
         )
         asm = _run_delegate("digestassembler", g, ctx)
@@ -542,7 +595,7 @@ def _assemble_block_text(
             next_block_label=next_block_label,
         )
         if len(text) < MIN_BLOCK_CHARS_RICH_FALLBACK and len(events) >= 2:
-            fb_text, fb_used = _thesis_fallback(events, limit=10, region_id=region_id)
+            fb_text, fb_used, _fb_bindings = _thesis_fallback(events, limit=10, region_id=region_id)
             if len(fb_text) > len(text):
                 text = _polish_assembled_block(
                     fb_text,
@@ -553,11 +606,25 @@ def _assemble_block_text(
                 )
                 used = _clamp_events_used(fb_used, events)
         if len(text) < MIN_BLOCK_CHARS and events:
-            text, used = _thesis_fallback(events, region_id=region_id)
+            text, used, _fb_bindings = _thesis_fallback(events, region_id=region_id)
             used = _clamp_events_used(used, events)
         return text[:MAX_BLOCK_CHARS], used[:24]
 
     text, used, lang = _assemble_with_language_guard(_once, goal=goal, events_for_fallback=events)
+    try:
+        from digest_quality_index import validate_block_against_corpus  # noqa: WPS433
+
+        _ok, corpus_alerts = validate_block_against_corpus(text, region_id)
+        if corpus_alerts:
+            rag_alerts.extend(f"{region_id}:{a}" for a in corpus_alerts)
+            logger.warning("quality corpus alerts %s: %s", region_id, "; ".join(corpus_alerts))
+    except ImportError:
+        pass
+    if style_meta.get("gold_ids") or style_meta.get("tass_ids"):
+        rag_alerts.append(
+            f"style_examples_used:{region_id}:gold={len(style_meta.get('gold_ids') or [])}:"
+            f"tass={len(style_meta.get('tass_ids') or [])}"
+        )
     return text, used, lang, rag_alerts
 
 
@@ -574,7 +641,7 @@ def _assemble_tails_block(
     if blocks_assembly_mode() == "deterministic":
         from digest_language_guard import language_quality_report  # noqa: WPS433
 
-        text, used = _thesis_fallback(events, limit=10, region_id="tails")
+        text, used, _fb_bindings = _thesis_fallback(events, limit=10, region_id="tails")
         text = _polish_assembled_block(text, "tails", events, block_label=TAILS_BLOCK_LABEL, next_block_label="ЗАКЛЮЧЕНИЕ")
         used = _clamp_events_used(used, events)[:20]
         return text[:MAX_BLOCK_CHARS], used, language_quality_report(text)
@@ -596,7 +663,7 @@ def _assemble_tails_block(
         text, used = _parse_delegate_text("digest_text", asm)
         used = _clamp_events_used(used, events)[:20]
         if len(text) < MIN_BLOCK_CHARS:
-            text, used = _thesis_fallback(events, limit=10, region_id="tails")
+            text, used, _fb_bindings = _thesis_fallback(events, limit=10, region_id="tails")
             used = _clamp_events_used(used, events)
         return text[:MAX_BLOCK_CHARS], used[:20]
 
@@ -714,6 +781,14 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
     except ImportError:
         pass
     approved = group_assessment_variants(approved)
+    try:
+        from digest_input_hygiene import filter_assessments  # noqa: WPS433
+
+        approved, _hygiene_dropped = filter_assessments(approved)
+        if _hygiene_dropped:
+            logger.warning("dropped %s assessments by input hygiene", _hygiene_dropped)
+    except ImportError:
+        pass
     if not approved:
         out = {"status": "error", "reason": "no_approved_assessments", "generated_at_utc": _utc_now_iso()}
         write_blocks_artifact(out)
@@ -723,6 +798,8 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
 
     blocks_out: list[dict[str, Any]] = []
     alerts: list[str] = []
+    demoted_events: list[dict[str, Any]] = []
+    min_standalone = _min_standalone_block_chars()
 
     block_plan: list[tuple[str, str, list[dict[str, Any]]]] = []
     for rid in assemble_ids:
@@ -755,20 +832,64 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
         if not lang.get("language_ok"):
             alerts.append(f"block_language_rejected:{rid}")
             continue
+        if len(text) < min_standalone:
+            mini_ok = False
+            if rid in ("usa_nato", "russia_internal") and evs:
+                mini_text, mini_used, mini_bindings = _thesis_fallback(evs, limit=4, region_id=rid)
+                if len(mini_text.strip()) >= 200 and mini_bindings and re.search(
+                    r"войск|удар|ракет|дрон|санкц|нато|вс\s*рф|всу|флот|танк",
+                    mini_text,
+                    re.I,
+                ):
+                    text, used, lang = mini_text, mini_used, lang
+                    block_bindings = mini_bindings
+                    mini_ok = True
+            if not mini_ok:
+                alerts.append(f"block_demoted_to_tails:{rid}")
+                demoted_events.extend(evs)
+                continue
+            block_bindings: list[dict[str, Any]] = mini_bindings if mini_ok else []
+        else:
+            block_bindings = []
         if len(text) < MIN_BLOCK_CHARS:
             alerts.append(f"block_short:{rid}")
-        blocks_out.append(
-            apply_language_fields(
-                {
-                    "id": rid,
-                    "label": label,
-                    "digest_text": text,
-                    "events_used": used,
-                    "event_count": len(evs),
-                },
-                text,
+        try:
+            from digest_content_quality import (  # noqa: WPS433
+                apply_block_paragraph_bindings,
+                block_first_paragraph_source_overlap,
+                expand_events_used,
             )
-        )
+
+            used = expand_events_used(used, evs)
+        except ImportError:
+            apply_block_paragraph_bindings = None  # type: ignore[misc, assignment]
+            block_first_paragraph_source_overlap = None  # type: ignore[misc, assignment]
+
+        block_entry: dict[str, Any] = {
+            "id": rid,
+            "label": label,
+            "digest_text": text,
+            "events_used": used,
+            "event_count": len(evs),
+            "sources_ok": True,
+        }
+        if block_bindings:
+            block_entry["paragraph_bindings"] = block_bindings
+        elif apply_block_paragraph_bindings is not None:
+            apply_block_paragraph_bindings(block_entry, evs)
+        if block_first_paragraph_source_overlap is not None and not block_first_paragraph_source_overlap(
+            block_entry
+        ):
+            block_entry["sources_ok"] = False
+        para_n = len([p for p in text.split("\n\n") if p.strip()])
+        bindings_n = len(block_entry.get("paragraph_bindings") or [])
+        if (
+            os.environ.get("DIGEST_SOURCES_STRICT", "1").strip().lower() in ("1", "true", "yes", "on")
+            and para_n >= 1
+            and bindings_n < para_n
+        ):
+            block_entry["sources_ok"] = False
+        blocks_out.append(apply_language_fields(block_entry, text))
 
     intro_text, intro_used, intro_lang = _assemble_intro_overture(
         approved,
@@ -809,7 +930,15 @@ def run_blocks_assembly(mode: str | None = None) -> dict[str, Any]:
     other_unused = [ev for ev in unused_approved if ev not in high_sig_unused]
     tail_pool = list(high_sig_unused)
     tail_pool.extend(filter_events_for_block(other_unused, "other_world", mode=digest_mode))
+    if demoted_events:
+        tail_pool.extend(filter_events_for_block(demoted_events, "tails", mode=digest_mode))
     tail_pool = filter_events_for_block(tail_pool, "tails", mode=digest_mode)
+    try:
+        from digest_content_quality import filter_stale_tail_events  # noqa: WPS433
+
+        tail_pool = filter_stale_tail_events(tail_pool)
+    except ImportError:
+        pass
     tails_min_events = _tails_min_block_events()
     if len(tail_pool) >= tails_min_events:
         try:

@@ -46,7 +46,10 @@ OUTPUT_FILE = RUNTIME_DIR / "news_assessments_latest.json"
 DISPATCHER_STATE = RUNTIME_DIR / "model_dispatcher_state.json"
 
 DEFAULT_BATCH_SIZE = 10
-DEFAULT_MAX_CONCURRENT = 3
+DEFAULT_MAX_CONCURRENT = max(
+    1,
+    int(os.getenv("HERMES_DIGEST_ASSESS_MAX_CONCURRENT", "3").strip() or "3"),
+)
 DEFAULT_TIMEOUT_S = 90
 
 PROVIDERS = {
@@ -84,15 +87,20 @@ def get_active_provider() -> str:
 def call_llm_chat(provider: str, prompt: str, timeout: int = DEFAULT_TIMEOUT_S) -> str:
     base_url, key_env, model = PROVIDERS[provider]
     api_key = os.environ.get(key_env, "lm-studio")
-    payload = json.dumps(
-        {
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.2,
-            "max_tokens": 1500,
-            "stream": False,
-        }
-    ).encode("utf-8")
+    body: dict[str, Any] = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.2,
+        "max_tokens": 1500,
+        "stream": False,
+    }
+    try:
+        from lmstudio_chat import lmstudio_chat_payload_extras
+
+        body.update(lmstudio_chat_payload_extras())
+    except ImportError:
+        pass
+    payload = json.dumps(body).encode("utf-8")
     headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {api_key}",

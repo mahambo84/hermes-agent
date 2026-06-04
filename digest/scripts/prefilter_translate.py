@@ -86,15 +86,20 @@ def _call_llm(provider: str, prompt: str, timeout_sec: int) -> str:
         key_env = p[1]
         model = model or p[2]
     api_key = os.environ.get(key_env, "lm-studio")
-    payload = json.dumps(
-        {
-            "model": model,
-            "messages": [{"role": "user", "content": prompt}],
-            "temperature": 0.1,
-            "max_tokens": 2000,
-            "stream": False,
-        }
-    ).encode("utf-8")
+    body: dict[str, Any] = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.1,
+        "max_tokens": 2000,
+        "stream": False,
+    }
+    try:
+        from lmstudio_chat import lmstudio_chat_payload_extras
+
+        body.update(lmstudio_chat_payload_extras())
+    except ImportError:
+        pass
+    payload = json.dumps(body).encode("utf-8")
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/chat/completions",
         data=payload,

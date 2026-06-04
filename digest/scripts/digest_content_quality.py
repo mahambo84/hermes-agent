@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import os
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -71,6 +71,39 @@ REGION_MARKER_PATTERNS: dict[RegionId, tuple[str, ...]] = {
         r"\bnato\b",
         r"\bmoldova\b",
     ),
+    "asia": (
+        r"\bкитай",
+        r"\bяпон",
+        r"\bтайван",
+        r"\bкоре",
+        r"\bафган",
+        r"\bиндия",
+        r"\bпакистан",
+        r"\bтихоокеан",
+        r"\bпекин",
+        r"\bтокио",
+        r"\bбаллист",
+        r"\bракетн\w+\s+шах",
+        r"\bстартов\w+\s+площад",
+    ),
+    "africa": (
+        r"\bафрик",
+        r"\bэбола",
+        r"\bконго",
+        r"\bсудан",
+        r"\bэфиоп",
+        r"\bниgeri",
+        r"\bгana\b",
+        r"\bюжн\w*\s+африк",
+        r"\bafrica\s+cdc",
+        r"\bцентр.*контрол.*заболев",
+    ),
+    "usa_nato": (
+        r"\bнато\b",
+        r"\bальянс",
+        r"\bпентагон",
+        r"\bконгресс",
+    ),
 }
 
 # * Сюжеты США / внутренняя РФ — не в пилотные блоки «Европа»/«Украина»/БВ.
@@ -101,6 +134,27 @@ _PLACEHOLDER_PARA = re.compile(
     r"^(?:Событие связано с|Спецпредставитель .{0,80} опубликовал/?репостнул)",
     re.I | re.M,
 )
+
+_DELEGATE_FAILURE_RE = re.compile(
+    r"отсутствуют факты|исходный материал|формирования вывода|"
+    r"требуется предоставить исходный",
+    re.I,
+)
+
+_ASIA_PACIFIC_IN_ME_RE = re.compile(
+    r"китай|япон|тайван|коре|тихоокеан|ядерн\w+\s+ракет\w+\s+шах|"
+    r"баллист\w+\s+ракет|стартов\w+\s+площад",
+    re.I,
+)
+
+_FOREIGN_REGION_IN_AFRICA_RE = re.compile(
+    r"событиями в украине|деятельность на ближн\w+\s+восток",
+    re.I,
+)
+
+
+def is_delegate_failure_paragraph(text: str) -> bool:
+    return bool(_DELEGATE_FAILURE_RE.search(text or ""))
 
 # * Обязательная русификация частых англицизмов из первичных цитат.
 _LOANWORD_REPLACEMENTS: tuple[tuple[re.Pattern[str], str], ...] = (
@@ -275,7 +329,18 @@ _VAGUE_FILLER_RE = re.compile(
     r"в\s+других\s+регионах\s+мира\s+обсуждается\s+усиление|"
     r"в\s+регионе\s+продолжается\s+напряжённость\s+вокруг\s+ирана\s+и\s+его\s+поддержки\s+прокси|"
     r"^Событие произошло\s+\d{1,2}\s+(?:января|февраля|марта|апреля|мая|июня|июля|августа|сентября|"
-    r"октября|ноября|декабря)\s+.*отражает\s+эскалацию",
+    r"октября|ноября|декабря)\s+.*отражает\s+эскалацию|"
+    r"это\s+событие\s+отражает|остаётся\s+зоной\s+напряжённости|"
+    r"затрагиваются\s+ключевые\s+темы",
+    re.I,
+)
+_ORPHAN_DEMONSTRATIVE_RE = re.compile(
+    r"^Кремль\s+назвал\s+этот\s+акт",
+    re.I | re.M,
+)
+_CROSS_REGION_IN_OTHER_WORLD_RE = re.compile(
+    r"(?:британск\w*\s+ракет|uk\s+missile|storm\s+shadow)|"
+    r"(?:ливан|израил|газа|палестин|иран|хезболл|хамас|набати)",
     re.I,
 )
 _TEMPLATE_EVENT_LEAD_RE = re.compile(
@@ -431,26 +496,8 @@ def group_assessment_variants(items: list[dict[str, Any]]) -> list[dict[str, Any
                 str(x.get("news_id", "")),
             ),
         )
-        primary = dict(group[0])
-        theses: list[str] = []
-        variant_ids: list[str] = []
-        seen_t: set[str] = set()
         for row in group:
-            th = str(row.get("thesis") or "").strip()
-            if th and th not in seen_t:
-                seen_t.add(th)
-                theses.append(th)
-            vid = str(row.get("news_id") or "").strip()
-            if vid and vid not in variant_ids:
-                variant_ids.append(vid)
-        if len(theses) > 1:
-            primary["variant_theses"] = theses
-            primary["variant_news_ids"] = variant_ids
-            meta = dict(primary.get("pipeline_meta") or {}) if isinstance(primary.get("pipeline_meta"), dict) else {}
-            meta["variant_count"] = len(group)
-            meta["split_from"] = base
-            primary["pipeline_meta"] = meta
-        out.append(primary)
+            out.append(row)
     return out
 
 
@@ -478,6 +525,41 @@ def forces_non_pilot_region(text: str) -> bool:
     for pat in _RUSSIA_INTERNAL_MARKERS:
         if re.search(pat, low, re.I):
             return True
+    return False
+
+
+def _assessment_source_url(item: dict[str, Any]) -> str:
+    for key in ("source_url", "url", "link"):
+        val = str(item.get(key) or "").strip()
+        if val.startswith("http"):
+            return val
+    cites = item.get("citations")
+    if isinstance(cites, list):
+        for c in cites:
+            if isinstance(c, dict):
+                u = str(c.get("source_url") or c.get("url") or "").strip()
+                if u.startswith("http"):
+                    return u
+    return ""
+
+
+def is_telegram_multi_story_thesis(thesis: str, *, source_url: str = "") -> bool:
+    """True when a single Telegram digest post bundles multiple independent stories."""
+    text = (thesis or "").strip()
+    if len(text) < 80:
+        return False
+    url = (source_url or "").lower()
+    if "t.me/" not in url and not re.search(r"Ключевое\s+за|▪️", text, re.I):
+        return False
+    if re.search(r"Ключевое\s+за\s+\d{1,2}\s+(?:январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)", text, re.I):
+        return True
+    if text.count("▪️") >= 1 and len(split_sentences(text)) >= 2:
+        return True
+    parts = [p.strip() for p in split_sentences(text) if len(p.strip()) >= 30]
+    if len(parts) >= 3:
+        return True
+    if len(parts) >= 2 and forces_non_pilot_region(text):
+        return True
     return False
 
 
@@ -568,7 +650,12 @@ def explode_multi_topic_items(items: list[dict[str, Any]]) -> list[dict[str, Any
             continue
         thesis = str(it.get("thesis") or "").strip()
         nid = str(it.get("news_id") or "").strip()
-        if not is_multi_topic_thesis(thesis):
+        src = _assessment_source_url(it)
+        should_split = is_multi_topic_thesis(thesis) or is_telegram_multi_story_thesis(
+            thesis,
+            source_url=src,
+        )
+        if not should_split:
             out.append(it)
             continue
         parts = split_thesis_sentences(thesis)
@@ -779,6 +866,200 @@ def event_eligible_for_region_block(
     return sig >= min_sig - 1 and _MILITARY_HINTS.search(thesis)
 
 
+_RU_MONTHS = (
+    "январ",
+    "феврал",
+    "март",
+    "апрел",
+    "мая",
+    "май",
+    "июн",
+    "июл",
+    "август",
+    "сентябр",
+    "октябр",
+    "ноябр",
+    "декабр",
+)
+_EXPLICIT_DATE_RE = re.compile(
+    r"\b(\d{1,2})\s+(?:" + "|".join(_RU_MONTHS) + r")\w*\s+(\d{4})\b",
+    re.I,
+)
+
+
+def _parse_window_hours() -> int:
+    try:
+        return max(1, int(os.environ.get("DIGEST_WINDOW_HOURS", "12")))
+    except ValueError:
+        return 12
+
+
+def paragraph_has_stale_explicit_date(text: str, *, now_utc: datetime | None = None) -> bool:
+    """True if prose mentions a calendar date clearly outside the digest window."""
+    now = now_utc or datetime.now(timezone.utc)
+    window = timedelta(hours=_parse_window_hours() + 6)
+    for match in _EXPLICIT_DATE_RE.finditer(text or ""):
+        day = int(match.group(1))
+        year = int(match.group(2))
+        month_word = match.group(0).lower()
+        month = 1
+        for idx, prefix in enumerate(_RU_MONTHS, start=1):
+            if prefix in month_word:
+                month = idx
+                break
+        try:
+            mentioned = datetime(year, month, min(day, 28), tzinfo=timezone.utc)
+        except ValueError:
+            continue
+        if now - mentioned > window:
+            return True
+    return False
+
+
+def filter_stale_tail_events(
+    events: list[dict[str, Any]],
+    *,
+    now_utc: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Drop tail-pool events outside publication window or with stale explicit dates."""
+    now = now_utc or datetime.now(timezone.utc)
+    window = timedelta(hours=_parse_window_hours() + 1)
+    out: list[dict[str, Any]] = []
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        thesis = str(ev.get("thesis") or "")
+        if paragraph_has_stale_explicit_date(thesis, now_utc=now):
+            continue
+        pub = str(ev.get("published_at") or ev.get("published") or "").strip()
+        if pub:
+            try:
+                from email.utils import parsedate_to_datetime
+
+                dt = parsedate_to_datetime(pub)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                if now - dt > window:
+                    continue
+            except (TypeError, ValueError, OverflowError):
+                pass
+        out.append(ev)
+    return out
+
+
+def citation_url_from_event(ev: dict[str, Any]) -> str:
+    cites = ev.get("citations")
+    if isinstance(cites, list):
+        for cite in cites:
+            if isinstance(cite, dict):
+                url = str(cite.get("source_url") or "").strip()
+                if url:
+                    return url
+    return str(ev.get("source_url") or "").strip()
+
+
+def apply_block_paragraph_bindings(
+    block: dict[str, Any],
+    events: list[dict[str, Any]],
+) -> None:
+    """Attach paragraph_bindings and narrow events_used to paragraphs actually in the block."""
+    text = str(block.get("digest_text") or "")
+    paras = [p.strip() for p in text.split("\n\n") if p.strip()]
+    if not paras or not events:
+        return
+    try:
+        from digest_publish_format import MIN_SOURCE_PARAGRAPH_OVERLAP, _token_set  # noqa: WPS433
+    except ImportError:
+        return
+
+    bindings: list[dict[str, Any]] = []
+    used_ids: list[str] = []
+    seen_nid: set[str] = set()
+    pool = list(events)
+
+    for para in paras[:6]:
+        para_tokens = _token_set(para)
+        best_ev: dict[str, Any] | None = None
+        best_score = 0
+        for ev in pool:
+            thesis = str(ev.get("thesis") or "")
+            score = len(para_tokens & _token_set(thesis))
+            if score > best_score:
+                best_score = score
+                best_ev = ev
+        if best_ev is None or best_score < MIN_SOURCE_PARAGRAPH_OVERLAP:
+            continue
+        nid = str(best_ev.get("news_id") or "").strip()
+        url = citation_url_from_event(best_ev)
+        if not nid or not url or nid in seen_nid:
+            continue
+        bindings.append(
+            {
+                "news_id": nid,
+                "source_url": url,
+                "thesis": str(best_ev.get("thesis") or "")[:500],
+            }
+        )
+        used_ids.append(nid)
+        seen_nid.add(nid)
+
+    if bindings:
+        block["paragraph_bindings"] = bindings
+        block["events_used"] = used_ids
+
+
+def block_first_paragraph_source_overlap(block: dict[str, Any]) -> bool:
+    """True when the first paragraph token-overlaps at least one binding thesis."""
+    text = str(block.get("digest_text") or "")
+    paras = [p.strip() for p in text.split("\n\n") if p.strip()]
+    if not paras:
+        return True
+    bindings = block.get("paragraph_bindings")
+    if not isinstance(bindings, list) or not bindings:
+        return True
+    try:
+        from digest_publish_format import MIN_SOURCE_PARAGRAPH_OVERLAP, _token_set  # noqa: WPS433
+    except ImportError:
+        return True
+    first_tokens = _token_set(paras[0])
+    for row in bindings:
+        if not isinstance(row, dict):
+            continue
+        thesis = str(row.get("thesis") or "")
+        if len(first_tokens & _token_set(thesis)) >= MIN_SOURCE_PARAGRAPH_OVERLAP:
+            return True
+    return False
+
+
+def expand_events_used(
+    used: list[str],
+    events: list[dict[str, Any]],
+) -> list[str]:
+    """Include variant_news_ids so source blocks list all contributing assessments."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for nid in used:
+        s = str(nid).strip()
+        if s and s not in seen:
+            seen.add(s)
+            out.append(s)
+    if os.environ.get("DIGEST_SOURCES_STRICT", "1").strip().lower() in ("1", "true", "yes", "on"):
+        return out
+    event_by_id = {str(ev.get("news_id") or ""): ev for ev in events if ev.get("news_id")}
+    for nid in list(out):
+        ev = event_by_id.get(nid)
+        if not isinstance(ev, dict):
+            continue
+        variant_ids = ev.get("variant_news_ids")
+        if isinstance(variant_ids, list):
+            for vid in variant_ids:
+                s = str(vid).strip()
+                if s and s not in seen:
+                    seen.add(s)
+                    out.append(s)
+    return out
+
+
 def filter_events_for_block(
     events: list[dict[str, Any]],
     region_id: RegionId,
@@ -972,6 +1253,12 @@ def apply_publication_lexicon(text: str, *, as_of_utc: str | None = None) -> str
     )
     out = re.sub(r"\bДональд\s+Трамп\b", "Д.Трамп", out, flags=re.I)
     out = re.sub(
+        r"\bкопроизводств\w*\b",
+        "совместного производства",
+        out,
+        flags=re.I,
+    )
+    out = re.sub(
         r"\bпрезидент(?:ом)?\s+США\s+Д\.Трамп\b",
         "президент США Д.Трамп",
         out,
@@ -1100,6 +1387,12 @@ def normalize_publication_lexicon(text: str) -> str:
     if _CJK_CHARS_RE.search(out):
         out = _CJK_CHARS_RE.sub("", out)
         out = re.sub(r"\s{2,}", " ", out)
+    try:
+        from digest_input_hygiene import force_translate_english_fragments  # noqa: WPS433
+
+        out = force_translate_english_fragments(out)
+    except ImportError:
+        pass
     return out
 
 
@@ -1111,6 +1404,8 @@ def strip_placeholder_paragraphs(text: str) -> str:
         if not chunk:
             continue
         if _PLACEHOLDER_PARA.match(chunk):
+            continue
+        if is_delegate_failure_paragraph(chunk):
             continue
         if len(chunk) < 50 and "связано с" in chunk.lower() and chunk.endswith("."):
             continue
@@ -1141,6 +1436,30 @@ def paragraph_allowed_in_block(
         if _ASIA_PACIFIC_MARKERS_RE.search(paragraph) and not _UKRAINE_CONFLICT_MARKERS_RE.search(
             paragraph
         ):
+            return False
+    if region_id == "middle_east":
+        if _ASIA_PACIFIC_IN_ME_RE.search(paragraph) and not re.search(
+            r"ливан|израил|иран|гaza|палестин|сири|набати|литani|бекaa|"
+            r"хормуз|тегеран|хамас|хезболл",
+            paragraph,
+            re.I,
+        ):
+            return False
+    if region_id == "africa" and _FOREIGN_REGION_IN_AFRICA_RE.search(paragraph):
+        return False
+    if is_delegate_failure_paragraph(paragraph):
+        return False
+    if _ORPHAN_DEMONSTRATIVE_RE.search(paragraph) and not re.search(
+        r"танкер|tagor|франц",
+        paragraph,
+        re.I,
+    ):
+        return False
+    if region_id == "other_world" and _CROSS_REGION_IN_OTHER_WORLD_RE.search(paragraph):
+        pool_ok = any(
+            _CROSS_REGION_IN_OTHER_WORLD_RE.search(str(e.get("thesis") or "")) for e in events
+        )
+        if not pool_ok:
             return False
     if region_id == "russia_internal" and re.search(r"\bмолдов", paragraph, re.I):
         pool_md = any(re.search(r"\bмолдов", str(e.get("thesis") or ""), re.I) for e in events)
@@ -1840,8 +2159,20 @@ def is_dangling_sentence_fragment(sentence: str) -> bool:
     return False
 
 
+_ORPHAN_PRONOUN_LEAD_RE = re.compile(
+    r"^(?:Она|Он)\s+(?:написала|заявил[аи]?|сказал[аи]?|отметил[аи]?)\s*[:\u2014-]",
+    re.I,
+)
+
+
 def paragraph_publishable(paragraph: str, *, region_id: str = "") -> bool:
     chunk = (paragraph or "").strip()
+    if _ORPHAN_PRONOUN_LEAD_RE.match(chunk) and not re.search(
+        r"\b(?:Оуэнс|Owens|Кэндис|Candice)\b",
+        chunk,
+        re.I,
+    ):
+        return False
     if region_id:
         try:
             from digest_rules_registry import paragraph_rejected  # noqa: WPS433
@@ -1861,6 +2192,31 @@ def paragraph_publishable(paragraph: str, *, region_id: str = "") -> bool:
         return False
     if _VAGUE_FILLER_RE.search(chunk):
         return False
+    if _ORPHAN_DEMONSTRATIVE_RE.search(chunk) and not re.search(
+        r"танкер|tagor|франц",
+        chunk,
+        re.I,
+    ):
+        return False
+    if is_delegate_failure_paragraph(chunk):
+        return False
+    try:
+        from digest_prose_sanitizer import (  # noqa: WPS433
+            detect_publish_blockers,
+            detect_rt_ai_watermark,
+            detect_site_chrome,
+            detect_tg_digest_boilerplate,
+        )
+
+        if (
+            detect_site_chrome(chunk)
+            or detect_tg_digest_boilerplate(chunk)
+            or detect_rt_ai_watermark(chunk)
+            or detect_publish_blockers(chunk)
+        ):
+            return False
+    except ImportError:
+        pass
     if chunk.endswith("…") and len(chunk) < 120:
         return False
     if re.search(r"\w{1,4}\)\s+из\s+\w+", chunk, re.I):
@@ -2199,6 +2555,7 @@ _RF_LEGACY_CONCLUSION_MARKERS = (
     "выпуск фиксирует сочетание военно-политической эскалации и дипломатических сигналов",
     "на украинском направлении сохраняется давление на инфраструктуру и объекты двойного назначения",
     "на ближнем востоке намечаются признаки разрядки вокруг иранской сделки при сохранении жёсткости в ливане",
+    "требует уточнения первичных источников",
 )
 
 
@@ -2338,6 +2695,86 @@ def _rf_closing_sentence(threads: list[str]) -> str:
         "Сводный вывод: для Москвы приоритетны верификация первичных источников "
         "и оценка последствий для переговорных позиций РФ."
     )
+
+
+_RF_CLOSING_FOCUS_PATTERNS: list[tuple[str, str]] = [
+    (r"соломон|тихоокеан|тихом\s+океан", r"соломон|тихоокеан|тихом\s+океан|китай|учен"),
+    (r"ормуз|судоход|иранск", "ормуз|судоход|иран"),
+    (r"ливан|набат|бейрут", "ливан|набат|бейрут"),
+    (r"эбол|дрк", "эбол|конго|уганд"),
+    (r"санкц|nato|оборон", "санкц|nato|оборон"),
+    (r"логистическ|блокад|украин", "украин|всу|удар"),
+]
+
+
+def validate_rf_conclusion_grounding(
+    rf_text: str,
+    block_summaries: list[dict[str, Any]],
+) -> tuple[bool, list[str]]:
+    """Ensure RF conclusion threads are grounded in final block bodies."""
+    import os
+
+    if os.environ.get("DIGEST_RF_GROUNDING_STRICT", "0").strip().lower() not in ("1", "true", "yes", "on"):
+        return True, []
+
+    alerts: list[str] = []
+    blob = " ".join(
+        str(b.get("digest_text") or "") for b in block_summaries if isinstance(b, dict)
+    ).lower()
+    rf_low = (rf_text or "").lower()
+    if not rf_low.strip():
+        return False, ["empty_rf_conclusion"]
+
+    for focus_pat, require_pat in _RF_CLOSING_FOCUS_PATTERNS:
+        if re.search(focus_pat, rf_low, re.I) and not re.search(require_pat, blob, re.I):
+            alerts.append(f"rf_thread_not_in_body:{focus_pat}")
+
+    return len(alerts) == 0, alerts
+
+
+_INTRO_REGION_LINE_RE = re.compile(r"^—\s*([^:\n]+)\s*:", re.MULTILINE)
+
+
+def validate_rf_conclusion_intro_coverage(
+    rf_text: str,
+    intro_text: str,
+) -> tuple[bool, list[str]]:
+    """If intro lists regional leads, RF conclusion should mention most of them."""
+    import os
+
+    if os.environ.get("DIGEST_RF_INTRO_COVERAGE_STRICT", "0").strip().lower() not in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    ):
+        return True, []
+
+    regions = [m.group(1).strip() for m in _INTRO_REGION_LINE_RE.finditer(intro_text or "")]
+    if len(regions) < 2:
+        return True, []
+
+    rf_low = (rf_text or "").lower()
+    missing: list[str] = []
+    for reg in regions:
+        label = reg.strip()
+        label_low = label.lower()
+        if label_low in rf_low:
+            continue
+        if f"«{label}" in rf_text or f"линии «{label}" in rf_low:
+            continue
+        if f"по линии «{label_low}" in rf_low:
+            continue
+        missing.append(label)
+
+    max_missing = 1
+    try:
+        max_missing = max(0, int(os.environ.get("DIGEST_RF_INTRO_MAX_MISSING", "1")))
+    except ValueError:
+        pass
+    if len(missing) > max_missing:
+        return False, [f"rf_conclusion_missing_regions:{','.join(missing[:8])}"]
+    return True, []
 
 
 def is_legacy_rf_conclusion_template(text: str) -> bool:
@@ -2833,16 +3270,19 @@ def finalize_blocks_payload(
             intro["digest_text"] = intro_text
     rf = payload.get("rf_conclusion")
     if isinstance(rf, dict):
-        rf_text = build_rf_conclusion_from_blocks(publishable_rf, max_chars=3000)
-        rf_text = apply_publication_lexicon(strip_llm_meta_paragraphs(rf_text), as_of_utc=as_of or None)
-        from digest_rf_conclusion_guard import validate_rf_conclusion  # noqa: WPS433
+        cur = str(rf.get("digest_text") or "").strip()
+        keep_llm = bool(rf.get("regen_source") == "llm") and cur and not is_legacy_rf_conclusion_template(cur)
+        if not keep_llm:
+            rf_text = build_rf_conclusion_from_blocks(publishable_rf, max_chars=3000)
+            rf_text = apply_publication_lexicon(strip_llm_meta_paragraphs(rf_text), as_of_utc=as_of or None)
+            from digest_rf_conclusion_guard import validate_rf_conclusion  # noqa: WPS433
 
-        ok, cleaned, _alerts = validate_rf_conclusion(rf_text, publishable_rf)
-        if ok and cleaned.strip():
-            rf_text = cleaned
-        elif not rf_text.strip():
-            rf_text = ""
-        rf["digest_text"] = rf_text
+            ok, cleaned, _alerts = validate_rf_conclusion(rf_text, publishable_rf)
+            if ok and cleaned.strip():
+                rf_text = cleaned
+            elif not rf_text.strip():
+                rf_text = ""
+            rf["digest_text"] = rf_text
     tails = payload.get("tails_block")
     if isinstance(tails, dict):
         tails_text = polish_block_prose(
@@ -2864,6 +3304,12 @@ def finalize_blocks_payload(
         gen = str(payload.get("generated_at_utc") or header.get("generated_at_utc") or "")
         hdr = format_digest_publication_header(as_of_utc=gen or None)
         header.update(hdr)
+    try:
+        from digest_prose_sanitizer import sanitize_blocks_payload  # noqa: WPS433
+
+        payload = sanitize_blocks_payload(payload)
+    except ImportError:
+        pass
     return payload
 
 

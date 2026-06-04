@@ -26,6 +26,40 @@ def _run_blocks_editorial() -> None:
         return
 
 
+def _block_regen_enabled() -> bool:
+    import os
+
+    raw = os.environ.get("DIGEST_BLOCK_REGEN", "").strip().lower()
+    if raw in ("1", "true", "yes", "on"):
+        return True
+    if raw in ("0", "false", "no", "off"):
+        return False
+    if os.environ.get("DIGEST_QUALITY_ROLLOUT_ACTIVE", "0").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    ):
+        try:
+            return int(os.environ.get("DIGEST_QUALITY_ROLLOUT_PHASE", "0") or 0) >= 2
+        except ValueError:
+            return False
+    return False
+
+
+def _run_block_regen() -> None:
+    if not _block_regen_enabled():
+        return
+    try:
+        if str(SCRIPTS_DIR) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS_DIR))
+        from digest_block_regen import run_block_regen  # noqa: WPS433
+
+        run_block_regen()
+    except Exception:
+        return
+
+
 def _run_quality_report() -> None:
     try:
         if str(SCRIPTS_DIR) not in sys.path:
@@ -73,6 +107,7 @@ def run_post_assemble(*, mode: str | None = None) -> tuple[int, int]:
         if blocks_rc == 0:
             _apply_blocks_lexicon_pass()
             _run_blocks_editorial()
+            _run_block_regen()
             _run_quality_report()
             return blocks_rc, 0
         from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433

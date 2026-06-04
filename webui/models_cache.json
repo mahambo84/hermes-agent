@@ -3,13 +3,19 @@
   "_source_fingerprint": {
     "config_yaml": {
       "path": "/home/maksim/.hermes/config.yaml",
-      "mtime_ns": 1779011270851824789,
-      "size": 18018
+      "mtime_ns": 1780419637879783336,
+      "size": 19159
     },
     "auth_json": {
       "path": "/home/maksim/.hermes/auth.json",
-      "mtime_ns": 1777821546478821756,
-      "size": 1324
+      "semantic_sha256": "39900995532830f9edae2184b3558e68afd4f85c54f65d16f65bcf0612dd4b9b"
+    },
+    "catalog": {
+      "provider_catalog_sha256": "bcece7c1217662956080061eb932ac4111db32e8a1a88d08955118bcee8bf5e8",
+      "codex_models_cache": {
+        "path": "/home/maksim/.codex/models_cache.json",
+        "missing": true
+      }
     }
   },
   "active_provider": "custom:lmstudio",
@@ -32,6 +38,54 @@
     }
   },
   "groups": [
+    {
+      "provider": "LMStudio",
+      "provider_id": "custom:lmstudio",
+      "models": [
+        {
+          "id": "text-embedding-mxbai-embed-large-v1",
+          "label": "text-embedding-mxbai-embed-large-v1"
+        },
+        {
+          "id": "qwen/qwen3.5-9b",
+          "label": "qwen/qwen3.5-9b"
+        },
+        {
+          "id": "qwen/qwen2.5-coder-14b",
+          "label": "qwen/qwen2.5-coder-14b"
+        },
+        {
+          "id": "text-embedding-nomic-embed-text-v1.5",
+          "label": "text-embedding-nomic-embed-text-v1.5"
+        },
+        {
+          "id": "qwen3.5-9b-deepseek-v4-flash",
+          "label": "Qwen3.5 9B Deepseek V4 Flash"
+        },
+        {
+          "id": "yandexgpt-5-lite-8b-instruct",
+          "label": "Yandexgpt 5 Lite 8B Instruct"
+        }
+      ]
+    },
+    {
+      "provider": "GigaChat",
+      "provider_id": "custom:gigachat",
+      "models": [
+        {
+          "id": "@custom:gigachat:GigaChat",
+          "label": "Gigachat"
+        },
+        {
+          "id": "@custom:gigachat:GigaChat-Pro",
+          "label": "Gigachat PRO"
+        },
+        {
+          "id": "@custom:gigachat:GigaChat-Max",
+          "label": "Gigachat MAX"
+        }
+      ]
+    },
     {
       "provider": "GitHub Copilot",
       "provider_id": "copilot",
@@ -103,50 +157,24 @@
       ]
     },
     {
-      "provider": "GigaChat",
-      "provider_id": "custom:gigachat",
+      "provider": "LM Studio",
+      "provider_id": "lmstudio",
       "models": [
         {
-          "id": "@custom:gigachat:GigaChat",
-          "label": "Gigachat"
+          "id": "@lmstudio:text-embedding-mxbai-embed-large-v1",
+          "label": "text-embedding-mxbai-embed-large-v1"
         },
         {
-          "id": "@custom:gigachat:GigaChat-Pro",
-          "label": "Gigachat PRO"
+          "id": "@lmstudio:qwen/qwen3.5-9b",
+          "label": "qwen/qwen3.5-9b (LM Studio)"
         },
         {
-          "id": "@custom:gigachat:GigaChat-Max",
-          "label": "Gigachat MAX"
-        }
-      ]
-    },
-    {
-      "provider": "LMStudio",
-      "provider_id": "custom:lmstudio",
-      "models": [
-        {
-          "id": "qwen/qwen3.5-9b",
-          "label": "Qwen3.5 9B"
+          "id": "@lmstudio:qwen/qwen2.5-coder-14b",
+          "label": "qwen/qwen2.5-coder-14b (LM Studio)"
         },
         {
-          "id": "qwen3.5-9b-deepseek-v4-flash",
-          "label": "Qwen3.5 9B Deepseek V4 Flash"
-        },
-        {
-          "id": "yandexgpt-5-lite-8b-instruct",
-          "label": "Yandexgpt 5 Lite 8B Instruct"
-        },
-        {
-          "id": "qwen/qwen2.5-coder-14b",
-          "label": "Qwen2.5 Coder 14B"
-        },
-        {
-          "id": "text-embedding-mxbai-embed-large-v1",
-          "label": "Text Embedding Mxbai Embed Large V1"
-        },
-        {
-          "id": "text-embedding-nomic-embed-text-v1.5",
-          "label": "Text Embedding Nomic Embed Text V1.5"
+          "id": "@lmstudio:text-embedding-nomic-embed-text-v1.5",
+          "label": "text-embedding-nomic-embed-text-v1.5"
         }
       ]
     },
@@ -155,24 +183,16 @@
       "provider_id": "openrouter",
       "models": [
         {
-          "id": "anthropic/claude-opus-4.7",
-          "label": "anthropic/claude-opus-4.7"
+          "id": "anthropic/claude-opus-4.8",
+          "label": "anthropic/claude-opus-4.8"
         },
         {
-          "id": "anthropic/claude-opus-4.6",
-          "label": "anthropic/claude-opus-4.6"
+          "id": "anthropic/claude-opus-4.8-fast",
+          "label": "anthropic/claude-opus-4.8-fast"
         },
         {
           "id": "anthropic/claude-sonnet-4.6",
           "label": "anthropic/claude-sonnet-4.6"
-        },
-        {
-          "id": "moonshotai/kimi-k2.6",
-          "label": "moonshotai/kimi-k2.6"
-        },
-        {
-          "id": "qwen/qwen3.6-plus",
-          "label": "qwen/qwen3.6-plus"
         },
         {
           "id": "anthropic/claude-haiku-4.5",
@@ -191,12 +211,44 @@
           "label": "openai/gpt-5.4-mini"
         },
         {
-          "id": "openai/gpt-5.4-nano",
-          "label": "openai/gpt-5.4-nano"
+          "id": "google/gemini-3.1-pro-preview",
+          "label": "google/gemini-3.1-pro-preview"
         },
         {
-          "id": "openai/gpt-5.3-codex",
-          "label": "openai/gpt-5.3-codex"
+          "id": "google/gemini-3.5-flash",
+          "label": "google/gemini-3.5-flash"
+        },
+        {
+          "id": "x-ai/grok-4.3",
+          "label": "x-ai/grok-4.3"
+        },
+        {
+          "id": "deepseek/deepseek-v4-pro",
+          "label": "deepseek/deepseek-v4-pro"
+        },
+        {
+          "id": "deepseek/deepseek-v4-flash",
+          "label": "deepseek/deepseek-v4-flash"
+        },
+        {
+          "id": "qwen/qwen3.7-max",
+          "label": "qwen/qwen3.7-max"
+        },
+        {
+          "id": "qwen/qwen3.6-35b-a3b",
+          "label": "qwen/qwen3.6-35b-a3b"
+        },
+        {
+          "id": "moonshotai/kimi-k2.6",
+          "label": "moonshotai/kimi-k2.6"
+        },
+        {
+          "id": "minimax/minimax-m3",
+          "label": "minimax/minimax-m3"
+        },
+        {
+          "id": "z-ai/glm-5.1",
+          "label": "z-ai/glm-5.1"
         },
         {
           "id": "xiaomi/mimo-v2.5-pro",
@@ -207,48 +259,12 @@
           "label": "tencent/hy3-preview"
         },
         {
-          "id": "google/gemini-3-flash-preview",
-          "label": "google/gemini-3-flash-preview"
-        },
-        {
-          "id": "google/gemini-3.1-pro-preview",
-          "label": "google/gemini-3.1-pro-preview"
-        },
-        {
-          "id": "google/gemini-3.1-flash-lite-preview",
-          "label": "google/gemini-3.1-flash-lite-preview"
-        },
-        {
-          "id": "qwen/qwen3.6-35b-a3b",
-          "label": "qwen/qwen3.6-35b-a3b"
-        },
-        {
-          "id": "stepfun/step-3.5-flash",
-          "label": "stepfun/step-3.5-flash"
-        },
-        {
-          "id": "minimax/minimax-m2.7",
-          "label": "minimax/minimax-m2.7"
-        },
-        {
-          "id": "z-ai/glm-5.1",
-          "label": "z-ai/glm-5.1"
-        },
-        {
-          "id": "x-ai/grok-4.20",
-          "label": "x-ai/grok-4.20"
-        },
-        {
-          "id": "x-ai/grok-4.3",
-          "label": "x-ai/grok-4.3"
+          "id": "stepfun/step-3.7-flash",
+          "label": "stepfun/step-3.7-flash"
         },
         {
           "id": "nvidia/nemotron-3-super-120b-a12b",
           "label": "nvidia/nemotron-3-super-120b-a12b"
-        },
-        {
-          "id": "deepseek/deepseek-v4-pro",
-          "label": "deepseek/deepseek-v4-pro"
         },
         {
           "id": "openrouter/owl-alpha",
@@ -257,10 +273,6 @@
         {
           "id": "nvidia/nemotron-3-super-120b-a12b:free",
           "label": "nvidia/nemotron-3-super-120b-a12b:free"
-        },
-        {
-          "id": "baidu/cobuddy:free",
-          "label": "Baidu Qianfan: CoBuddy (free)"
         },
         {
           "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
@@ -275,8 +287,8 @@
           "label": "Poolside: Laguna M.1 (free)"
         },
         {
-          "id": "deepseek/deepseek-v4-flash:free",
-          "label": "DeepSeek: DeepSeek V4 Flash (free)"
+          "id": "moonshotai/kimi-k2.6:free",
+          "label": "MoonshotAI: Kimi K2.6 (free)"
         },
         {
           "id": "google/gemma-4-26b-a4b-it:free",
@@ -287,20 +299,12 @@
           "label": "Google: Gemma 4 31B (free)"
         },
         {
-          "id": "arcee-ai/trinity-large-thinking:free",
-          "label": "Arcee AI: Trinity Large Thinking (free)"
-        },
-        {
           "id": "google/lyria-3-pro-preview",
           "label": "Google: Lyria 3 Pro Preview (free)"
         },
         {
           "id": "google/lyria-3-clip-preview",
           "label": "Google: Lyria 3 Clip Preview (free)"
-        },
-        {
-          "id": "minimax/minimax-m2.5:free",
-          "label": "MiniMax: MiniMax M2.5 (free)"
         },
         {
           "id": "openrouter/free",
@@ -365,5 +369,5 @@
       ]
     }
   ],
-  "_webui_version": "v0.51.74"
+  "_webui_version": "v0.51.210"
 }

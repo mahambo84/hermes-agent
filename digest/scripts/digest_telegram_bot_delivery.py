@@ -42,8 +42,6 @@ def deliver_parts_via_bot_api(
         path = tmpdir / f"{idem_prefix}_{stamp}_{idx}.txt"
         path.write_text(part, encoding="utf-8")
         key = f"{idem_prefix}-{stamp}-{idx}"
-        if force:
-            key = f"{key}-force-{int(time.time())}"
         proc = subprocess.run(
             [
                 sys.executable,
@@ -55,8 +53,16 @@ def deliver_parts_via_bot_api(
             ],
             cwd=str(hermes_home),
             env=os.environ.copy(),
+            capture_output=True,
+            text=True,
             check=False,
         )
+        combined = f"{proc.stdout or ''}{proc.stderr or ''}"
+        if "idempotent_skip" in combined:
+            print(
+                f"WARN telegram publish skipped duplicate part {idx} key={key}",
+                file=sys.stderr,
+            )
         if proc.returncode != 0:
             return idx, f"telegram_bot_api part {idx} rc={proc.returncode}"
         sent = idx + 1

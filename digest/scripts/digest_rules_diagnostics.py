@@ -73,6 +73,23 @@ def diagnose_style_metrics(blocks: dict[str, Any]) -> dict[str, Any]:
         return {"error": str(exc), "warnings": []}
 
 
+def diagnose_text_linter(blocks: dict[str, Any]) -> dict[str, Any]:
+    try:
+        from digest_text_linter import lint_blocks_payload  # noqa: WPS433
+
+        return lint_blocks_payload(blocks)
+    except Exception as exc:  # noqa: BLE001
+        return {"error": str(exc), "alerts": []}
+
+
+def diagnose_style_examples(blocks: dict[str, Any]) -> dict[str, Any]:
+    alerts = blocks.get("rag_alerts") or []
+    if not isinstance(alerts, list):
+        alerts = []
+    used = [a for a in alerts if isinstance(a, str) and "style_examples_used:" in a]
+    return {"count": len(used), "items": used[:20]}
+
+
 def diagnose_rules() -> dict[str, Any]:
     try:
         from lint_style_rules import lint_rules  # noqa: WPS433
@@ -113,6 +130,10 @@ def run_diagnostics(
         report["rag"] = diagnose_rag(blocks)
     if "style_metrics" in stages or "all" in stages:
         report["style_metrics"] = diagnose_style_metrics(blocks)
+    if "text_linter" in stages or "all" in stages:
+        report["text_linter"] = diagnose_text_linter(blocks)
+    if "style_examples" in stages or "all" in stages:
+        report["style_examples_used"] = diagnose_style_examples(blocks)
     if "rules" in stages or "all" in stages:
         report["rules_lint"] = diagnose_rules()
 
@@ -125,6 +146,9 @@ def run_diagnostics(
     lint = report.get("rules_lint") or {}
     if lint.get("blockers"):
         recs.append("Исправить blockers lint_style_rules перед выпуском.")
+    tl = report.get("text_linter") or {}
+    if tl.get("alert_count", 0) > 0:
+        recs.append("Запустить digest_block_regen или исправить text_linter alerts.")
     report["recommendations"] = recs
     return report
 

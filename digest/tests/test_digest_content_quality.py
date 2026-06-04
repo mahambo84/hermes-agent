@@ -370,15 +370,14 @@ class DigestContentQualityTests(unittest.TestCase):
             else:
                 os.environ["DIGEST_BLOCK_KEEP_MIN_SIGNIFICANCE"] = prev_keep
 
-    def test_group_assessment_variants_merges_split_rows(self) -> None:
+    def test_group_assessment_variants_keeps_split_rows_separate(self) -> None:
         items = [
             {"news_id": "ev_x__v0", "thesis": "Первая часть события.", "significance_1_10": 8},
             {"news_id": "ev_x__v1", "thesis": "Вторая часть события.", "significance_1_10": 7},
         ]
         out = group_assessment_variants(items)
-        self.assertEqual(len(out), 1)
-        self.assertIn("variant_theses", out[0])
-        self.assertEqual(len(out[0]["variant_theses"]), 2)
+        self.assertEqual(len(out), 2)
+        self.assertNotIn("variant_theses", out[0])
 
     def test_africa_humanitarian_low_sig(self) -> None:
         prev = os.environ.get("DIGEST_AFRICA_HUMANITARIAN_MIN_SIG")

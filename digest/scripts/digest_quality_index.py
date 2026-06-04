@@ -131,32 +131,54 @@ def _truthy(name: str, default: str = "0") -> bool:
     return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
 
 
+def _global_style_any_region() -> bool:
+    return _truthy("DIGEST_QUALITY_GLOBAL_STYLE_ANYREGION", "1")
+
+
+def _region_match(entry_region: str, *, region_id: str, quality: str) -> bool:
+    er = str(entry_region or "")
+    rid = str(region_id or "")
+    if not rid:
+        return True
+    if er in ("global", "*"):
+        if quality == "bad":
+            return True
+        return _global_style_any_region()
+    return er == rid
+
+
+def _min_score_for_retrieval(*, for_examples: bool) -> float:
+    if for_examples:
+        try:
+            return float(os.environ.get("DIGEST_QUALITY_STYLE_EXAMPLES_MIN_SCORE", "0.08"))
+        except ValueError:
+            return 0.08
+    try:
+        return float(os.environ.get("DIGEST_QUALITY_RETRIEVE_MIN_SCORE", "0.15"))
+    except ValueError:
+        return 0.15
+
+
 def retrieve_similar(
     text: str,
     *,
     region_id: str,
     quality: str = "gold",
     top_k: int = 2,
+    min_score: float | None = None,
+    for_examples: bool = False,
 ) -> list[dict[str, Any]]:
     index = load_index()
-    def _region_match(entry_region: str) -> bool:
-        er = str(entry_region or "")
-        rid = str(region_id or "")
-        if not rid:
-            return True
-        if er in ("global", "*"):
-            return quality == "bad"
-        return er == rid
-
     candidates = [
         e
         for e in index.get("entries") or []
         if isinstance(e, dict)
         and e.get("quality") == quality
-        and _region_match(str(e.get("region_id") or ""))
+        and _region_match(str(e.get("region_id") or ""), region_id=region_id, quality=quality)
     ]
     if not candidates:
         return []
+    threshold = min_score if min_score is not None else _min_score_for_retrieval(for_examples=for_examples)
     query_emb = _embed_text(text) if _truthy("DIGEST_QUALITY_INDEX_EMBEDDINGS", "1") else None
     q_tokens = _token_set(text)
     scored: list[tuple[float, dict[str, Any]]] = []
@@ -168,7 +190,7 @@ def retrieve_similar(
             score = _jaccard(q_tokens, _token_set(str(entry.get("text") or "")))
         scored.append((score, entry))
     scored.sort(key=lambda x: -x[0])
-    return [e for s, e in scored[:top_k] if s > 0.15]
+    return [e for s, e in scored[:top_k] if s >= threshold]
 
 
 def _rag_severity() -> str:

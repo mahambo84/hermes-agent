@@ -20,18 +20,18 @@
       "schedule_display": "30 5 * * *",
       "repeat": {
         "times": null,
-        "completed": 47
+        "completed": 53
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.854707+03:00",
-      "next_run_at": "2026-05-30T05:30:00+03:00",
-      "last_run_at": "2026-05-28T09:20:17.723001+03:00",
-      "last_status": "ok",
-      "last_error": null,
-      "last_delivery_error": "delivery error: Email send failed: Connection unexpectedly closed",
+      "next_run_at": "2026-06-05T05:30:00+03:00",
+      "last_run_at": "2026-06-04T06:59:19.255727+03:00",
+      "last_status": "error",
+      "last_error": "Digest pipeline incomplete and editorial_chain is missing or stale; publish agent skipped to avoid delivering cached digest.",
+      "last_delivery_error": "email: delivery error: Email send failed: Connection unexpectedly closed",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -57,15 +57,15 @@
       "schedule_display": "45 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 19
+        "completed": 25
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-08T22:00:00+03:00",
-      "next_run_at": "2026-05-30T04:45:00+03:00",
-      "last_run_at": "2026-05-29T04:55:53.380703+03:00",
+      "next_run_at": "2026-06-05T04:45:00+03:00",
+      "last_run_at": "2026-06-04T04:46:20.237314+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -94,18 +94,18 @@
       "schedule_display": "30 17 * * *",
       "repeat": {
         "times": null,
-        "completed": 34
+        "completed": 41
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.858914+03:00",
-      "next_run_at": "2026-05-29T17:30:00+03:00",
-      "last_run_at": "2026-05-28T19:11:11.962742+03:00",
-      "last_status": "ok",
-      "last_error": null,
-      "last_delivery_error": "delivery error: Email send failed: Connection unexpectedly closed",
+      "next_run_at": "2026-06-05T17:30:00+03:00",
+      "last_run_at": "2026-06-04T19:07:52.225500+03:00",
+      "last_status": "error",
+      "last_error": "Digest pipeline incomplete and editorial_chain is missing or stale; publish agent skipped to avoid delivering cached digest.",
+      "last_delivery_error": "email: delivery error: Email send failed: Connection unexpectedly closed",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -131,18 +131,18 @@
       "schedule_display": "0 7 * * 1",
       "repeat": {
         "times": null,
-        "completed": 5
+        "completed": 6
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-26T22:48:00+03:00",
-      "next_run_at": "2026-06-01T07:00:00+03:00",
-      "last_run_at": "2026-05-25T09:03:42.940899+03:00",
-      "last_status": "ok",
-      "last_error": null,
-      "last_delivery_error": "delivery error: Email send failed: Connection unexpectedly closed",
+      "next_run_at": "2026-06-08T07:00:00+03:00",
+      "last_run_at": "2026-06-01T07:20:35.790729+03:00",
+      "last_status": "error",
+      "last_error": "Collect script finished but no fresh digest_blocks/editorial for direct delivery; publish agent skipped to avoid monolith rewrite.",
+      "last_delivery_error": "email: delivery error: Email send failed: Connection unexpectedly closed",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -206,15 +206,15 @@
       "schedule_display": "10 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 31
+        "completed": 37
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T16:11:47.068782+03:00",
-      "next_run_at": "2026-05-30T04:10:00+03:00",
-      "last_run_at": "2026-05-29T04:14:26.982819+03:00",
+      "next_run_at": "2026-06-05T04:10:00+03:00",
+      "last_run_at": "2026-06-04T04:11:31.179162+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -243,15 +243,15 @@
       "schedule_display": "0 5,17 * * *",
       "repeat": {
         "times": null,
-        "completed": 46
+        "completed": 59
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-07T19:25:58.350190+03:00",
-      "next_run_at": "2026-05-29T17:00:00+03:00",
-      "last_run_at": "2026-05-29T05:05:24.700561+03:00",
+      "next_run_at": "2026-06-05T05:00:00+03:00",
+      "last_run_at": "2026-06-04T17:04:58.708390+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -266,5 +266,5 @@
       "workdir": "/home/maksim/.hermes/scripts"
     }
   ],
-  "updated_at": "2026-05-29T05:30:25.054888+03:00"
+  "updated_at": "2026-06-04T19:07:52.227235+03:00"
 }

@@ -3,6 +3,11 @@ model:
   provider: lmstudio
   base_url: http://192.168.2.107:1234/v1
   context_length: 131072
+# LM Studio: idle TTL for API/JIT loads; single_chat_instance limits parallel Hermes/digest LLM calls.
+lmstudio:
+  idle_ttl_seconds: 0
+  single_chat_instance: true
+  max_inflight_requests: 1
 providers: {}
 fallback_providers: []
 credential_pool_strategies: {}
@@ -337,7 +342,7 @@ delegation:
   max_iterations: 50
   child_timeout_seconds: 600
   reasoning_effort: ''
-  max_concurrent_children: 3
+  max_concurrent_children: 1
   max_spawn_depth: 1
   orchestrator_enabled: true
   subagent_auto_approve: false
@@ -627,13 +632,13 @@ digest_pipeline:
     primary_never_llm_exclude_unless_explicit: true
     multi_domain_skip_verification_penalty: true
   llm_selection:
-    parallel_workers: 4
+    parallel_workers: 1
     batch_size: 4
     batch_timeout_sec: 180
     max_stage_sec: 1200
     needs_review_min_score: 0.5
   orchestrator:
-    parallel_workers: 2
+    parallel_workers: 1
   publication:
     max_chars: 10000
     min_sources_per_event: 2
@@ -668,7 +673,7 @@ digest_pipeline:
     enabled: true
     script: /home/maksim/.hermes/digest/scripts/assess_news_batched.py
     batch_size: 10
-    max_concurrent_children: 3
+    max_concurrent_children: 1
     timeout_seconds_per_batch: 90
     provider_chain:
     - lmstudio

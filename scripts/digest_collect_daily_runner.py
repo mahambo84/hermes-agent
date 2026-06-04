@@ -184,4 +184,37 @@ def _run_daily_slot_locked(slot_label: str) -> int:
         )
         return 2 if primary_rc != 0 else editorial_rc
     print("## DIGEST_PIPELINE_COMPLETE slot={}".format(slot_label), flush=True)
+    if _publish_after_pipeline_enabled():
+        pub_rc = _run_telegram_publish_after_pipeline()
+        print(f"## DIGEST_TELEGRAM_PUBLISH_AFTER_PIPELINE rc={pub_rc}", flush=True)
     return 0
+
+
+def _publish_after_pipeline_enabled() -> bool:
+    raw = os.environ.get("DIGEST_PUBLISH_AFTER_PIPELINE", "1").strip().lower()
+    return raw not in ("0", "false", "no", "off")
+
+
+def _run_telegram_publish_after_pipeline() -> int:
+    """Deliver fresh region blocks when collect finished successfully."""
+    publish_script = Path(__file__).resolve().parent / "digest_telegram_publish_direct.py"
+    if not publish_script.is_file():
+        print(f"## DIGEST_TELEGRAM_PUBLISH_SKIP missing={publish_script}", flush=True)
+        return 0
+    env = os.environ.copy()
+    env.setdefault("DIGEST_TELEGRAM_BOT_API", "1")
+    env.setdefault("DIGEST_PUBLISH_BY_REGION", "1")
+    proc = subprocess.run(
+        [sys.executable, str(publish_script)],
+        cwd=str(Path(__file__).resolve().parent.parent),
+        env=env,
+        check=False,
+    )
+    return int(proc.returncode)
+
+
+if __name__ == "__main__":
+    import sys
+
+    slot = os.environ.get("DIGEST_COLLECT_SLOT_LABEL", "daily")
+    raise SystemExit(run_daily_slot(slot))

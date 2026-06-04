@@ -4644,13 +4644,35 @@ def fetch_article_text(url: str) -> str:
     if not body:
         return ""
     text = body.decode("utf-8", errors="ignore")
-    plain = html_to_text(text)
+    try:
+        from digest_prose_sanitizer import extract_article_html_segment, sanitize_prose  # noqa: WPS433
+        from urllib.parse import urlparse
+
+        segment = extract_article_html_segment(text)
+        plain = html_to_text(segment)
+        host = urlparse(url).netloc or ""
+        plain = sanitize_prose(plain, url_host=host, source_url=url)
+    except ImportError:
+        plain = html_to_text(text)
     return plain[:6000]
 
 
-def build_thesis_from_article_text(article_text: str, fallback_title: str) -> str:
+def build_thesis_from_article_text(
+    article_text: str,
+    fallback_title: str,
+    *,
+    source_url: str = "",
+) -> str:
     text = normalize_text(article_text)
     title = normalize_text(fallback_title)
+    if not text:
+        return title
+    try:
+        from digest_prose_sanitizer import strip_fulltext_feed_chrome  # noqa: WPS433
+
+        text = strip_fulltext_feed_chrome(text, source_url=source_url)
+    except ImportError:
+        pass
     if not text:
         return title
 
@@ -5084,7 +5106,11 @@ def build_news_assessments(evidence_table: dict, source_snapshots: dict) -> dict
         requires_verification = bool(event.get("requires_verification")) or availability.get("overall_status") != "ok"
         assessment = {
             "news_id": event.get("event_id"),
-            "thesis": build_thesis_from_article_text(article_text, event.get("title", "")),
+            "thesis": build_thesis_from_article_text(
+                article_text,
+                event.get("title", ""),
+                source_url=str(event.get("source_url") or ""),
+            ),
             "significance_1_10": event.get("significance_1_10", 5),
             "novelty": event.get("novelty", "new_event"),
             "confidence": event.get("confidence", 0.5),

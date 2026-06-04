@@ -75,7 +75,7 @@ def main() -> int:
         if idx + 1 < len(assemble_ids):
             nxt = assemble_ids[idx + 1]
             next_label = REGION_LABELS.get(nxt, nxt)
-        text, used = _thesis_fallback(evs, limit=10)
+        text, used, bindings = _thesis_fallback(evs, limit=10, region_id=rid)
         text = polish_block_prose(
             text,
             rid,
@@ -86,18 +86,17 @@ def main() -> int:
         )
         if len(text.strip()) < 80:
             continue
-        blocks_out.append(
-            apply_language_fields(
-                {
-                    "id": rid,
-                    "label": label,
-                    "digest_text": text[:MAX_BLOCK_CHARS],
-                    "events_used": used,
-                    "event_count": len(evs),
-                },
-                text,
-            )
-        )
+        entry: dict = {
+            "id": rid,
+            "label": label,
+            "digest_text": text[:MAX_BLOCK_CHARS],
+            "events_used": used,
+            "event_count": len(evs),
+            "sources_ok": True,
+        }
+        if bindings:
+            entry["paragraph_bindings"] = bindings
+        blocks_out.append(apply_language_fields(entry, text))
 
     intro_text, intro_used = build_intro_from_block_leads(blocks_out)
     if not intro_text.strip():

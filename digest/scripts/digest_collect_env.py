@@ -291,6 +291,48 @@ def _apply_ingress_and_relevance_from_config(profile: Profile) -> None:
             "HERMES_LLM_NEEDS_REVIEW_MIN_SCORE",
             str(float(llm_sel["needs_review_min_score"])),
         )
+    _apply_lmstudio_from_config()
+
+
+def _load_hermes_root_config() -> dict:
+    try:
+        import yaml
+
+        cfg_path = HERMES_HOME / "config.yaml"
+        if cfg_path.is_file():
+            loaded = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
+            return loaded if isinstance(loaded, dict) else {}
+    except Exception:  # noqa: BLE001
+        pass
+    return {}
+
+
+def _apply_lmstudio_from_config() -> None:
+    """TTL и сериализация LM Studio для digest-скриптов (env для lmstudio_chat.py)."""
+    ls = _load_hermes_root_config().get("lmstudio")
+    if not isinstance(ls, dict):
+        ls = {}
+    try:
+        ttl = int(ls.get("idle_ttl_seconds", 0))
+    except (TypeError, ValueError):
+        ttl = 0
+    if ttl > 0:
+        os.environ["HERMES_LMSTUDIO_IDLE_TTL_SECONDS"] = str(ttl)
+    else:
+        os.environ.pop("HERMES_LMSTUDIO_IDLE_TTL_SECONDS", None)
+
+    single = ls.get("single_chat_instance", True)
+    if isinstance(single, str):
+        single = single.strip().lower() not in {"0", "false", "no", "off"}
+    if not single:
+        return
+
+    # * llm_selection.parallel_workers comes from digest_pipeline (config.yaml), not forced to 1.
+    # * LM Studio UI MAX concurrent predictions=1 queues inference; Hermes may run 2 selection batches.
+    os.environ["DIGEST_ORCHESTRATOR_PARALLEL_WORKERS"] = "1"
+    dp = _load_digest_pipeline_config()
+    assess = dp.get("assessment") if isinstance(dp.get("assessment"), dict) else {}
+    os.environ["HERMES_DIGEST_ASSESS_MAX_CONCURRENT"] = "1"
 
 
 def _apply_ingest_queue_from_config() -> None:
@@ -377,6 +419,13 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("DIGEST_BLOCK_MAX_DISCOURSE_CONNECTORS", "1")
     os.environ.setdefault("DIGEST_BLOCK_ONE_THESIS_PER_PARA", "1")
     os.environ.setdefault("DIGEST_EXPLODE_MULTI_TOPIC", "1")
+    os.environ.setdefault("DIGEST_INPUT_HYGIENE", "1")
+    os.environ.setdefault("DIGEST_SOURCES_STRICT", "1")
+    os.environ.setdefault("DIGEST_SOURCES_STRICT_RESOLVE_BASE", "1")
+    os.environ.setdefault("DIGEST_PRE_PUBLISH_CHECK", "1")
+    os.environ.setdefault("DIGEST_PUBLISH_GATE_STRICT", "1")
+    os.environ.setdefault("DIGEST_SOURCES_RELEVANCE_CHECK", "1")
+    os.environ.setdefault("DIGEST_SOURCES_RELEVANCE_ORDER", "0")
     os.environ.setdefault("DIGEST_INTRO_FROM_ASSESSMENTS", "1")
     os.environ.setdefault("DIGEST_OKSM_MIN_EVENTS_OWN_MESSAGE", "2")
     if not os.environ.get("DIGEST_OPS_TELEGRAM_CHAT_ID"):
@@ -396,6 +445,14 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
 
 def apply_llm_selection_defaults() -> None:
     """Общие дефолты LLM-selection (cron 05:30 / 17:30)."""
+    _apply_lmstudio_from_config()
+    dp = _load_digest_pipeline_config()
+    llm_sel = dp.get("llm_selection") if isinstance(dp.get("llm_selection"), dict) else {}
+    if llm_sel.get("parallel_workers") is not None:
+        os.environ.setdefault(
+            "HERMES_LLM_SELECTION_PARALLEL_WORKERS",
+            str(int(llm_sel["parallel_workers"])),
+        )
     os.environ.setdefault("HERMES_LLM_SELECTION_ENABLED", "1")
     os.environ.setdefault("HERMES_LLM_SELECTION_MAX_STAGE_SEC", "1200")
     os.environ.setdefault("HERMES_LLM_SELECTION_BATCH_SIZE", "4")

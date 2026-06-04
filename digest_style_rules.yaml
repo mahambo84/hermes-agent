@@ -332,7 +332,23 @@ region_routing_rules:
 paragraph_reject_patterns:
   - id: orphan_discussion_pronoun
     pattern: "^В ходе обсуждения\\s+(?:она|он|они)\\s+затронул"
-    regions: ["ukraine_line", "ukraine", "europe", "middle_east", "asia", "africa", "other_world"]
+    regions: ["ukraine_line", "ukraine", "europe", "middle_east", "asia", "africa", "other_world", "tails"]
+    severity: error
+  - id: orphan_pronoun_lead
+    pattern: "^(?:Она|Он)\\s+(?:написала|заявил[аи]?|сказал[аи]?)\\s*[:\\u2014-]"
+    regions: ["ukraine_line", "ukraine", "europe", "middle_east", "asia", "africa", "other_world", "tails", "russia"]
+    severity: error
+  - id: rt_site_chrome
+    pattern: "Search\\s+Menu|Канал\\s+RT\\s+на\\s+Telegram"
+    regions: ["*"]
+    severity: error
+  - id: orphan_demonstrative_kremlin
+    pattern: "^Кремль\\s+назвал\\s+этот\\s+акт"
+    regions: ["europe", "other_world", "russia_internal", "tails"]
+    severity: error
+  - id: tg_digest_boilerplate
+    pattern: "Ключевое\\s+за\\s+\\d{1,2}\\s+(?:январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)"
+    regions: ["*"]
     severity: error
   - id: cjk_chars
     pattern: "[\\u4e00-\\u9fff\\u3400-\\u4dbf\\uf900-\\ufaff]"
@@ -371,6 +387,10 @@ assessment_routing_policy:
   default_topic_class: military_political
   topic_classes: [military_political, domestic_soft, humanitarian, economic]
   pre_route_overrides:
+    - id: china_japan_nato_not_ukraine_line
+      if_thesis_matches: "(?:китай|пекин).*(?:япон|токио).*(?:нато|nsatu)"
+      unless_thesis_matches: "(?:всу|фаб|харьков|зеленск|мотострелков|оккуп|удар.*украин)"
+      force_primary_region: asia
     - id: asia_pacific_not_ukraine_line
       if_thesis_matches: "(?:азиатско[-\\s]?тихоокеан|тихоокеанск|япон\\w+\\s+милитариз)"
       unless_thesis_matches: "(?:украин|всу|зеленск|киев|донбасс|gripen|азов)"

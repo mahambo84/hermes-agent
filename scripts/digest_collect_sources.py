@@ -39,4 +39,21 @@ if __name__ == "__main__":
 
     run_assemble_digest()
     mode = os.environ.get("HERMES_DIGEST_MODE", "daily")
-    run_post_assemble(mode=mode)
+    primary_rc, editorial_rc = run_post_assemble(mode=mode)
+    if primary_rc != 0 or editorial_rc != 0:
+        print(
+            f"## DIGEST_PIPELINE_DEGRADED primary_rc={primary_rc} editorial_rc={editorial_rc}",
+            flush=True,
+        )
+        raise SystemExit(2 if primary_rc != 0 else editorial_rc)
+
+    print("## DIGEST_PIPELINE_COMPLETE profile=daily_ondemand", flush=True)
+    from digest_collect_daily_runner import (  # noqa: E402
+        _publish_after_pipeline_enabled,
+        _run_telegram_publish_after_pipeline,
+    )
+
+    if _publish_after_pipeline_enabled():
+        pub_rc = _run_telegram_publish_after_pipeline()
+        print(f"## DIGEST_TELEGRAM_PUBLISH_AFTER_PIPELINE rc={pub_rc}", flush=True)
+        raise SystemExit(pub_rc if pub_rc else 0)

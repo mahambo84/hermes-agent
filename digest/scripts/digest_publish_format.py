@@ -26,8 +26,23 @@ META_LINE_PATTERNS = (
 )
 MIN_THESIS_MATCH_TOKENS = 2
 MIN_BODY_ROW_OVERLAP = 2
+MIN_SOURCE_PARAGRAPH_OVERLAP = 2
+MIN_SOURCE_COVERAGE_RATIO = 0.5
 CONTEXT_CHARS_BEFORE_CITE = 900
+_SELF_PROMO_URL_RE = re.compile(r"t\.me/TumanMir|/TumanMir/", re.I)
 # * Weak tokens that appear in many theses and break fuzzy matching.
+def _truthy_env(name: str, default: str = "0") -> bool:
+    return os.environ.get(name, default).strip().lower() in ("1", "true", "yes", "on")
+
+
+def sources_strict_enabled() -> bool:
+    return _truthy_env("DIGEST_SOURCES_STRICT", "1")
+
+
+def sources_strict_resolve_base_enabled() -> bool:
+    return _truthy_env("DIGEST_SOURCES_STRICT_RESOLVE_BASE", "1")
+
+
 GENERIC_MATCH_TOKENS = frozenset(
     {
         "trump",
@@ -139,6 +154,124 @@ def _latest_pipeline_run_dir(runtime: Path) -> Path | None:
     return candidates[0][1]
 
 
+def _is_self_promo_url(url: str) -> bool:
+    return bool(_SELF_PROMO_URL_RE.search(str(url or "")))
+
+
+def _filter_self_promo_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [row for row in rows if not _is_self_promo_url(str(row.get("url") or ""))]
+
+
+def _assessment_row_from_item(
+    news_id: str,
+    item: dict[str, Any],
+    *,
+    event_url: str = "",
+) -> dict[str, Any] | None:
+    thesis = str(item.get("thesis") or item.get("title") or "").strip()
+    url = _primary_citation_url(item) or str(event_url or item.get("source_url") or "").strip()
+    if not url:
+        return None
+    if not thesis:
+        thesis = url[:120]
+    return {
+        "news_id": str(item.get("news_id") or news_id),
+        "thesis": thesis,
+        "url": url,
+        "tokens": _token_set(thesis),
+        "significance": int(item.get("significance_1_10", 0) or 0),
+    }
+
+
+def _load_pipeline_item(
+    run_dir: Path,
+    event_id: str,
+) -> dict[str, Any] | None:
+    final_path = run_dir / "items" / str(event_id) / "final_assessment.json"
+    if not final_path.is_file():
+        return None
+    try:
+        item = json.loads(final_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError):
+        return None
+    if not isinstance(item, dict):
+        return None
+    event_url = ""
+    event_in = run_dir / "items" / str(event_id) / "event_in.json"
+    if event_in.is_file():
+        try:
+            ev = json.loads(event_in.read_text(encoding="utf-8"))
+            event_url = str(ev.get("source_url") or "").strip()
+        except (json.JSONDecodeError, OSError):
+            pass
+    return _assessment_row_from_item(str(event_id), item, event_url=event_url)
+
+
+def resolve_source_rows_for_order(
+    order: list[str],
+    rows: list[dict[str, Any]] | None = None,
+    *,
+    hermes_home: Path | None = None,
+) -> list[dict[str, Any]]:
+    """
+    Resolve citation URLs for events_used order (exact id, then base pipeline id).
+    Never adds unrelated rows — strict list only.
+    """
+    from digest_content_quality import assessment_base_id  # noqa: WPS433
+
+    root = hermes_home or get_hermes_home()
+    if rows is None:
+        catalog = load_assessment_rows(root)
+        pipeline = load_pipeline_assessment_rows(root)
+        by_id: dict[str, dict[str, Any]] = {}
+        for row in catalog + pipeline:
+            nid = str(row.get("news_id") or "")
+            if nid:
+                by_id[nid] = row
+        rows = list(by_id.values())
+
+    by_id = {str(r.get("news_id") or ""): r for r in rows if r.get("news_id")}
+    run_dir = _latest_pipeline_run_dir(root / "digest" / "runtime")
+    ordered: list[dict[str, Any]] = []
+    seen_urls: set[str] = set()
+
+    for nid in order:
+        nid = str(nid).strip()
+        if not nid:
+            continue
+        row = by_id.get(nid)
+        if not row and sources_strict_resolve_base_enabled():
+            base = assessment_base_id(nid)
+            if base and base != nid:
+                row = by_id.get(base)
+                if not row and run_dir is not None:
+                    loaded = _load_pipeline_item(run_dir, base)
+                    if loaded:
+                        row = loaded
+                        by_id[base] = loaded
+        if not row and run_dir is not None:
+            base = assessment_base_id(nid)
+            loaded = _load_pipeline_item(run_dir, base or nid)
+            if loaded:
+                row = loaded
+        if not row:
+            continue
+        url = str(row.get("url") or "").strip()
+        if not url or url in seen_urls or _is_self_promo_url(url):
+            continue
+        ordered.append(
+            {
+                "news_id": nid,
+                "thesis": str(row.get("thesis") or ""),
+                "url": url,
+                "tokens": row.get("tokens") or _token_set(str(row.get("thesis") or "")),
+                "significance": int(row.get("significance") or 0),
+            }
+        )
+        seen_urls.add(url)
+    return ordered
+
+
 def load_pipeline_assessment_rows(hermes_home: Path | None = None) -> list[dict[str, Any]]:
     """Rows from latest finished orchestrator run (thesis + URL per event_id)."""
     root = hermes_home or get_hermes_home()
@@ -185,7 +318,7 @@ def load_pipeline_assessment_rows(hermes_home: Path | None = None) -> list[dict[
                 "significance": int(item.get("significance_1_10", 0) or 0),
             }
         )
-    return rows
+    return _filter_self_promo_rows(rows)
 
 
 def _primary_citation_url(item: dict[str, Any]) -> str:
@@ -227,7 +360,7 @@ def load_assessment_rows(hermes_home: Path | None = None) -> list[dict[str, Any]
                 "significance": int(item.get("significance_1_10", 0) or 0),
             }
         )
-    return rows
+    return _filter_self_promo_rows(rows)
 
 
 def load_assembled_event_order(hermes_home: Path | None = None) -> list[str]:
@@ -349,7 +482,7 @@ def _resolve_assessment_rows(
     assessment_rows: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     if assessment_rows is not None:
-        return assessment_rows
+        return _filter_self_promo_rows(assessment_rows)
     rows = load_pipeline_assessment_rows(hermes_home)
     if not rows:
         rows = load_assessment_rows(hermes_home)
@@ -368,6 +501,81 @@ def _resolve_assessment_rows(
     return rows
 
 
+def _url_domain(url: str) -> str:
+    low = (url or "").lower()
+    if "://" in low:
+        low = low.split("://", 1)[1]
+    return low.split("/", 1)[0] if low else ""
+
+
+def validate_block_sources_relevance(
+    block_text: str,
+    source_rows: list[dict[str, Any]],
+) -> tuple[bool, list[str]]:
+    """
+    Check that numbered sources overlap block prose (per-paragraph coverage).
+    Returns (ok, alerts).
+    """
+    import os
+
+    if not source_rows:
+        return True, []
+    paragraphs = [p.strip() for p in (block_text or "").split("\n\n") if p.strip()]
+    if not paragraphs:
+        return True, []
+
+    matched_paras: set[int] = set()
+    irrelevant: list[str] = []
+    for row in source_rows:
+        url = str(row.get("url") or "").strip()
+        row_tokens = row.get("tokens") or _token_set(str(row.get("thesis") or ""))
+        best_overlap = 0
+        best_idx = -1
+        for idx, para in enumerate(paragraphs):
+            overlap = len(_token_set(para) & row_tokens)
+            if overlap > best_overlap:
+                best_overlap = overlap
+                best_idx = idx
+        if best_overlap >= MIN_SOURCE_PARAGRAPH_OVERLAP and best_idx >= 0:
+            matched_paras.add(best_idx)
+        elif url:
+            irrelevant.append(_url_domain(url) or url[:40])
+
+    coverage = len(matched_paras) / max(1, len(paragraphs))
+    min_ratio = MIN_SOURCE_COVERAGE_RATIO
+    try:
+        min_ratio = float(os.environ.get("DIGEST_SOURCES_MIN_COVERAGE", str(MIN_SOURCE_COVERAGE_RATIO)))
+    except ValueError:
+        pass
+    alerts: list[str] = []
+    for dom in irrelevant[:5]:
+        if dom:
+            alerts.append(f"source_irrelevant:{dom}")
+    if coverage < min_ratio:
+        alerts.append(f"sources_low_coverage:{coverage:.2f}")
+    ok = coverage >= min_ratio and not irrelevant
+    if os.environ.get("DIGEST_SOURCES_RELEVANCE_WARN_ONLY", "0").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    ):
+        ok = True
+    return ok, alerts
+
+
+def _order_rows_by_body_relevance(
+    rows: list[dict[str, Any]],
+    body: str,
+) -> list[dict[str, Any]]:
+    """Sort source rows by token overlap with full block body (best match first)."""
+    if not body.strip() or not rows:
+        return rows
+    scored = [( _score_thesis_for_context(body, row), row) for row in rows]
+    scored.sort(key=lambda t: t[0], reverse=True)
+    return [row for score, row in scored if score > 0] or [row for _, row in scored]
+
+
 def _order_rows_for_sources(
     rows: list[dict[str, Any]],
     assembled_order: list[str],
@@ -383,8 +591,19 @@ def _order_rows_for_sources(
     seen_urls: set[str] = set()
     seen_ids: set[str] = set()
 
+    strict_mode = sources_strict_enabled()
+
     for nid in assembled_order:
         row = by_id.get(nid)
+        if not row and strict_mode and sources_strict_resolve_base_enabled():
+            try:
+                from digest_content_quality import assessment_base_id  # noqa: WPS433
+
+                base = assessment_base_id(str(nid))
+                if base:
+                    row = by_id.get(base)
+            except ImportError:
+                pass
         if not row:
             continue
         url = str(row.get("url") or "").strip()
@@ -395,6 +614,18 @@ def _order_rows_for_sources(
         seen_ids.add(nid)
 
     if strict_order_only:
+        if strict_mode:
+            return ordered
+        if body.strip() and os.environ.get("DIGEST_SOURCES_RELEVANCE_ORDER", "0").strip().lower() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        ):
+            return _order_rows_by_body_relevance(ordered, body)
+        return ordered
+
+    if strict_mode and assembled_order:
         return ordered
 
     rest = sorted(
@@ -529,6 +760,8 @@ def load_blocks_artifact(hermes_home: Path | None = None) -> dict[str, Any]:
 
 def _is_template_rf_conclusion(text: str) -> bool:
     low = (text or "").lower()
+    if "требует уточнения первичных источников" in low:
+        return True
     if "сохраняется повышенная турбулентность" in low and "мониторинг первичных источников" in low:
         return True
     try:
@@ -540,8 +773,10 @@ def _is_template_rf_conclusion(text: str) -> bool:
 
 
 def _block_publishable(block: dict[str, Any]) -> bool:
-    """Skip blocks that failed Russian language guard."""
+    """Skip blocks that failed Russian language guard or lint blockers."""
     if block.get("language_ok") is False:
+        return False
+    if block.get("sources_ok") is False:
         return False
     text = strip_inline_citation_markers(str(block.get("digest_text") or "")).strip()
     if not text:
@@ -549,6 +784,33 @@ def _block_publishable(block: dict[str, Any]) -> bool:
     if str(block.get("id") or "") == "rf_conclusion" or str(block.get("label") or "") == "ЗАКЛЮЧЕНИЕ":
         if _is_template_rf_conclusion(text):
             return False
+    if os.environ.get("DIGEST_PUBLISH_LINT_BLOCK", "1").strip().lower() in (
+        "1",
+        "true",
+        "yes",
+        "on",
+    ):
+        try:
+            from digest_text_linter import lint_block  # noqa: WPS433
+
+            alerts = lint_block(block)
+            hard_prefixes = (
+                "delegate_failure:",
+                "cross_region:",
+                "self_promo:",
+                "meta_phrase:",
+            )
+            if any(any(a.startswith(prefix) for prefix in hard_prefixes) for a in alerts):
+                return False
+        except ImportError:
+            pass
+        try:
+            from digest_content_quality import is_delegate_failure_paragraph  # noqa: WPS433
+
+            if is_delegate_failure_paragraph(text):
+                return False
+        except ImportError:
+            pass
     return True
 
 
@@ -575,17 +837,68 @@ def _append_block_message(
     if not body:
         return
     sources: str | None = None
-    if attach_sources:
+    if attach_sources and block.get("sources_ok") is not False:
         used = block.get("events_used") or []
         order = [str(x) for x in used if x] if isinstance(used, list) else []
         exclude = published_urls if published_urls is not None else None
+        bindings = block.get("paragraph_bindings")
+        if isinstance(bindings, list) and bindings:
+            block_rows = []
+            for b in bindings:
+                if not isinstance(b, dict):
+                    continue
+                url = str(b.get("source_url") or "").strip()
+                nid = str(b.get("news_id") or "").strip()
+                if url and nid:
+                    block_rows.append(
+                        {
+                            "news_id": nid,
+                            "url": url,
+                            "thesis": str(b.get("thesis") or ""),
+                            "tokens": _token_set(str(b.get("thesis") or "")),
+                            "significance": 0,
+                        }
+                    )
+            if not order:
+                order = [str(b.get("news_id")) for b in bindings if isinstance(b, dict) and b.get("news_id")]
+        elif sources_strict_enabled() and order:
+            block_rows = resolve_source_rows_for_order(order, rows, hermes_home=hermes_home)
+        else:
+            block_rows = rows
+            if order:
+                order_set = set(order)
+                block_rows = [r for r in rows if str(r.get("news_id") or "") in order_set]
+            if os.environ.get("DIGEST_SOURCES_RELEVANCE_CHECK", "0").strip().lower() in (
+                "1",
+                "true",
+                "yes",
+                "on",
+            ) and not sources_strict_enabled():
+                ok, _alerts = validate_block_sources_relevance(text, block_rows)
+                if not ok:
+                    relevant_rows: list[dict[str, Any]] = []
+                    paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
+                    for row in block_rows:
+                        row_tokens = row.get("tokens") or _token_set(str(row.get("thesis") or ""))
+                        for para in paragraphs:
+                            if len(_token_set(para) & row_tokens) >= MIN_SOURCE_PARAGRAPH_OVERLAP:
+                                relevant_rows.append(row)
+                                break
+                    block_rows = relevant_rows
+        paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
+        if sources_strict_enabled() and order and len(block_rows) < max(1, len(paragraphs)):
+            block["sources_ok"] = False
+            block_rows = block_rows or []
         sources = build_sources_block(
             hermes_home=hermes_home,
-            assessment_rows=rows,
+            assessment_rows=block_rows,
             events_used_order=order,
             exclude_urls=exclude,
         )
-        if sources.strip() and published_urls is not None:
+        if sources_strict_enabled() and order and not sources.strip():
+            block["sources_ok"] = False
+            sources = None
+        if sources and sources.strip() and published_urls is not None:
             for line in sources.splitlines():
                 if line.startswith("[") and "http" in line:
                     url = line.split("]", 1)[1].strip().split(" (", 1)[0].strip()

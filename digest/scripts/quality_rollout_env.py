@@ -11,6 +11,8 @@ CONFIG_DIR = HERMES_HOME / "digest" / "config"
 BASELINE_ENV = CONFIG_DIR / "quality_rollout_baseline.env"
 PHASE_ENVS = {
     1: CONFIG_DIR / "quality_rollout_v12_phase1.env",
+    2: CONFIG_DIR / "quality_rollout_v12_phase2.env",
+    3: CONFIG_DIR / "quality_rollout_v12_phase3.env",
 }
 
 
@@ -53,13 +55,14 @@ def apply_baseline(*, override: bool = True) -> list[str]:
 
 
 def apply_rollout_phase(phase: int, *, override: bool = True) -> list[str]:
-    path = PHASE_ENVS.get(phase)
-    if path is None:
+    if phase not in PHASE_ENVS:
         raise ValueError(f"Unknown rollout phase: {phase}")
     os.environ["DIGEST_QUALITY_ROLLOUT_ACTIVE"] = "1"
     os.environ["DIGEST_QUALITY_ROLLOUT_PHASE"] = str(phase)
     keys = apply_env_file(BASELINE_ENV, override=override)
-    keys.extend(apply_env_file(path, override=override))
+    for p in range(1, phase + 1):
+        path = PHASE_ENVS[p]
+        keys.extend(apply_env_file(path, override=override))
     return keys
 
 
