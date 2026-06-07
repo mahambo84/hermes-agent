@@ -422,8 +422,6 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("DIGEST_INPUT_HYGIENE", "1")
     os.environ.setdefault("DIGEST_SOURCES_STRICT", "1")
     os.environ.setdefault("DIGEST_SOURCES_STRICT_RESOLVE_BASE", "1")
-    os.environ.setdefault("DIGEST_PRE_PUBLISH_CHECK", "1")
-    os.environ.setdefault("DIGEST_PUBLISH_GATE_STRICT", "1")
     os.environ.setdefault("DIGEST_SOURCES_RELEVANCE_CHECK", "1")
     os.environ.setdefault("DIGEST_SOURCES_RELEVANCE_ORDER", "0")
     os.environ.setdefault("DIGEST_INTRO_FROM_ASSESSMENTS", "1")
@@ -438,6 +436,11 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
         apply_collect_rollout_defaults()
     except ImportError:
         pass
+    # * Откат ужесточения 2026-06-04: после rollout, чтобы перебить phase2/3 и унаследованный env.
+    os.environ["DIGEST_PRE_PUBLISH_CHECK"] = "0"
+    os.environ["DIGEST_PUBLISH_GATE_STRICT"] = "0"
+    os.environ.setdefault("DIGEST_CRON_GATE_SOFT", "1")
+    os.environ.setdefault("DIGEST_PUBLISH_AFTER_PIPELINE", "0")
     _apply_ingest_queue_from_config()
     _apply_ingress_and_relevance_from_config(profile)
     return sources

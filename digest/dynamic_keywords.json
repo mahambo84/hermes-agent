@@ -1,19 +1,28 @@
 {
-  "version": "2026.05.21",
-  "last_updated": "2026-06-03T04:45:57.609416",
+  "version": "2026.06.07",
+  "last_updated": "2026-06-07T04:50:00",
   "sources": {
     "newsnow": {
       "url": "https://www.newsnow.co.uk/",
       "status": "success",
       "topics_collected": [
-        "NewsNow US",
-        "NewsNow Nigeria",
-        "NewsNow România",
-        "NewsNow US",
-        "NewsNow Nigeria",
-        "NewsNow România",
-        "NewsNow Canada",
-        "NewsNow Australia"
+        "Ukraine",
+        "Iran",
+        "US/Iran",
+        "Military (World)",
+        "North Korea",
+        "Belarus",
+        "Israel",
+        "Palestine",
+        "Gaza",
+        "West Bank",
+        "World Conflicts",
+        "Donald Trump",
+        "Pete Hegseth",
+        "Kim Jong-un",
+        "Xi Jinping",
+        "J.D. Vance",
+        "Keir Starmer"
       ]
     },
     "tass": {
@@ -22,6 +31,50 @@
       "topics_collected": []
     }
   },
-  "keywords": [],
-  "categories": {}
+  "keywords": [
+    "Ukraine",
+    "Иран",
+    "США-Иран",
+    "Военные события",
+    "Северная Корея",
+    "Беларусь",
+    "Израиль",
+    "Палестина",
+    "Газа",
+    "Западный берег",
+    "Мировые конфликты",
+    "Дональд Трамп",
+    "Пет Хегсетх",
+    "Ким Чен Ын",
+    "Си Цзиньпин",
+    "Дж.Д. Ванс",
+    "Кир Стармер"
+  ],
+  "categories": {
+    "military_conflicts": [
+      "Ukraine",
+      "Military (World)",
+      "World Conflicts",
+      "North Korea",
+      "Iran",
+      "Israel",
+      "Palestine",
+      "Gaza",
+      "West Bank"
+    ],
+    "geopolitical_figures": [
+      "Donald Trump",
+      "Pete Hegseth",
+      "Kim Jong-un",
+      "Xi Jinping",
+      "J.D. Vance",
+      "Keir Starmer"
+    ],
+    "regional_tensions": [
+      "US/Iran",
+      "Belarus",
+      "North Korea",
+      "Iran"
+    ]
+  }
 }

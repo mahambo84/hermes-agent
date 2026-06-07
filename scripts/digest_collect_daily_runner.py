@@ -8,6 +8,7 @@ import os
 import runpy
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -77,6 +78,65 @@ def orchestrator_completed_ok(*, since_epoch: float | None = None) -> bool:
     return done > 0
 
 
+_COLLECT_HEARTBEAT_INTERVAL_SEC = 150
+
+
+def _run_collect_sources_with_heartbeat(
+    *,
+    collect_script: str,
+    collect_log: Path,
+    slot_label: str,
+) -> int:
+    """Run collect_sources with cron-visible stdout heartbeats during long silent stages."""
+    stop_event = threading.Event()
+    started = time.time()
+    last_log_size = 0
+
+    def _heartbeat_loop() -> None:
+        nonlocal last_log_size
+        while not stop_event.wait(_COLLECT_HEARTBEAT_INTERVAL_SEC):
+            elapsed = int(time.time() - started)
+            log_growth = 0
+            try:
+                log_growth = max(0, collect_log.stat().st_size - last_log_size)
+                last_log_size = collect_log.stat().st_size
+            except OSError:
+                pass
+            print(
+                f"## DIGEST_COLLECT_HEARTBEAT slot={slot_label} elapsed_sec={elapsed} "
+                f"log_growth_bytes={log_growth}",
+                flush=True,
+            )
+
+    heartbeat = threading.Thread(target=_heartbeat_loop, name="digest-collect-heartbeat", daemon=True)
+    try:
+        with collect_log.open("a", encoding="utf-8") as collect_out:
+            collect_out.write(
+                f"\n## COLLECT_STDOUT slot={slot_label} started={time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime())}\n"
+            )
+            collect_out.flush()
+            try:
+                last_log_size = collect_log.stat().st_size
+            except OSError:
+                last_log_size = 0
+            heartbeat.start()
+            proc = subprocess.Popen(
+                [sys.executable, collect_script],
+                stdout=collect_out,
+                stderr=subprocess.STDOUT,
+            )
+            rc = proc.wait()
+    except Exception:
+        import traceback
+
+        traceback.print_exc(file=sys.stderr)
+        return 1
+    finally:
+        stop_event.set()
+        heartbeat.join(timeout=5)
+    return int(rc)
+
+
 def run_daily_slot(slot_label: str) -> int:
     sys.path.insert(0, str(_SCRIPTS))
     from digest_pipeline_lock import (  # noqa: WPS433
@@ -125,26 +185,15 @@ def _run_daily_slot_locked(slot_label: str) -> int:
 
     collect_script = str(_SCRIPTS / "collect_sources.py")
     collect_log = _RUNTIME / "collect_sources_stdout_latest.log"
-    try:
-        with collect_log.open("a", encoding="utf-8") as collect_out:
-            collect_out.write(
-                f"\n## COLLECT_STDOUT slot={slot_label} started={time.strftime('%Y-%m-%dT%H:%MZ', time.gmtime())}\n"
-            )
-            collect_out.flush()
-            subprocess.run(
-                [sys.executable, collect_script],
-                check=True,
-                stdout=collect_out,
-                stderr=subprocess.STDOUT,
-            )
-    except subprocess.CalledProcessError as exc:
-        print(f"collect_sources exited with code {exc.returncode}", file=sys.stderr, flush=True)
-        return int(exc.returncode)
-    except Exception:
-        import traceback
-
-        traceback.print_exc(file=sys.stderr)
-        return 1
+    collect_rc = _run_collect_sources_with_heartbeat(
+        collect_script=collect_script,
+        collect_log=collect_log,
+        slot_label=slot_label,
+    )
+    if collect_rc != 0:
+        if collect_rc > 0:
+            print(f"collect_sources exited with code {collect_rc}", file=sys.stderr, flush=True)
+        return int(collect_rc)
 
     mode = os.environ.get("HERMES_DIGEST_MODE", "daily")
     orch_argv = [

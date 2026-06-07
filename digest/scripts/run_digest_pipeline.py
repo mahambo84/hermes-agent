@@ -414,9 +414,12 @@ def _infer_daily_slot() -> str:
     hour = int(local_now.hour)
     minute = int(local_now.minute)
     total_min = hour * 60 + minute
-    morning_target = 5 * 60 + 30
+    morning_target = 4 * 60
+    legacy_morning_target = 5 * 60 + 30
     evening_target = 17 * 60 + 30
     if abs(total_min - morning_target) <= 90:
+        return "04:00"
+    if abs(total_min - legacy_morning_target) <= 90:
         return "05:30"
     if abs(total_min - evening_target) <= 90:
         return "17:30"

@@ -2,7 +2,7 @@
   "jobs": [
     {
       "id": "80e6e9a1e0ba",
-      "name": "Military Digest 05:30",
+      "name": "Military Digest 04:00",
       "prompt": "\u0412\u044b\u043f\u043e\u043b\u043d\u0438 \u0444\u0438\u043d\u0430\u043b\u044c\u043d\u0443\u044e \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044e \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0441\u0432\u043e\u0434\u043a\u0438 \u043f\u043e \u0438\u043d\u0441\u0442\u0440\u0443\u043a\u0446\u0438\u0438 /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. \u041e\u043f\u0438\u0440\u0430\u0439\u0441\u044f \u043d\u0430 \u043a\u0440\u0430\u0442\u043a\u0438\u0439 Script Output (\u043c\u0435\u0442\u0440\u0438\u043a\u0438 \u0438 \u043f\u0443\u0442\u0438) \u0438 \u043f\u043e\u043b\u043d\u044b\u0435 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442\u044b \u0432 digest/runtime/.",
       "skills": [
         "military-digest-publish"
@@ -11,27 +11,27 @@
       "model": "qwen/qwen3.5-9b",
       "provider": "custom:lmstudio",
       "base_url": "http://192.168.2.107:1234/v1",
-      "script": "/home/maksim/.hermes/scripts/digest_collect_sources_0630.py",
+      "script": "digest_collect_sources_0400.py",
       "schedule": {
         "kind": "cron",
-        "expr": "30 5 * * *",
-        "display": "30 5 * * *"
+        "expr": "0 4 * * *",
+        "display": "0 4 * * *"
       },
-      "schedule_display": "30 5 * * *",
+      "schedule_display": "0 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 53
+        "completed": 57
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.854707+03:00",
-      "next_run_at": "2026-06-05T05:30:00+03:00",
-      "last_run_at": "2026-06-04T06:59:19.255727+03:00",
-      "last_status": "error",
-      "last_error": "Digest pipeline incomplete and editorial_chain is missing or stale; publish agent skipped to avoid delivering cached digest.",
-      "last_delivery_error": "email: delivery error: Email send failed: Connection unexpectedly closed",
+      "next_run_at": "2026-06-08T04:00:00+03:00",
+      "last_run_at": "2026-06-07T04:46:58.865578+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -57,15 +57,15 @@
       "schedule_display": "45 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 25
+        "completed": 28
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-08T22:00:00+03:00",
-      "next_run_at": "2026-06-05T04:45:00+03:00",
-      "last_run_at": "2026-06-04T04:46:20.237314+03:00",
+      "next_run_at": "2026-06-08T04:45:00+03:00",
+      "last_run_at": "2026-06-07T04:50:30.679218+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -94,18 +94,18 @@
       "schedule_display": "30 17 * * *",
       "repeat": {
         "times": null,
-        "completed": 41
+        "completed": 43
       },
-      "enabled": true,
-      "state": "scheduled",
-      "paused_at": null,
-      "paused_reason": null,
+      "enabled": false,
+      "state": "paused",
+      "paused_at": "2026-06-06T20:33:32.569826+03:00",
+      "paused_reason": "experiment: single daily 04:00, window 24h",
       "created_at": "2026-04-25T14:48:04.858914+03:00",
-      "next_run_at": "2026-06-05T17:30:00+03:00",
-      "last_run_at": "2026-06-04T19:07:52.225500+03:00",
-      "last_status": "error",
-      "last_error": "Digest pipeline incomplete and editorial_chain is missing or stale; publish agent skipped to avoid delivering cached digest.",
-      "last_delivery_error": "email: delivery error: Email send failed: Connection unexpectedly closed",
+      "next_run_at": "2026-06-07T17:30:00+03:00",
+      "last_run_at": "2026-06-06T18:24:25.092300+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": null,
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -206,15 +206,15 @@
       "schedule_display": "10 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 37
+        "completed": 40
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T16:11:47.068782+03:00",
-      "next_run_at": "2026-06-05T04:10:00+03:00",
-      "last_run_at": "2026-06-04T04:11:31.179162+03:00",
+      "next_run_at": "2026-06-08T04:10:00+03:00",
+      "last_run_at": "2026-06-07T05:02:11.373135+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -243,15 +243,15 @@
       "schedule_display": "0 5,17 * * *",
       "repeat": {
         "times": null,
-        "completed": 59
+        "completed": 64
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-07T19:25:58.350190+03:00",
-      "next_run_at": "2026-06-05T05:00:00+03:00",
-      "last_run_at": "2026-06-04T17:04:58.708390+03:00",
+      "next_run_at": "2026-06-07T17:00:00+03:00",
+      "last_run_at": "2026-06-07T05:07:42.417528+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -266,5 +266,5 @@
       "workdir": "/home/maksim/.hermes/scripts"
     }
   ],
-  "updated_at": "2026-06-04T19:07:52.227235+03:00"
+  "updated_at": "2026-06-07T05:07:42.418184+03:00"
 }

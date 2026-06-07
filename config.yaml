@@ -452,14 +452,20 @@ cron:
   max_parallel_jobs: null
   max_script_output_chars: 48000
   script_timeout_seconds: 0
-  script_idle_timeout_seconds: 3600
+  script_idle_timeout_seconds: 9000
   script_max_wall_seconds: 28800
   script_progress_poll_seconds: 30
   script_progress_paths:
   - digest/runtime/pipeline_diagnostics_latest.json
   - digest/runtime/evidence_table_latest.json
+  - digest/runtime/news_assessments_latest.json
   - digest/runtime/digest_draft_latest.json
+  - digest/runtime/digest_blocks_latest.json
   - digest/runtime/editorial_chain_latest.json
+  - digest/runtime/rss_feed_failures_latest.json
+  - digest/runtime/telegram_collect_report_latest.json
+  - digest/runtime/source_coverage_latest.json
+  - digest/runtime/llm_selection_diagnostics_latest.json
 kanban:
   dispatch_in_gateway: true
   dispatch_interval_seconds: 60
@@ -580,7 +586,7 @@ digest_pipeline:
   contracts_path: /home/maksim/.hermes/digest/contracts.yaml
   sources_path: /home/maksim/.hermes/digest/sources_operational_full.yaml
   schedule:
-    morning: 30 5 * * *
+    morning: 0 4 * * *
     evening: 30 18 * * *
     timezone: Europe/Moscow
   ingress:
