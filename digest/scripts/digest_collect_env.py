@@ -443,6 +443,10 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("DIGEST_PUBLISH_AFTER_PIPELINE", "0")
     _apply_ingest_queue_from_config()
     _apply_ingress_and_relevance_from_config(profile)
+    # * Запевка читает DIGEST_WINDOW_HOURS; ingest — HERMES_DIGEST_WINDOW_HOURS.
+    wh = os.environ.get("HERMES_DIGEST_WINDOW_HOURS", "").strip()
+    if wh:
+        os.environ.setdefault("DIGEST_WINDOW_HOURS", wh)
     return sources
 
 

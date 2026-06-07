@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -195,8 +196,51 @@ class DigestV6RulesTests(unittest.TestCase):
         ]
         intro, used = build_intro_from_block_leads(blocks, window_hours=12)
         self.assertIn("Основными информационными поводами", intro)
+        self.assertIn("за последние 12 часов", intro)
         self.assertIn("— Украина:", intro)
         self.assertNotIn("С. Григорьев", intro)
+
+    def test_intro_from_block_leads_24h_phrase(self) -> None:
+        from digest_content_quality import build_intro_from_block_leads  # noqa: WPS433
+
+        blocks = [
+            {
+                "id": "ukraine_line",
+                "label": "Украина",
+                "digest_text": "Глава киевского режима В.Зеленский подписал новые санкции против России.",
+                "events_used": ["n1"],
+            },
+        ]
+        intro, _ = build_intro_from_block_leads(blocks, window_hours=24)
+        self.assertIn("за истекшие сутки", intro)
+        self.assertNotIn("12 часов", intro)
+
+    def test_intro_resolves_hermes_digest_window_hours_env(self) -> None:
+        from digest_content_quality import build_intro_from_block_leads  # noqa: WPS433
+
+        blocks = [
+            {
+                "id": "middle_east",
+                "label": "Ближний Восток",
+                "digest_text": "Израиль нанёс серию авиаударов по южному Ливану в районе Набатии.",
+                "events_used": ["n1"],
+            },
+        ]
+        saved = {
+            k: os.environ.get(k)
+            for k in ("DIGEST_WINDOW_HOURS", "HERMES_DIGEST_WINDOW_HOURS")
+        }
+        try:
+            os.environ.pop("DIGEST_WINDOW_HOURS", None)
+            os.environ["HERMES_DIGEST_WINDOW_HOURS"] = "24"
+            intro, _ = build_intro_from_block_leads(blocks)
+            self.assertIn("за истекшие сутки", intro)
+        finally:
+            for key, val in saved.items():
+                if val is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = val
 
     def test_vague_moldova_lead_rejected(self) -> None:
         from digest_content_quality import (  # noqa: WPS433

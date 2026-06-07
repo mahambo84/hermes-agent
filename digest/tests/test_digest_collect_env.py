@@ -84,6 +84,21 @@ def test_apply_collect_env_digest_v3_defaults() -> None:
                 os.environ[key] = val
 
 
+def test_apply_collect_env_syncs_digest_window_hours(monkeypatch) -> None:
+    monkeypatch.setenv("HERMES_DIGEST_WINDOW_HOURS", "24")
+    monkeypatch.delenv("DIGEST_WINDOW_HOURS", raising=False)
+    apply_collect_env("daily_full", mode="daily")
+    assert os.environ.get("DIGEST_WINDOW_HOURS") == "24"
+
+
+def test_apply_collect_env_daily_full_default_window_12(monkeypatch) -> None:
+    for key in ("HERMES_DIGEST_WINDOW_HOURS", "DIGEST_WINDOW_HOURS"):
+        monkeypatch.delenv(key, raising=False)
+    apply_collect_env("daily_full", mode="daily")
+    assert os.environ.get("HERMES_DIGEST_WINDOW_HOURS") == "12"
+    assert os.environ.get("DIGEST_WINDOW_HOURS") == "12"
+
+
 def test_apply_collect_env_topic_brief_full() -> None:
     import os
 

@@ -2406,6 +2406,36 @@ def block_lead_sentence(block: dict[str, Any]) -> str:
     return polish_intro_lead(candidates[0][1]) or capitalize_paragraph_starts(candidates[0][1])
 
 
+def _resolve_intro_window_hours(explicit: int | None = None) -> int:
+    """Часы окна для запевки: аргумент → DIGEST_WINDOW_HOURS → HERMES_DIGEST_WINDOW_HOURS → 12."""
+    if explicit is not None:
+        try:
+            return max(1, int(explicit))
+        except (TypeError, ValueError):
+            pass
+    for key in ("DIGEST_WINDOW_HOURS", "HERMES_DIGEST_WINDOW_HOURS"):
+        raw = os.environ.get(key, "").strip()
+        if not raw:
+            continue
+        try:
+            hours = int(float(raw))
+            if hours > 0:
+                return hours
+        except ValueError:
+            continue
+    return 12
+
+
+def _intro_window_phrase(hours: int) -> str:
+    if hours == 12:
+        return "за последние 12 часов"
+    if hours == 24:
+        return "за истекшие сутки"
+    if hours == 1:
+        return "за последний час"
+    return f"за последние {hours} часов"
+
+
 def build_intro_from_block_leads(
     block_summaries: list[dict[str, Any]],
     *,
@@ -2414,12 +2444,8 @@ def build_intro_from_block_leads(
     publishable = [b for b in block_summaries if isinstance(b, dict) and b.get("digest_text")]
     if not publishable:
         return "", []
-    try:
-        hours = int(window_hours if window_hours is not None else os.environ.get("DIGEST_WINDOW_HOURS", "12"))
-    except ValueError:
-        hours = 12
-    window_label = f"{hours} часов" if hours != 1 else "1 час"
-    lines = [f"Основными информационными поводами за последние {window_label} стали:"]
+    hours = _resolve_intro_window_hours(window_hours)
+    lines = [f"Основными информационными поводами {_intro_window_phrase(hours)} стали:"]
     used: list[str] = []
     for block in publishable[:6]:
         rid = str(block.get("id") or "")

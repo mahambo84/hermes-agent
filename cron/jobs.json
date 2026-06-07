@@ -3,7 +3,7 @@
     {
       "id": "80e6e9a1e0ba",
       "name": "Military Digest 04:00",
-      "prompt": "\u0412\u044b\u043f\u043e\u043b\u043d\u0438 \u0444\u0438\u043d\u0430\u043b\u044c\u043d\u0443\u044e \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044e \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0441\u0432\u043e\u0434\u043a\u0438 \u043f\u043e \u0438\u043d\u0441\u0442\u0440\u0443\u043a\u0446\u0438\u0438 /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. \u041e\u043f\u0438\u0440\u0430\u0439\u0441\u044f \u043d\u0430 \u043a\u0440\u0430\u0442\u043a\u0438\u0439 Script Output (\u043c\u0435\u0442\u0440\u0438\u043a\u0438 \u0438 \u043f\u0443\u0442\u0438) \u0438 \u043f\u043e\u043b\u043d\u044b\u0435 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442\u044b \u0432 digest/runtime/.",
+      "prompt": "Выполни финальную публикацию военно-политической сводки по инструкции /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. Опирайся на краткий Script Output (метрики и пути) и полные артефакты в digest/runtime/.",
       "skills": [
         "military-digest-publish"
       ],
@@ -40,7 +40,7 @@
     {
       "id": "d8a7f3c1be42",
       "name": "Military Dynamic Keywords Daily",
-      "prompt": "\u041e\u0431\u043d\u043e\u0432\u0438 \u0434\u0438\u043d\u0430\u043c\u0438\u0447\u0435\u0441\u043a\u0438\u0439 \u0441\u043b\u043e\u0432\u0430\u0440\u044c \u043a\u043b\u044e\u0447\u0435\u0432\u044b\u0445 \u0441\u043b\u043e\u0432 \u0434\u043b\u044f \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0433\u043e \u0434\u0430\u0439\u0434\u0436\u0435\u0441\u0442\u0430 \u043d\u0430 \u0431\u0430\u0437\u0435 \u0433\u043b\u0430\u0432\u043d\u044b\u0445 \u0441\u0442\u0440\u0430\u043d\u0438\u0446 NewsNow \u0438 TASS.",
+      "prompt": "Обнови динамический словарь ключевых слов для военно-политического дайджеста на базе главных страниц NewsNow и TASS.",
       "skills": [
         "military-digest"
       ],
@@ -77,7 +77,7 @@
     {
       "id": "98f607388167",
       "name": "Military Digest 17:30",
-      "prompt": "\u0412\u044b\u043f\u043e\u043b\u043d\u0438 \u0444\u0438\u043d\u0430\u043b\u044c\u043d\u0443\u044e \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044e \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0441\u0432\u043e\u0434\u043a\u0438 \u043f\u043e \u0438\u043d\u0441\u0442\u0440\u0443\u043a\u0446\u0438\u0438 /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. \u041e\u043f\u0438\u0440\u0430\u0439\u0441\u044f \u043d\u0430 \u043a\u0440\u0430\u0442\u043a\u0438\u0439 Script Output (\u043c\u0435\u0442\u0440\u0438\u043a\u0438 \u0438 \u043f\u0443\u0442\u0438) \u0438 \u043f\u043e\u043b\u043d\u044b\u0435 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442\u044b \u0432 digest/runtime/.",
+      "prompt": "Выполни финальную публикацию военно-политической сводки по инструкции /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. Опирайся на краткий Script Output (метрики и пути) и полные артефакты в digest/runtime/.",
       "skills": [
         "military-digest-publish"
       ],
@@ -114,7 +114,7 @@
     {
       "id": "7c4a1d9e2f30",
       "name": "Military Digest Weekly 7.00",
-      "prompt": "\u0412\u044b\u043f\u043e\u043b\u043d\u0438 \u0444\u0438\u043d\u0430\u043b\u044c\u043d\u0443\u044e \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044e \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0441\u0432\u043e\u0434\u043a\u0438 \u043f\u043e \u0438\u043d\u0441\u0442\u0440\u0443\u043a\u0446\u0438\u0438 /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. \u041e\u043f\u0438\u0440\u0430\u0439\u0441\u044f \u043d\u0430 \u043a\u0440\u0430\u0442\u043a\u0438\u0439 Script Output (\u043c\u0435\u0442\u0440\u0438\u043a\u0438 \u0438 \u043f\u0443\u0442\u0438) \u0438 \u043f\u043e\u043b\u043d\u044b\u0435 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442\u044b \u0432 digest/runtime/.",
+      "prompt": "Выполни финальную публикацию военно-политической сводки по инструкции /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. Опирайся на краткий Script Output (метрики и пути) и полные артефакты в digest/runtime/.",
       "skills": [
         "military-digest-publish"
       ],
@@ -133,10 +133,10 @@
         "times": null,
         "completed": 6
       },
-      "enabled": true,
-      "state": "scheduled",
-      "paused_at": null,
-      "paused_reason": null,
+      "enabled": false,
+      "state": "paused",
+      "paused_at": "2026-06-07T08:29:13.867673+03:00",
+      "paused_reason": "paused by user: weekly Monday digest on hold",
       "created_at": "2026-04-26T22:48:00+03:00",
       "next_run_at": "2026-06-08T07:00:00+03:00",
       "last_run_at": "2026-06-01T07:20:35.790729+03:00",
@@ -152,7 +152,7 @@
     {
       "id": "f9218185064a",
       "name": "Military Digest OnDemand",
-      "prompt": "\u0412\u044b\u043f\u043e\u043b\u043d\u0438 \u0444\u0438\u043d\u0430\u043b\u044c\u043d\u0443\u044e \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u044e \u0432\u043e\u0435\u043d\u043d\u043e-\u043f\u043e\u043b\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u0439 \u0441\u0432\u043e\u0434\u043a\u0438 \u043f\u043e \u0438\u043d\u0441\u0442\u0440\u0443\u043a\u0446\u0438\u0438 /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. \u041e\u043f\u0438\u0440\u0430\u0439\u0441\u044f \u043d\u0430 \u043a\u0440\u0430\u0442\u043a\u0438\u0439 Script Output (\u043c\u0435\u0442\u0440\u0438\u043a\u0438 \u0438 \u043f\u0443\u0442\u0438) \u0438 \u043f\u043e\u043b\u043d\u044b\u0435 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442\u044b \u0432 digest/runtime/.",
+      "prompt": "Выполни финальную публикацию военно-политической сводки по инструкции /home/maksim/.hermes/digest/prompts/military_digest_cron_publish.txt. Опирайся на краткий Script Output (метрики и пути) и полные артефакты в digest/runtime/.",
       "skills": [
         "military-digest-publish"
       ],
@@ -190,7 +190,7 @@
     {
       "id": "9fb438df0fd6",
       "name": "Military Digest Cleanup",
-      "prompt": "\u041e\u0447\u0438\u0441\u0442\u0438 \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0438\u0435 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442\u044b \u0434\u0430\u0439\u0434\u0436\u0435\u0441\u0442\u0430 \u0438 \u043f\u043e\u0434\u0440\u0435\u0436\u044c \u043b\u043e\u0433\u0438 \u043f\u043e \u043f\u043e\u043b\u0438\u0442\u0438\u043a\u0435 \u0445\u0440\u0430\u043d\u0435\u043d\u0438\u044f.",
+      "prompt": "Очисти устаревшие артефакты дайджеста и подрежь логи по политике хранения.",
       "skills": [],
       "skill": null,
       "model": null,
@@ -226,7 +226,7 @@
     {
       "id": "ac481bf8b8b5",
       "name": "Telegram Smart Analyzer",
-      "prompt": "\u041a\u043e\u043c\u043f\u0430\u043a\u0442\u043d\u044b\u0439 \u043e\u0442\u0447\u0451\u0442 Telegram Smart Analyzer: \u0437\u0430\u0433\u043e\u043b\u043e\u0432\u043e\u043a \u043f\u043e\u0441\u0442\u0430 \u0438 \u0441\u0441\u044b\u043b\u043a\u0430 \u043f\u043e \u043a\u0430\u0436\u0434\u043e\u043c\u0443 \u043a\u0430\u043d\u0430\u043b\u0443 \u0437\u0430 \u043f\u043e\u0441\u043b\u0435\u0434\u043d\u0438\u0435 12 \u0447\u0430\u0441\u043e\u0432.",
+      "prompt": "Компактный отчёт Telegram Smart Analyzer: заголовок поста и ссылка по каждому каналу за последние 12 часов.",
       "skills": [],
       "skill": null,
       "model": null,
@@ -259,12 +259,12 @@
       "origin": {
         "platform": "telegram",
         "chat_id": "607040221",
-        "chat_name": "\u041c\u0430\u043a\u0441\u0438\u043c",
+        "chat_name": "Максим",
         "thread_id": null
       },
       "enabled_toolsets": null,
       "workdir": "/home/maksim/.hermes/scripts"
     }
   ],
-  "updated_at": "2026-06-07T05:07:42.418184+03:00"
+  "updated_at": "2026-06-07T08:29:13.868367+03:00"
 }
