@@ -58,6 +58,15 @@ class DigestTextQualityV4Tests(unittest.TestCase):
         raw = "Удары по линии фронта.\n\nЗаключение по интересам РФ:\n1. Пункт"
         self.assertNotIn("Заключение", strip_rf_conclusion_from_text(raw))
 
+    def test_strip_rf_from_region_block_inline(self) -> None:
+        raw = (
+            "президент США Д.Трамп заявил о прогрессе. "
+            "Заключение по интересам РФ: 1. Пункт один."
+        )
+        cleaned = strip_rf_conclusion_from_text(raw)
+        self.assertNotIn("Заключение", cleaned)
+        self.assertIn("Трамп", cleaned)
+
     def test_ukraine_block_rejects_mali_paragraph(self) -> None:
         pool = [{"thesis": "Удары ВСУ в Харьковской области.", "news_id": "a"}]
         para = "От Африканского корпуса сообщается о базировании в Мали."

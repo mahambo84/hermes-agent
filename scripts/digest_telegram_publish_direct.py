@@ -78,6 +78,11 @@ def main() -> int:
         action="store_true",
         help="Принудительная отправка (новый idempotency-key даже для того же выпуска)",
     )
+    parser.add_argument(
+        "--telegram-only",
+        action="store_true",
+        help="Только Telegram: не отправлять email после публикации в канал",
+    )
     args = parser.parse_args()
 
     _apply_publish_env()
@@ -193,15 +198,18 @@ def main() -> int:
                 from digest_publish_format import format_digest_email_body  # noqa: WPS433
 
                 record_region_blocks_publish(job, blocks_payload=blocks)
+                print(
+                    f"## DIGEST_TELEGRAM_PUBLISHED ok=True region_blocks bot_api parts={len(parts)}",
+                    flush=True,
+                )
+                if args.telegram_only:
+                    print("## DIGEST_EMAIL_SKIPPED telegram_only=True", flush=True)
+                    return 0
                 email_body, email_sources = format_digest_email_body(blocks, hermes_home=_HERMES)
                 combined = email_body
                 if email_sources:
                     combined = f"{email_body}\n\n{email_sources}".strip()
                 email_err = _deliver_email_digest_body(job, combined)
-                print(
-                    f"## DIGEST_TELEGRAM_PUBLISHED ok=True region_blocks bot_api parts={len(parts)}",
-                    flush=True,
-                )
                 if email_err:
                     print(f"## DIGEST_EMAIL_WARN {email_err}", flush=True)
                 else:

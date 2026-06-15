@@ -416,6 +416,7 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("DIGEST_PUBLISH_GATE", "1")
     os.environ.setdefault("DIGEST_BLOCKS_EDITORIAL_CRITIC_REGIONS", "ukraine_line,middle_east")
     os.environ.setdefault("DIGEST_BLOCKS_EDITORIAL_MIN_CHARS", "400")
+    os.environ.setdefault("DIGEST_BLOCKS_EDITORIAL_MIN_CHARS_RUSSIA_INTERNAL", "150")
     os.environ.setdefault("DIGEST_BLOCK_MAX_DISCOURSE_CONNECTORS", "1")
     os.environ.setdefault("DIGEST_BLOCK_ONE_THESIS_PER_PARA", "1")
     os.environ.setdefault("DIGEST_EXPLODE_MULTI_TOPIC", "1")

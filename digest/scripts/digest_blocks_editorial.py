@@ -52,7 +52,14 @@ def _pilot_region_ids() -> set[str]:
     return {x.strip() for x in raw.split(",") if x.strip()}
 
 
-def _min_chars_for_llm() -> int:
+def _min_chars_for_llm(block: dict[str, Any] | None = None) -> int:
+    """Минимальная длина блока для LLM-editorial; для russia_internal — отдельный порог."""
+    rid = _block_region_id(block) if isinstance(block, dict) else ""
+    if rid == "russia_internal":
+        try:
+            return int(os.environ.get("DIGEST_BLOCKS_EDITORIAL_MIN_CHARS_RUSSIA_INTERNAL", "150"))
+        except ValueError:
+            return 150
     try:
         return int(os.environ.get("DIGEST_BLOCKS_EDITORIAL_MIN_CHARS", "400"))
     except ValueError:
@@ -217,7 +224,7 @@ def _edit_region_block(
         "chars_before": len(before),
         "preview_before": before[:400],
     }
-    if len(before) < _min_chars_for_llm():
+    if len(before) < _min_chars_for_llm(block):
         block["digest_text"] = _deterministic_polish(before, label, region_id)
         stage_log["chars_after"] = len(block["digest_text"])
         stage_log["skipped_llm"] = "below_min_chars"
@@ -301,6 +308,8 @@ def run_blocks_editorial() -> dict[str, Any]:
         fake = {"id": "intro", "label": "Запевка", "digest_text": intro_raw}
         stages.append(_edit_region_block(fake, editor_profile=editor_profile, critic_profile=critic_profile))
         intro["digest_text"] = fake.get("digest_text", intro_raw)
+        if fake.get("editorial_meta"):
+            intro["editorial_meta"] = fake["editorial_meta"]
 
     rf = data.get("rf_conclusion")
     if isinstance(rf, dict) and str(rf.get("digest_text") or "").strip():
@@ -308,6 +317,8 @@ def run_blocks_editorial() -> dict[str, Any]:
         fake = {"id": "rf_conclusion", "label": "Заключение", "digest_text": rf_raw}
         stages.append(_edit_region_block(fake, editor_profile=editor_profile, critic_profile=critic_profile))
         rf["digest_text"] = fake.get("digest_text", rf_raw)
+        if fake.get("editorial_meta"):
+            rf["editorial_meta"] = fake["editorial_meta"]
 
     from digest_content_quality import finalize_blocks_payload  # noqa: WPS433
 

@@ -17,8 +17,10 @@ from digest_content_quality import (  # noqa: E402
     block_lead_sentence,
     build_intro_from_assessments,
     classify_primary_region_enhanced,
+    event_military_political_eligible,
     explode_multi_topic_items,
     filter_events_for_block,
+    finalize_blocks_payload,
     group_assessment_variants,
     is_dangling_sentence_fragment,
     is_date_only_paragraph,
@@ -407,6 +409,62 @@ class DigestContentQualityTests(unittest.TestCase):
                 5,
             )
         )
+
+    def test_ukraine_lead_prefers_diplomatic_over_casualty_ticker(self) -> None:
+        block = {
+            "id": "ukraine_line",
+            "label": "Украина",
+            "digest_text": (
+                "Представитель США при Экономическом и Социальном Совете ООН Дэн Негреа заявил "
+                "на заседании Совета Безопасности ООН, что решение России начать свое вторжение "
+                "на Украину стало стратегической ошибкой. "
+                "Также зафиксированы российские удары по Днепропетровской области (3 раненых), "
+                "Херсонская область (3 убитых, 6 раненых)."
+            ),
+        }
+        lead = block_lead_sentence(block)
+        self.assertIn("Негреа", lead)
+        self.assertNotRegex(lead, r"^Также")
+
+    def test_archaeology_excluded_from_africa_block(self) -> None:
+        item = {
+            "thesis": (
+                "Археологи обнаружили groundbreaking доказательство использования огня "
+                "1,8 миллиона лет назад в PLOS One."
+            ),
+            "significance_1_10": 7,
+        }
+        self.assertFalse(event_military_political_eligible(item, "africa", mode="daily"))
+
+    def test_finalize_rebuilds_bulleted_intro_from_blocks(self) -> None:
+        edited_intro = (
+            "Внешнеполитическая повестка за истекшие сутки сформирована событиями "
+            "на Ближнем Востоке: Израиль и Иран обменялись ударами, Тегеран объявил ответные меры."
+        )
+        payload = {
+            "header": {"generated_at_utc": "2026-06-09T06:59:19+00:00"},
+            "generated_at_utc": "2026-06-09T06:59:19+00:00",
+            "intro_overture": {
+                "digest_text": edited_intro,
+                "editorial_meta": {"mode": "single_stage"},
+                "events_used": ["ev_1"],
+            },
+            "blocks": [
+                {
+                    "id": "ukraine_line",
+                    "label": "Украина",
+                    "digest_text": "Также зафиксированы удары по Харьковской области.",
+                    "events_used": ["ev_2"],
+                }
+            ],
+            "rf_conclusion": {"digest_text": "Для интересов РФ выпуск фиксирует риски."},
+        }
+        out = finalize_blocks_payload(payload)
+        intro_text = str((out.get("intro_overture") or {}).get("digest_text") or "")
+        self.assertIn("стали:", intro_text.lower())
+        self.assertIn("— Украина:", intro_text)
+        self.assertIn("Харьковской", intro_text)
+        self.assertNotIn("Тегеран объявил", intro_text)
 
 
 if __name__ == "__main__":

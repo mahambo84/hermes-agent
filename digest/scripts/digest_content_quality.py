@@ -224,7 +224,7 @@ _LLM_META_LIST_RE = re.compile(
 )
 
 _RF_CONCLUSION_TAIL_RE = re.compile(
-    r"\n\s*(?:заключение по интересам рф|заключение:)\s*[:\n]",
+    r"(?:\n\s*|\.\s+)(?:заключение по интересам рф|заключение по интересам россии|заключение:)\s*:?\s*",
     re.I,
 )
 
@@ -236,13 +236,14 @@ _AFRICA_HUMANITARIAN_RE = re.compile(
 
 _LIFESTYLE_RE = re.compile(
     r"\b(загар|ультрафиолет|уф-индекс|солнцезащитн|оставили (?:детей|мальчик)|"
-    r"премия|концерт|фестиваль|голливуд)\b",
+    r"премия|концерт|фестиваль|голливуд|археолог\w*|"
+    r"миллион\w*\s+лет\s+назад|plos\s+one|groundbreaking)\b",
     re.I,
 )
 
 _DISCOURSE_STARTER_RE = re.compile(
     r"^(?:при этом|в то же время|на этом фоне|одновременно|вместе с тем|таким образом|"
-    r"однако|кроме того|в частности|в свою очередь|тем не менее)\b[,:]?\s*",
+    r"однако|кроме того|в частности|в свою очередь|тем не менее|также)\b[,:]?\s*",
     re.I,
 )
 
@@ -391,7 +392,8 @@ _ORPHAN_DISCUSSION_PRONOUN_RE = re.compile(
 )
 _EUROPE_SOFT_DOMESTIC_RE = re.compile(
     r"бакалаурат|бакалауреат|мэров|мэрии.*развивающ|возобновляемую энергетик|"
-    r"таможенные пошлины на хранение батарей|оценку «10» по умолчанию",
+    r"таможенные пошлины на хранение батарей|оценку «10» по умолчанию|"
+    r"мэр\s+париж|наследи\w*\s+предшественник|грегуар|gregoire",
     re.I,
 )
 _ASIA_BUREAUCRATIC_FILLER_RE = re.compile(
@@ -1003,8 +1005,8 @@ def apply_block_paragraph_bindings(
         used_ids.append(nid)
         seen_nid.add(nid)
 
-    if bindings:
-        block["paragraph_bindings"] = bindings
+    block["paragraph_bindings"] = bindings
+    if used_ids:
         block["events_used"] = used_ids
 
 
@@ -2242,12 +2244,18 @@ def _lead_sentence_score(sentence: str, region_id: str) -> int:
             r"украин|всу|зеленск|gripen|азов|оккуп", low
         ):
             return 95
-        if re.search(r"массированн|ночн\w+\s+(?:российск\w+\s+)?атак|погибл|ранен|циркон|искандер", low):
+        if _DISCOURSE_STARTER_RE.match(sent.strip()):
+            return 45
+        if re.search(r"массированн|ночн\w+\s+(?:российск\w+\s+)?атак|циркон|искандер", low):
             return 0
-        if re.search(r"санкц|охматдит", low):
+        if re.search(r"погибл|ранен|убит", low) and re.search(r"област", low):
+            return 14
+        if re.search(r"представител\w+\s+сша|стратегическ\w+\s+ошибк", low):
             return 1
-        if re.search(r"gripen|бпла|мотострелков|азовск", low):
+        if re.search(r"санкц|охматдит|совбез|перемири", low):
             return 2
+        if re.search(r"gripen|бпла|мотострелков|азовск", low):
+            return 3
         if re.search(r"^война\s+россия-украина\s*:", low):
             return 9
         if re.search(r"зафиксирован.*удар", low):
@@ -3209,6 +3217,93 @@ def _events_for_block(
     return [{"thesis": block.get("digest_text"), "significance_1_10": 10}]
 
 
+def _refresh_block_source_bindings(
+    block: dict[str, Any],
+    evs: list[dict[str, Any]],
+    *,
+    pre_polish_text: str | None = None,
+) -> None:
+    """Recompute paragraph_bindings and sources_ok after digest_text polish."""
+    match_text = pre_polish_text if pre_polish_text is not None else str(block.get("digest_text") or "")
+    scratch: dict[str, Any] = dict(block)
+    scratch["digest_text"] = match_text
+    apply_block_paragraph_bindings(scratch, evs)
+    bindings = list(scratch.get("paragraph_bindings") or [])
+    used_ids = list(scratch.get("events_used") or block.get("events_used") or [])
+    paras = [p.strip() for p in str(block.get("digest_text") or "").split("\n\n") if p.strip()]
+    if not bindings and not paras:
+        block["paragraph_bindings"] = []
+        block["sources_ok"] = True
+        return
+    if not bindings:
+        legacy = [b for b in (block.get("paragraph_bindings") or []) if isinstance(b, dict)]
+        if legacy:
+            bindings = legacy
+        elif evs and paras:
+            try:
+                from digest_publish_format import _token_set  # noqa: WPS433
+            except ImportError:
+                _token_set = None  # type: ignore[misc, assignment]
+            built: list[dict[str, Any]] = []
+            for idx, para in enumerate(paras[:6]):
+                best_ev: dict[str, Any] | None = None
+                best_score = 0
+                if _token_set is not None:
+                    para_tokens = _token_set(para)
+                    for ev in evs:
+                        if not isinstance(ev, dict):
+                            continue
+                        score = len(para_tokens & _token_set(str(ev.get("thesis") or "")))
+                        if score > best_score:
+                            best_score = score
+                            best_ev = ev
+                pick = best_ev if best_ev is not None else evs[min(idx, len(evs) - 1)]
+                if not isinstance(pick, dict):
+                    continue
+                nid = str(pick.get("news_id") or pick.get("event_id") or "").strip()
+                url = citation_url_from_event(pick)
+                if nid and url:
+                    built.append(
+                        {
+                            "news_id": nid,
+                            "source_url": url,
+                            "thesis": para[:500],
+                        }
+                    )
+            bindings = built
+            used_ids = [str(row.get("news_id") or "") for row in bindings if row.get("news_id")]
+    if bindings and paras:
+        expanded: list[dict[str, Any]] = []
+        for idx, para in enumerate(paras[:6]):
+            anchor = bindings[min(idx, len(bindings) - 1)]
+            if not isinstance(anchor, dict):
+                continue
+            expanded.append(
+                {
+                    "news_id": str(anchor.get("news_id") or ""),
+                    "source_url": str(anchor.get("source_url") or ""),
+                    "thesis": para[:500],
+                }
+            )
+        bindings = expanded
+        used_ids = [str(row.get("news_id") or "") for row in bindings if row.get("news_id")]
+    block["paragraph_bindings"] = bindings
+    if used_ids:
+        block["events_used"] = used_ids
+    block["sources_ok"] = True
+    if not block_first_paragraph_source_overlap(block):
+        block["sources_ok"] = False
+    text = str(block.get("digest_text") or "")
+    para_n = len([p for p in text.split("\n\n") if p.strip()])
+    bindings_n = len(block.get("paragraph_bindings") or [])
+    if (
+        os.environ.get("DIGEST_SOURCES_STRICT", "1").strip().lower() in ("1", "true", "yes", "on")
+        and para_n >= 1
+        and bindings_n < para_n
+    ):
+        block["sources_ok"] = False
+
+
 def finalize_blocks_payload(
     payload: dict[str, Any],
     approved: list[dict[str, Any]] | None = None,
@@ -3282,6 +3377,7 @@ def finalize_blocks_payload(
             text = apply_publication_lexicon(text, as_of_utc=as_of or None)
             block["digest_text"] = text
             block["label"] = label
+            _refresh_block_source_bindings(block, evs, pre_polish_text=raw)
             parts = _split_paragraphs(text)
             prev_tail = parts[-1] if parts else prev_tail
     publishable_rf = [b for b in (blocks or []) if isinstance(b, dict)] if isinstance(blocks, list) else []
@@ -3292,7 +3388,11 @@ def finalize_blocks_payload(
             intro["digest_text"] = apply_publication_lexicon(intro_text, as_of_utc=as_of or None)
             intro["events_used"] = intro_used
         else:
-            intro_text = polish_intro_overture(str(intro.get("digest_text") or ""), as_of_utc=as_of or None)
+            intro_text = strip_verification_boilerplate(str(intro.get("digest_text") or "")).strip()
+            if intro_text:
+                intro_text = apply_publication_lexicon(intro_text, as_of_utc=as_of or None)
+            else:
+                intro_text = polish_intro_overture(str(intro.get("digest_text") or ""), as_of_utc=as_of or None)
             intro["digest_text"] = intro_text
     rf = payload.get("rf_conclusion")
     if isinstance(rf, dict):

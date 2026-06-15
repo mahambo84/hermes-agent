@@ -256,6 +256,24 @@ For website collection with anti-bot/WAF/JS dynamic content:
 - Use plain fetch/extract only for simple static pages
 - Do not brute-force captchas or prohibited bypass flows
 
+**NewsNow JavaScript Extraction (2026-06-11):** When BeautifulSoup returns only geo-filters, extract real topics via browser console:
+```bash
+browser_navigate https://www.newsnow.co.uk/
+browser_console "Array.from(document.querySelectorAll('a[href^=\"/h/\"]')).map(a => ({text: a.textContent.trim(), href: a.href}))"
+```
+
+**TASS Error Code 2 (2026-06-11):** Browser fallback returning code 2 indicates WAF blocking, expired session, or anti-bot. Actions: check direct browser access with `browser_navigate https://tass.ru/`, use `browser_snapshot` if page loads, consider RSS/Telegram alternatives for critical sources.
+
+### Manual Extraction Fallback Pattern (2026-06-11)
+
+When automated scripts fail or return empty data:
+1. **Navigate** — open source via browser tools
+2. **Extract navigation** — get navigation links/topics via browser console  
+3. **Construct dictionary** — manually build keyword dictionary from actual topics
+4. **Save** — store in `digest/dynamic_keywords.json` with proper structure
+
+**Key Principle:** Dictionary freshness > automated script execution. Manual updates preserve operational continuity when automation fails.
+
 **Critical sources requiring browser-first approach:**
 - **NewsNow** (https://www.newsnow.co.uk/) — JavaScript-heavy, anti-bot protections
 - **TASS** (https://tass.ru/) — WAF blocks direct HTTP fetch; use `hermes_browser_fallback.py`
@@ -323,27 +341,13 @@ Blocked: script path resolves outside the scripts directory (/home/maksim/.herme
 cd /home/maksim/.hermes && python3 scripts/digest_update_keywords.py
 ```
 
-### Browser-First Pattern for NewsNow (JavaScript-heavy, anti-bot)
-
-When automated collection returns generic/irrelevant data:
-
-1. **NewsNow может возвращать только географические фильтры** (US, Nigeria, România и т.д.) через BeautifulSoup — это не военно-политические темы.
-2. **Используйте browser tools для реального извлечения тем:**
-   ```bash
-   browser_navigate https://www.newsnow.co.uk/
-   browser_console "Array.from(document.querySelectorAll('a[href^=\"/h/\"]')).map(a => ({text: a.textContent.trim(), href: a.href}))"
-   ```
-3. **TASS в источниках представлен ТОЛЬКО как Telegram канал** (`@tass_agency`), веб-сайт не используется для сбора ключевых слов. Проверьте `sources.yaml` — если TASS есть только как `type: telegram`, не пытайтесь собирать с сайта.
-
-### Fallback to Manual Extraction
-
-When automated scripts fail or return empty data:
+**Manual Extraction Fallback (2026-06-11):** When automated scripts fail or return empty data:
 1. Navigate to source via browser tools
 2. Extract navigation links/topics via browser console
 3. Manually construct keyword dictionary from actual topics
 4. Save to `digest/dynamic_keywords.json` with proper structure
 
-**Key Principle**: Dictionary freshness > automated script execution. Manual updates preserve operational continuity when automation fails.
+**Key Principle:** Dictionary freshness > automated script execution. Manual updates preserve operational continuity when automation fails.
 
 ## Validation Contract
 
