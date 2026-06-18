@@ -20,18 +20,18 @@
       "schedule_display": "0 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 65
+        "completed": 69
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.854707+03:00",
-      "next_run_at": "2026-06-16T04:00:00+03:00",
-      "last_run_at": "2026-06-15T05:10:28.605514+03:00",
-      "last_status": "error",
-      "last_error": "telegram_bot_api part 0 rc=4; email: delivery error: Email send failed: [Errno -2] Name or service not known",
-      "last_delivery_error": "telegram_bot_api part 0 rc=4; email: delivery error: Email send failed: [Errno -2] Name or service not known",
+      "next_run_at": "2026-06-19T04:00:00+03:00",
+      "last_run_at": "2026-06-18T04:05:39.484843+03:00",
+      "last_status": "ok",
+      "last_error": null,
+      "last_delivery_error": "platform 'email' not configured/enabled",
       "deliver": "telegram,telegram:-1002470465572,email:hramof@mail.ru",
       "origin": null,
       "enabled_toolsets": null,
@@ -57,15 +57,15 @@
       "schedule_display": "45 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 32
+        "completed": 35
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-08T22:00:00+03:00",
-      "next_run_at": "2026-06-16T04:45:00+03:00",
-      "last_run_at": "2026-06-15T05:15:26.079916+03:00",
+      "next_run_at": "2026-06-19T04:45:00+03:00",
+      "last_run_at": "2026-06-18T04:47:15.912661+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -206,15 +206,15 @@
       "schedule_display": "10 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 44
+        "completed": 47
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T16:11:47.068782+03:00",
-      "next_run_at": "2026-06-16T04:10:00+03:00",
-      "last_run_at": "2026-06-15T05:17:29.780479+03:00",
+      "next_run_at": "2026-06-19T04:10:00+03:00",
+      "last_run_at": "2026-06-18T04:12:28.577551+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -243,17 +243,17 @@
       "schedule_display": "0 5,17 * * *",
       "repeat": {
         "times": null,
-        "completed": 76
+        "completed": 81
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-07T19:25:58.350190+03:00",
-      "next_run_at": "2026-06-16T05:00:00+03:00",
-      "last_run_at": "2026-06-15T17:09:57.160683+03:00",
-      "last_status": "ok",
-      "last_error": null,
+      "next_run_at": "2026-06-18T17:00:00+03:00",
+      "last_run_at": "2026-06-18T05:02:20.905172+03:00",
+      "last_status": "error",
+      "last_error": "Script timed out after 120s: /home/maksim/.hermes/scripts/smart_analyzer_telegram_cron.py",
       "last_delivery_error": null,
       "deliver": "origin",
       "origin": {
@@ -266,5 +266,5 @@
       "workdir": "/home/maksim/.hermes/scripts"
     }
   ],
-  "updated_at": "2026-06-15T17:09:57.167119+03:00"
+  "updated_at": "2026-06-18T05:02:20.905761+03:00"
 }

@@ -3,12 +3,12 @@
   "_source_fingerprint": {
     "config_yaml": {
       "path": "/home/maksim/.hermes/config.yaml",
-      "mtime_ns": 1780419637879783336,
-      "size": 19159
+      "mtime_ns": 1780808793426638012,
+      "size": 19459
     },
     "auth_json": {
       "path": "/home/maksim/.hermes/auth.json",
-      "semantic_sha256": "39900995532830f9edae2184b3558e68afd4f85c54f65d16f65bcf0612dd4b9b"
+      "semantic_sha256": "b753adf9bb2be7bf71d0dcbb90fd02bcbe74a337ba3dad8ad3842268cdc59ea4"
     },
     "catalog": {
       "provider_catalog_sha256": "bcece7c1217662956080061eb932ac4111db32e8a1a88d08955118bcee8bf5e8",
@@ -51,10 +51,6 @@
           "label": "qwen/qwen3.5-9b"
         },
         {
-          "id": "qwen/qwen2.5-coder-14b",
-          "label": "qwen/qwen2.5-coder-14b"
-        },
-        {
           "id": "text-embedding-nomic-embed-text-v1.5",
           "label": "text-embedding-nomic-embed-text-v1.5"
         },
@@ -65,6 +61,10 @@
         {
           "id": "yandexgpt-5-lite-8b-instruct",
           "label": "Yandexgpt 5 Lite 8B Instruct"
+        },
+        {
+          "id": "qwen/qwen2.5-coder-14b",
+          "label": "Qwen2.5 Coder 14B"
         }
       ]
     },
@@ -83,6 +83,24 @@
         {
           "id": "@custom:gigachat:GigaChat-Max",
           "label": "Gigachat MAX"
+        }
+      ]
+    },
+    {
+      "provider": "LM Studio",
+      "provider_id": "lmstudio",
+      "models": [
+        {
+          "id": "@lmstudio:text-embedding-mxbai-embed-large-v1",
+          "label": "text-embedding-mxbai-embed-large-v1"
+        },
+        {
+          "id": "@lmstudio:qwen/qwen3.5-9b",
+          "label": "qwen/qwen3.5-9b (LM Studio)"
+        },
+        {
+          "id": "@lmstudio:text-embedding-nomic-embed-text-v1.5",
+          "label": "text-embedding-nomic-embed-text-v1.5"
         }
       ]
     },
@@ -157,28 +175,6 @@
       ]
     },
     {
-      "provider": "LM Studio",
-      "provider_id": "lmstudio",
-      "models": [
-        {
-          "id": "@lmstudio:text-embedding-mxbai-embed-large-v1",
-          "label": "text-embedding-mxbai-embed-large-v1"
-        },
-        {
-          "id": "@lmstudio:qwen/qwen3.5-9b",
-          "label": "qwen/qwen3.5-9b (LM Studio)"
-        },
-        {
-          "id": "@lmstudio:qwen/qwen2.5-coder-14b",
-          "label": "qwen/qwen2.5-coder-14b (LM Studio)"
-        },
-        {
-          "id": "@lmstudio:text-embedding-nomic-embed-text-v1.5",
-          "label": "text-embedding-nomic-embed-text-v1.5"
-        }
-      ]
-    },
-    {
       "provider": "OpenRouter",
       "provider_id": "openrouter",
       "models": [
@@ -235,6 +231,10 @@
           "label": "qwen/qwen3.7-max"
         },
         {
+          "id": "qwen/qwen3.7-plus",
+          "label": "qwen/qwen3.7-plus"
+        },
+        {
           "id": "qwen/qwen3.6-35b-a3b",
           "label": "qwen/qwen3.6-35b-a3b"
         },
@@ -243,8 +243,16 @@
           "label": "moonshotai/kimi-k2.6"
         },
         {
+          "id": "moonshotai/kimi-k2.7-code",
+          "label": "moonshotai/kimi-k2.7-code"
+        },
+        {
           "id": "minimax/minimax-m3",
           "label": "minimax/minimax-m3"
+        },
+        {
+          "id": "z-ai/glm-5.2",
+          "label": "z-ai/glm-5.2"
         },
         {
           "id": "z-ai/glm-5.1",
@@ -271,8 +279,24 @@
           "label": "openrouter/owl-alpha"
         },
         {
+          "id": "poolside/laguna-m.1:free",
+          "label": "poolside/laguna-m.1:free"
+        },
+        {
           "id": "nvidia/nemotron-3-super-120b-a12b:free",
           "label": "nvidia/nemotron-3-super-120b-a12b:free"
+        },
+        {
+          "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "label": "nvidia/nemotron-3-ultra-550b-a55b:free"
+        },
+        {
+          "id": "nex-agi/nex-n2-pro:free",
+          "label": "Nex AGI: Nex-N2-Pro (free)"
+        },
+        {
+          "id": "nvidia/nemotron-3.5-content-safety:free",
+          "label": "NVIDIA: Nemotron 3.5 Content Safety (free)"
         },
         {
           "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
@@ -281,14 +305,6 @@
         {
           "id": "poolside/laguna-xs.2:free",
           "label": "Poolside: Laguna XS.2 (free)"
-        },
-        {
-          "id": "poolside/laguna-m.1:free",
-          "label": "Poolside: Laguna M.1 (free)"
-        },
-        {
-          "id": "moonshotai/kimi-k2.6:free",
-          "label": "MoonshotAI: Kimi K2.6 (free)"
         },
         {
           "id": "google/gemma-4-26b-a4b-it:free",
@@ -341,10 +357,6 @@
         {
           "id": "openai/gpt-oss-20b:free",
           "label": "OpenAI: gpt-oss-20b (free)"
-        },
-        {
-          "id": "z-ai/glm-4.5-air:free",
-          "label": "Z.ai: GLM 4.5 Air (free)"
         },
         {
           "id": "qwen/qwen3-coder:free",

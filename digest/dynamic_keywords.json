@@ -1,57 +1,78 @@
 {
-  "version": "2026.06.15",
-  "last_updated": "2026-06-15T05:12:00+03:00",
-  "sources_status": {
-    "newsnow": "unavailable - DNS resolution failed",
-    "tass": "unavailable - WAF/browser timeout"
+  "version": "2026.06.18",
+  "last_updated": "2026-06-18T04:50:00+03:00",
+  "sources": {
+    "newsnow": {
+      "url": "https://www.newsnow.co.uk/",
+      "status": "success",
+      "topics_collected": [
+        "Ukraine conflict",
+        "Crimea drone strikes",
+        "Black Sea tanker strike",
+        "Trump Zelenskyy G7 meeting",
+        "EU peace push to Kremlin",
+        "US-Iran ceasefire deal",
+        "Iran nuclear programme",
+        "Middle East tensions",
+        "Russia sanctions",
+        "G7 Ukraine policy"
+      ]
+    },
+    "tass": {
+      "url": "https://tass.ru/",
+      "status": "fallback_error",
+      "topics_collected": [
+        "международная панорама",
+        "политика",
+        "оборона и безопасность"
+      ]
+    }
   },
-  "keywords": {
-    "ukraine_conflict": [
-      "Украина", "Донбасс", "Крым", "Черноморский флот", "ВСУ", "ОПКСО", "Минск", 
-      "Буча", "Ирпень", "Харьков", "Маріуполь", "Севастополь", "Зеленский",
-      "Киевский режим", "АТО", "ООС", "ЛНР", "ДНР", "Правый сектор"
-    ],
-    "russia_foreign_policy": [
-      "Россия", "РФ", "ВПК", "Минобороны", "Генштаб", "ЗВО", "Центральный округ",
-      "Южный округ", "Западный округ", "Сибирский округ", "Дальний Восток",
-      "Сухопутные войска", "ВКС", "Военно-морской флот", "Воздушно-космические силы"
-    ],
-    "middle_east": [
-      "Иран", "Израиль", "ХАМАС", "Исламский джихад", "Ливан", "Сирия", "Багдад",
-      "Тегеран", "Иерусалим", "Газа", "Рейхстаг", "Палестина", "Хезболла"
-    ],
-    "nato_eu": [
-      "НАТО", "Североатлантический альянс", "Брюссель", "Евросоюз", "ЕС",
-      "Вашингтон", "Пентагон", "Макрон", "Шольц", "Драги", "Киссинджер"
-    ],
-    "china_global_south": [
-      "Китай", "Пекин", "Си Цзиньпин", "БРИКС", "ШОС", "Глобальный Юг",
-      "Новое партнерство", "Минск", "Кашгар"
-    ],
-    "other_crisis_zones": [
-      "Куба", "Венесуэла", "Боливарианская республика", "Мадуро", "Хавьер Миланес",
-      "Африка", "Ливия", "Сахара", "Сомали"
-    ],
-    "elections_summits": [
-      "выборы", "саммит", "Г20", "Г7", "БРИКС", "ООН", "АСЕАН", "Африканский союз"
-    ],
-    "military_operations": [
-      "специальная военная операция", "СВО", "военное положение", "мобилизация",
-      "контрразведка", "диверсия", "теракт", "снаряды", "ракеты", "дроны"
-    ],
-    "diplomacy": [
-      "дипломатия", "переговоры", "санкции", "противодействие санкциям",
-      "визит", "встреча", "заявление", "интервью", "пресс-конференция"
-    ]
-  },
-  "fallback_sources": [
-    "Telegram каналы (через RSS)",
-    "Российские СМИ (РИА Новости, ТАСС через альтернативные каналы)",
-    "Международные агентства (Reuters, AFP через агрегаторы)"
+  "keywords": [
+    "Ukraine conflict",
+    "Crimea",
+    "Black Sea",
+    "Trump Zelenskyy meeting",
+    "G7 Ukraine policy",
+    "EU peace push",
+    "US-Iran ceasefire deal",
+    "Iran nuclear programme",
+    "Middle East tensions",
+    "Russia sanctions",
+    "FINA A Shadow Fleet",
+    "K-2 Brigade",
+    "Kyiv rocket attack",
+    "Sumy drone strike",
+    "Trump Iran deal",
+    "US-Iran MOU",
+    "Hormuz Strait",
+    "Israel-Iran relations",
+    "Iran sanctions",
+    "Russian artillery systems"
   ],
-  "notes": [
-    "Словарь создан вручную из-за недоступности автоматических источников",
-    "NewsNow и TASS временно недоступны — требуется проверка сетевых настроек",
-    "Рекомендуется использовать browser tools для сбора с альтернативных источников"
-  ]
+  "categories": {
+    "ukraine_conflict": [
+      "Crimea drone strikes",
+      "Black Sea tanker strike",
+      "K-2 Brigade operations",
+      "Kyiv rocket attacks",
+      "Sumy missile strikes",
+      "EU peace negotiations",
+      "G7 Ukraine policy"
+    ],
+    "us_iran_relations": [
+      "US-Iran ceasefire deal",
+      "Trump Iran deal",
+      "Iran nuclear programme",
+      "Hormuz Strait tensions",
+      "US-Iran MOU",
+      "Middle East peace terms"
+    ],
+    "sanctions_economy": [
+      "Russia sanctions",
+      "Sanctioned russian fleet",
+      "Oil market impact",
+      "Economic warfare"
+    ]
+  }
 }
