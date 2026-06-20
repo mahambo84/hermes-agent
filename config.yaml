@@ -451,7 +451,7 @@ cron:
   wrap_response: false
   max_parallel_jobs: null
   max_script_output_chars: 48000
-  script_timeout_seconds: 300
+  script_timeout_seconds: 0
   script_idle_timeout_seconds: 9000
   script_max_wall_seconds: 28800
   script_progress_poll_seconds: 30
