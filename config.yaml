@@ -9,7 +9,11 @@ lmstudio:
   single_chat_instance: true
   max_inflight_requests: 1
 providers: {}
-fallback_providers: []
+fallback_providers:
+- provider: GigaChat
+  model: GigaChat
+- provider: openrouter
+  model: deepseek/deepseek-v4-flash
 credential_pool_strategies: {}
 toolsets:
 - hermes-cli
@@ -165,74 +169,74 @@ bedrock:
     trace: disabled
 auxiliary:
   vision:
-    provider: auto
-    model: ''
+    provider: openrouter
+    model: google/gemini-2.5-flash-lite
     base_url: ''
     api_key: ''
     timeout: 120
     extra_body: {}
     download_timeout: 30
   web_extract:
-    provider: auto
-    model: ''
-    base_url: ''
+    provider: lmstudio
+    model: qwen/qwen3.5-9b
+    base_url: http://192.168.2.107:1234/v1
     api_key: ''
     timeout: 360
     extra_body: {}
   compression:
-    provider: auto
-    model: ''
-    base_url: ''
+    provider: lmstudio
+    model: qwen/qwen3.5-9b
+    base_url: http://192.168.2.107:1234/v1
     api_key: ''
     timeout: 120
     extra_body: {}
   session_search:
-    provider: auto
-    model: ''
-    base_url: ''
+    provider: lmstudio
+    model: qwen/qwen3.5-9b
+    base_url: http://192.168.2.107:1234/v1
     api_key: ''
     timeout: 30
     extra_body: {}
     max_concurrency: 3
   skills_hub:
-    provider: auto
-    model: ''
-    base_url: ''
+    provider: lmstudio
+    model: qwen/qwen3.5-9b
+    base_url: http://192.168.2.107:1234/v1
     api_key: ''
     timeout: 30
     extra_body: {}
   approval:
-    provider: auto
-    model: ''
-    base_url: ''
+    provider: lmstudio
+    model: qwen/qwen3.5-9b
+    base_url: http://192.168.2.107:1234/v1
     api_key: ''
     timeout: 30
     extra_body: {}
   mcp:
-    provider: auto
-    model: ''
-    base_url: ''
+    provider: lmstudio
+    model: qwen/qwen3.5-9b
+    base_url: http://192.168.2.107:1234/v1
     api_key: ''
     timeout: 30
     extra_body: {}
   title_generation:
-    provider: auto
-    model: ''
-    base_url: ''
+    provider: lmstudio
+    model: qwen/qwen3.5-9b
+    base_url: http://192.168.2.107:1234/v1
     api_key: ''
     timeout: 30
     extra_body: {}
   triage_specifier:
-    provider: auto
-    model: ''
-    base_url: ''
+    provider: lmstudio
+    model: qwen/qwen3.5-9b
+    base_url: http://192.168.2.107:1234/v1
     api_key: ''
     timeout: 120
     extra_body: {}
   curator:
-    provider: auto
-    model: ''
-    base_url: ''
+    provider: lmstudio
+    model: qwen/qwen3.5-9b
+    base_url: http://192.168.2.107:1234/v1
     api_key: ''
     timeout: 600
     extra_body: {}

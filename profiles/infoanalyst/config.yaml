@@ -117,8 +117,8 @@ bedrock:
     trace: disabled
 auxiliary:
   vision:
-    provider: auto
-    model: ''
+    provider: openrouter
+    model: google/gemini-2.5-flash-lite
     base_url: ''
     api_key: ''
     timeout: 120

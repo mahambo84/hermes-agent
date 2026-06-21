@@ -1,0 +1,50 @@
+# NewsNow Reader Configuration
+# Configure connection parameters for NewsNow aggregator
+
+urls:
+  main: https://www.newsnow.co.uk/h/
+  world: https://www.newsnow.co.uk/h/World+News
+  hot_topics: https://www.newsnow.co.uk/h/Hot+Topics
+  military: https://www.newsnow.co.uk/h/World+News/War+and+Terrorism/Military+%28World%29
+  middle_east: https://www.newsnow.co.uk/h/World+News/Middle+East
+  business: https://www.newsnow.co.uk/h/Business+&+Finance
+  technology: https://www.newsnow.co.uk/h/Technology
+
+keywords:
+  - war
+  - military
+  - defense
+  - security
+  - conflict
+  - troops
+  - drone
+  - missile
+  - sanctions
+  - iran
+  - ukraine
+  - russia
+  - nato
+  - israel
+  - hamas
+  - hezbollah
+  - taliban
+  - army
+  - navy
+  - air force
+  - siege
+  - strike
+  - attack
+  - invasion
+  - occupation
+  - president
+  - minister
+  - diplomacy
+  - treaty
+  - agreement
+  - peace
+  - ceasefire
+  - shooting
+  - bombing
+  - raid
+  - operation
+  - campaign

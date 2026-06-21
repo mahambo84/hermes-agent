@@ -1,0 +1,9 @@
+{
+  "last_report_path": "/home/maksim/.hermes/logs/curator/20260614-202713",
+  "last_run_at": "2026-06-14T20:27:13.517761+00:00",
+  "last_run_duration_seconds": 812.082996,
+  "last_run_summary": "auto: no changes; llm: Excellent! Now let me write the final human-readable summary:\n\n---\n\n## Consolidation Pass Complete\n\n### Clusters Processed\n\n**Cluster 1: Military-Digest Troubleshooting & Quality Analysis** (4 skills → 1 umbrella)\n\n| Original Skill | Action…\narchived 2 skill(s):\n  • digest-quality-analysis — pruned (stale)\n  • military-digest-troubleshooting — pruned (stale)\nfull report: hermes curator status",
+  "last_run_summary_shown_at": "2026-06-14T20:27:13.517761+00:00",
+  "paused": false,
+  "run_count": 6
+}
