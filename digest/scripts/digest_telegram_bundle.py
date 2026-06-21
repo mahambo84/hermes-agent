@@ -37,6 +37,8 @@ DRAFT_FILE = RUNTIME_DIR / "digest_draft_latest.json"
 ASSESSMENTS_FILE = RUNTIME_DIR / "news_assessments_latest.json"
 EDITORIAL_FILE = RUNTIME_DIR / "editorial_chain_latest.json"
 ASSEMBLED_FILE = RUNTIME_DIR / "digest_assembled_latest.json"
+# * Local final proofreading output (final_redactor.py); preferred when fresh.
+REDACTED_FILE = RUNTIME_DIR / "digest_redacted_latest.json"
 
 TEXT_FILE = RUNTIME_DIR / "telegram_digest_text.txt"
 SOURCES_FILE = RUNTIME_DIR / "telegram_digest_sources.txt"
@@ -67,6 +69,17 @@ def _build_main_text(
     editorial: Dict[str, Any],
     assembled: Dict[str, Any],
 ) -> str:
+    # * Высший приоритет: локальная финальная вычитка (final_redactor).
+    # * Используется только если проход принят и относится к текущему черновику
+    # * (защита от устаревшего digest_redacted_latest.json при пропуске стадии).
+    redacted = _load_json(REDACTED_FILE)
+    if isinstance(redacted, dict) and redacted.get("accepted"):
+        red_text = _safe_str(redacted.get("final_text") or "").strip()
+        draft_gen = _safe_str(draft.get("generated_at_utc") or "").strip()
+        red_gen = _safe_str(redacted.get("source_generated_at") or "").strip()
+        if red_text and (not draft_gen or draft_gen == red_gen):
+            return red_text
+
     # * Приоритет: финальный текст редакционной цепочки.
     final_text = _safe_str((editorial.get("final_text") if isinstance(editorial, dict) else "") or "").strip()
     if final_text:

@@ -589,6 +589,33 @@ digest_pipeline:
   style_rules_path: /home/maksim/.hermes/digest_style_rules.yaml
   contracts_path: /home/maksim/.hermes/digest/contracts.yaml
   sources_path: /home/maksim/.hermes/digest/sources_operational_full.yaml
+  # * Local final proofreading pass (independent stage after editorial, fully local on LM Studio).
+  # * Cloud is intentionally NOT used here: GigaChat refuses military-political texts.
+  final_redactor:
+    enabled: true
+    provider: lmstudio
+    base_url: http://192.168.2.107:1234/v1
+    model: vikhr-nemo-12b-instruct-r-21-09-24
+    # ! Management endpoint (load/unload) uses native v1 REST at /api/v1, not the OpenAI /v1 base_url above.
+    management_base_url: http://192.168.2.107:1234/api/v1
+    timeout_sec: 180
+    temperature: 0.2
+    max_chars: 10000
+    n_ctx: 32768
+    preserve: [facts, numbers, citations, region_block_order, dates]
+    apply_style_rules: true
+    deterministic_postpass: true
+    # * After the pass, reload primary so interactive chat/digest does not pay JIT reload latency.
+    restore_primary_after: qwen/qwen3.5-9b
+    manage_model_swap: true
+    # * Fully local fallback chain (aliases map to model ids in final_redactor.py).
+    # ! qwen primary excluded: it is a reasoning model returning empty content and
+    # ! is kept busy serving the rest of the pipeline. If Vikhr fails -> publish original.
+    fallback_chain: [vikhr, original]
+    # * Synchronous native load timeout (LM Studio JIT is cancelled by concurrent qwen loads).
+    load_timeout_sec: 180
+    # * Validation thresholds for accepting the model output (else fall back).
+    min_output_ratio: 0.6
   schedule:
     morning: 0 4 * * *
     evening: 30 18 * * *

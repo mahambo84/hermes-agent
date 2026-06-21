@@ -1189,6 +1189,22 @@ def main() -> int:
         fallback_text = build_fallback_digest_text(draft, assessments, args.mode)
         write_editorial_fallback(fallback_text, logger)
 
+    # ── Stage 3c: final_redactor (локальная финальная вычитка на Vikhr) ──────
+    # * Независимый локальный проход поверх editorial/draft. Не критичен: при
+    # * ошибке публикуется штатный текст. Включается env-флагом и config.enabled.
+    final_redactor_flag = os.environ.get("DIGEST_FINAL_REDACTOR", "1").strip().lower()
+    if final_redactor_flag not in ("0", "false", "no", "off"):
+        r_red = run_stage(
+            "final_redactor",
+            [py, str(SCRIPTS_DIR / "final_redactor.py"), "--mode", args.mode],
+            env,
+            int(env.get("DIGEST_FINAL_REDACTOR_TIMEOUT_SEC") or 600),
+            logger,
+        )
+        summary["stages"].append(r_red)
+        if not r_red.get("ok"):
+            summary["alerts"].append("final_redactor_failed")
+
     # ── Stage 4: telegram bundle + delivery (основной канал) ─────────────────
     tg_token, tg_chat = _resolve_telegram_env(env)
     telegram_sent_ok = False
