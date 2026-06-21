@@ -3,12 +3,12 @@
   "_source_fingerprint": {
     "config_yaml": {
       "path": "/home/maksim/.hermes/config.yaml",
-      "mtime_ns": 1780808793426638012,
+      "mtime_ns": 1781935095869301373,
       "size": 19459
     },
     "auth_json": {
       "path": "/home/maksim/.hermes/auth.json",
-      "semantic_sha256": "b753adf9bb2be7bf71d0dcbb90fd02bcbe74a337ba3dad8ad3842268cdc59ea4"
+      "semantic_sha256": "de03a9bbe93fbbacc21b94680d82486ac05641e0b1d2f2446d8b5fe952b5d63e"
     },
     "catalog": {
       "provider_catalog_sha256": "bcece7c1217662956080061eb932ac4111db32e8a1a88d08955118bcee8bf5e8",
@@ -43,12 +43,16 @@
       "provider_id": "custom:lmstudio",
       "models": [
         {
-          "id": "text-embedding-mxbai-embed-large-v1",
-          "label": "text-embedding-mxbai-embed-large-v1"
+          "id": "qwen/qwen3.5-9b:2",
+          "label": "qwen/qwen3.5-9b:2"
         },
         {
           "id": "qwen/qwen3.5-9b",
           "label": "qwen/qwen3.5-9b"
+        },
+        {
+          "id": "text-embedding-mxbai-embed-large-v1",
+          "label": "text-embedding-mxbai-embed-large-v1"
         },
         {
           "id": "text-embedding-nomic-embed-text-v1.5",
@@ -83,24 +87,6 @@
         {
           "id": "@custom:gigachat:GigaChat-Max",
           "label": "Gigachat MAX"
-        }
-      ]
-    },
-    {
-      "provider": "LM Studio",
-      "provider_id": "lmstudio",
-      "models": [
-        {
-          "id": "@lmstudio:text-embedding-mxbai-embed-large-v1",
-          "label": "text-embedding-mxbai-embed-large-v1"
-        },
-        {
-          "id": "@lmstudio:qwen/qwen3.5-9b",
-          "label": "qwen/qwen3.5-9b (LM Studio)"
-        },
-        {
-          "id": "@lmstudio:text-embedding-nomic-embed-text-v1.5",
-          "label": "text-embedding-nomic-embed-text-v1.5"
         }
       ]
     },
@@ -171,6 +157,28 @@
         {
           "id": "@copilot:gemini-2.5-pro",
           "label": "Gemini 2.5 PRO"
+        }
+      ]
+    },
+    {
+      "provider": "LM Studio",
+      "provider_id": "lmstudio",
+      "models": [
+        {
+          "id": "@lmstudio:qwen/qwen3.5-9b:2",
+          "label": "qwen/qwen3.5-9b:2 (LM Studio)"
+        },
+        {
+          "id": "@lmstudio:qwen/qwen3.5-9b",
+          "label": "qwen/qwen3.5-9b (LM Studio)"
+        },
+        {
+          "id": "@lmstudio:text-embedding-mxbai-embed-large-v1",
+          "label": "text-embedding-mxbai-embed-large-v1"
+        },
+        {
+          "id": "@lmstudio:text-embedding-nomic-embed-text-v1.5",
+          "label": "text-embedding-nomic-embed-text-v1.5"
         }
       ]
     },
@@ -289,6 +297,10 @@
         {
           "id": "nvidia/nemotron-3-ultra-550b-a55b:free",
           "label": "nvidia/nemotron-3-ultra-550b-a55b:free"
+        },
+        {
+          "id": "cohere/north-mini-code:free",
+          "label": "Cohere: North Mini Code (free)"
         },
         {
           "id": "nex-agi/nex-n2-pro:free",
