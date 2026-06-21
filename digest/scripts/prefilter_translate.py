@@ -96,7 +96,8 @@ def _call_llm(provider: str, prompt: str, timeout_sec: int) -> str:
     try:
         from lmstudio_chat import lmstudio_chat_payload_extras
 
-        body.update(lmstudio_chat_payload_extras())
+        # * ttl is LM Studio-only; gating by provider keeps it out of GigaChat/OpenRouter.
+        body.update(lmstudio_chat_payload_extras(provider))
     except ImportError:
         pass
     payload = json.dumps(body).encode("utf-8")

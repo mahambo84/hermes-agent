@@ -19,6 +19,14 @@ def _default_batch_size() -> int:
         return 64
 
 
+def _ttl_extra() -> dict[str, Any]:
+    """Idle TTL field for direct LM Studio embedding calls (ignored by the proxy)."""
+    raw = os.getenv("HERMES_LMSTUDIO_IDLE_TTL_SECONDS", "").strip()
+    if raw.isdigit() and int(raw) > 0:
+        return {"ttl": int(raw)}
+    return {}
+
+
 def _embed_texts_single_batch(
     texts: list[str],
     base_url: str,
@@ -29,7 +37,7 @@ def _embed_texts_single_batch(
     if not texts:
         return {"ok": True, "vectors": [], "latency_ms": 0, "error": None}
     url = base_url.rstrip("/") + "/embeddings"
-    payload = {"model": model, "input": texts}
+    payload = {"model": model, "input": texts, **_ttl_extra()}
     body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,

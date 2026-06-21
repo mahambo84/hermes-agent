@@ -4,8 +4,11 @@ model:
   base_url: http://192.168.2.107:1234/v1
   context_length: 131072
 # LM Studio: idle TTL for API/JIT loads; single_chat_instance limits parallel Hermes/digest LLM calls.
+# * idle_ttl_seconds=3600: JIT-loaded chat models (qwen primary etc.) auto-unload after 60 min
+# * of inactivity, freeing the shared GPU for unrelated tasks during long Hermes idle periods.
+# * Cost: ~30s qwen reload at the start of each scheduled run (acceptable for a 2x/day batch).
 lmstudio:
-  idle_ttl_seconds: 0
+  idle_ttl_seconds: 3600
   single_chat_instance: true
   max_inflight_requests: 1
 providers: {}
@@ -567,11 +570,7 @@ custom_providers:
   models:
     qwen/qwen3.5-9b:
       context_length: 131072
-    qwen3.5-9b-deepseek-v4-flash:
-      context_length: 65536
     yandexgpt-5-lite-8b-instruct:
-      context_length: 32768
-    qwen/qwen2.5-coder-14b:
       context_length: 32768
     text-embedding-mxbai-embed-large-v1: {}
     text-embedding-nomic-embed-text-v1.5: {}
@@ -605,8 +604,9 @@ digest_pipeline:
     preserve: [facts, numbers, citations, region_block_order, dates]
     apply_style_rules: true
     deterministic_postpass: true
-    # * After the pass, reload primary so interactive chat/digest does not pay JIT reload latency.
-    restore_primary_after: qwen/qwen3.5-9b
+    # * Leave the slot free after the pass (null = do not force-reload qwen): qwen JIT-reloads
+    # * with idle TTL on next use, so a long idle frees the GPU. Set to a model id to force-reload.
+    restore_primary_after: null
     manage_model_swap: true
     # * Fully local fallback chain (aliases map to model ids in final_redactor.py).
     # ! qwen primary excluded: it is a reasoning model returning empty content and

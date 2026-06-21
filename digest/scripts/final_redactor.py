@@ -380,7 +380,8 @@ def run(mode: str, dry_run: bool, in_path: str | None, out_path: str | None) -> 
     min_ratio = float(cfg.get("min_output_ratio") or DEFAULT_MIN_RATIO)
     temperature = float(cfg.get("temperature") if cfg.get("temperature") is not None else 0.2)
     vikhr_id = str(cfg.get("model") or "")
-    primary_id = str(cfg.get("restore_primary_after") or "qwen/qwen3.5-9b")
+    # * Empty/null => leave slot free after the pass (no forced primary reload).
+    primary_id = str(cfg.get("restore_primary_after") or "")
     manage_swap = bool(cfg.get("manage_model_swap", True))
     load_timeout = int(cfg.get("load_timeout_sec") or 180)
     chain = cfg.get("fallback_chain") or ["vikhr", "original"]
@@ -439,8 +440,9 @@ def run(mode: str, dry_run: bool, in_path: str | None, out_path: str | None) -> 
         for model_id in used_non_primary:
             for instance_id in loaded.get(model_id, []):
                 _unload_instance(mgmt_url, instance_id)
-        # * Best-effort restore so interactive chat / other consumers keep the primary.
-        if primary_id not in loaded:
+        # * Optional restore: only when explicitly configured. With idle TTL enabled we prefer
+        # * to leave the slot free so the GPU is released during long idle (qwen JIT-reloads later).
+        if primary_id and primary_id not in loaded:
             _ensure_loaded(mgmt_url, primary_id, load_timeout)
 
     result = {

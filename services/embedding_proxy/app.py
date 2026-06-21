@@ -36,6 +36,12 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 LMSTUDIO_BASE = os.environ.get("LMSTUDIO_BASE_URL", "http://192.168.2.107:1234/v1")
 LMSTUDIO_MODEL = os.environ.get("LMSTUDIO_EMBEDDING_MODEL", "text-embedding-mxbai-embed-large-v1")
 LMSTUDIO_TIMEOUT = float(os.environ.get("LMSTUDIO_TIMEOUT_SEC", "20"))
+# * Idle TTL (seconds) injected into LM Studio embedding requests so the embedding model
+# * auto-unloads after inactivity, freeing the shared GPU. 0/unset = disabled (no TTL).
+try:
+    LMSTUDIO_IDLE_TTL = int(os.environ.get("LMSTUDIO_IDLE_TTL_SECONDS", "0") or "0")
+except ValueError:
+    LMSTUDIO_IDLE_TTL = 0
 LMSTUDIO_HEALTH_TIMEOUT = float(os.environ.get("LMSTUDIO_HEALTH_TIMEOUT_SEC", "3"))
 LMSTUDIO_HEALTH_INPUT = os.environ.get("LMSTUDIO_HEALTH_INPUT", "healthz probe")
 
@@ -79,6 +85,14 @@ def _log_event(payload: dict) -> None:
         pass
 
 
+def _lmstudio_embed_body(model: str, inputs: list[str]) -> dict[str, Any]:
+    """Build the LM Studio embeddings payload, adding ``ttl`` when idle TTL is enabled."""
+    body: dict[str, Any] = {"model": model, "input": inputs}
+    if LMSTUDIO_IDLE_TTL > 0:
+        body["ttl"] = LMSTUDIO_IDLE_TTL
+    return body
+
+
 def _classify_provider_error(raw_error: str | None) -> str:
     if not raw_error:
         return "unknown"
@@ -113,7 +127,7 @@ def _normalize_inputs(raw: Any) -> list[str]:
 
 
 async def _call_lmstudio(inputs: list[str], *, request_model: str | None = None) -> tuple[bool, dict | str]:
-    body = {"model": request_model or LMSTUDIO_MODEL, "input": inputs}
+    body = _lmstudio_embed_body(request_model or LMSTUDIO_MODEL, inputs)
     started = time.monotonic()
     try:
         async with httpx.AsyncClient(timeout=LMSTUDIO_TIMEOUT) as client:
@@ -148,7 +162,7 @@ async def _probe_lmstudio_upstream() -> dict:
 
             embed_resp = await client.post(
                 f"{LMSTUDIO_BASE}/embeddings",
-                json={"model": LMSTUDIO_MODEL, "input": LMSTUDIO_HEALTH_INPUT},
+                json=_lmstudio_embed_body(LMSTUDIO_MODEL, [LMSTUDIO_HEALTH_INPUT]),
             )
             if embed_resp.status_code >= 400:
                 body = embed_resp.text[:200]
