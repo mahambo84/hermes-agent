@@ -389,7 +389,10 @@ def apply_collect_env(profile: Profile = "daily_full", *, mode: str | None = Non
     os.environ.setdefault("HERMES_VPN_PROFILE", "germaniya_156_118")
     os.environ.setdefault("HERMES_VPN_PROBE_URLS", "https://t.me,https://www.newsnow.co.uk")
     os.environ.setdefault("DIGEST_PIPELINE_BACKEND", "hermes_delegate")
-    os.environ.setdefault("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", "2")
+    # ! Single LM Studio GPU slot: serialize orchestrator events so concurrent
+    # ! JIT loads do not spawn a second qwen instance (qwen:2). Pair with the
+    # ! one-shot qwen pre-warm before the orchestrator.
+    os.environ.setdefault("DIGEST_ORCHESTRATOR_PARALLEL_WORKERS", "1")
     os.environ.setdefault("DIGEST_EDITORIAL_CHAIN_MULTI_LLM", "1")
     os.environ.setdefault("DIGEST_PUBLISH_BY_REGION", "1")
     os.environ.setdefault("DIGEST_EVENT_DELEGATE_SUBPROCESS", "1")

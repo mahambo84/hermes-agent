@@ -60,6 +60,22 @@ def _run_block_regen() -> None:
         return
 
 
+def _run_blocks_final_redactor() -> None:
+    """Independent local proofreading pass (Vikhr) over region blocks."""
+    import os
+
+    if os.environ.get("DIGEST_BLOCKS_FINAL_REDACTOR", "1").strip().lower() in ("0", "false", "no", "off"):
+        return
+    try:
+        if str(SCRIPTS_DIR) not in sys.path:
+            sys.path.insert(0, str(SCRIPTS_DIR))
+        from digest_blocks_final_redactor import run_blocks_final_redactor  # noqa: WPS433
+
+        run_blocks_final_redactor()
+    except Exception:
+        return
+
+
 def _run_quality_report() -> None:
     try:
         if str(SCRIPTS_DIR) not in sys.path:
@@ -108,6 +124,7 @@ def run_post_assemble(*, mode: str | None = None) -> tuple[int, int]:
             _apply_blocks_lexicon_pass()
             _run_blocks_editorial()
             _run_block_regen()
+            _run_blocks_final_redactor()
             _run_quality_report()
             return blocks_rc, 0
         from digest_assembly_runner import run_assembly_cascade_subprocess  # noqa: WPS433

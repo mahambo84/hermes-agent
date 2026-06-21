@@ -14,6 +14,55 @@ from pathlib import Path
 
 _SCRIPTS = Path(__file__).resolve().parent.parent / "digest" / "scripts"
 _RUNTIME = Path(__file__).resolve().parent.parent / "digest" / "runtime"
+_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _prewarm_lmstudio_primary() -> None:
+    """One-shot JIT load of the qwen primary (with idle TTL) before the orchestrator.
+
+    The orchestrator spawns concurrent delegate-worker subprocesses; if several
+    request the model before it is resident, LM Studio races their loads and may
+    spawn a second instance (``qwen:2``). A single pre-warm chat loads exactly one
+    instance up front - carrying ``ttl`` so it auto-unloads later - so every worker
+    reuses it. Best-effort: never blocks the pipeline on failure.
+    """
+    if os.environ.get("DIGEST_LMSTUDIO_PREWARM", "1").strip().lower() in ("0", "false", "no", "off"):
+        return
+    try:
+        import urllib.request
+
+        import yaml
+
+        cfg = yaml.safe_load((_ROOT / "config.yaml").read_text(encoding="utf-8")) or {}
+        model_cfg = cfg.get("model") or {}
+        if str(model_cfg.get("provider") or "").strip().lower() != "lmstudio":
+            return
+        base_url = str(model_cfg.get("base_url") or "").rstrip("/")
+        model_id = str(model_cfg.get("default") or "")
+        if not base_url or not model_id:
+            return
+        body: dict = {
+            "model": model_id,
+            "messages": [{"role": "user", "content": "ping"}],
+            "max_tokens": 1,
+            "temperature": 0,
+            "stream": False,
+        }
+        ttl_raw = os.environ.get("HERMES_LMSTUDIO_IDLE_TTL_SECONDS", "").strip()
+        if ttl_raw.isdigit() and int(ttl_raw) > 0:
+            body["ttl"] = int(ttl_raw)
+        api_key = os.environ.get("LMSTUDIO_API_KEY", "lm-studio")
+        req = urllib.request.Request(
+            f"{base_url}/chat/completions",
+            data=json.dumps(body).encode("utf-8"),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=180):  # noqa: S310
+            pass
+        print(f"## DIGEST_LMSTUDIO_PREWARM model={model_id} ttl={body.get('ttl', '-')}", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"## DIGEST_LMSTUDIO_PREWARM_SKIPPED {exc}", flush=True)
 
 
 def _find_resumable_run_id() -> str | None:
@@ -208,6 +257,8 @@ def _run_daily_slot_locked(slot_label: str) -> int:
     if resume_run_id:
         print(f"## DIGEST_ORCHESTRATOR_RESUME run_id={resume_run_id}", flush=True)
         orch_argv.extend(["--resume", resume_run_id])
+    # * Pre-warm a single qwen instance (with TTL) so concurrent workers don't race a load.
+    _prewarm_lmstudio_primary()
     orch_started = time.time()
     orch_proc = subprocess.run(orch_argv, check=False)
     print(f"## DIGEST_ORCHESTRATOR rc={orch_proc.returncode}", flush=True)
