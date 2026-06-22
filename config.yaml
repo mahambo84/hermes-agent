@@ -347,7 +347,7 @@ delegation:
   api_key: ''
   inherit_mcp_toolsets: true
   max_iterations: 50
-  child_timeout_seconds: 600
+  child_timeout_seconds: 1800
   reasoning_effort: ''
   max_concurrent_children: 1
   max_spawn_depth: 1
@@ -438,6 +438,9 @@ quick_commands:
   digest-now:
     type: alias
     target: /military-digest
+  cursor:
+    type: alias
+    target: /cursor-pro
 hooks: {}
 hooks_auto_accept: false
 personalities: {}

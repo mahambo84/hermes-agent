@@ -89,6 +89,8 @@ skills/**
 !skills/news/newsnow_reader/scripts/read.py
 !skills/news/newsnow_reader/scripts/read_nlp.py
 !skills/news/newsnow_reader/scripts/README.md
+!skills/cursor-pro/
+!skills/cursor-pro/SKILL.md
 
 bin/
 channel_directory.json
