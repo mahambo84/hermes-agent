@@ -20,15 +20,15 @@
       "schedule_display": "0 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 73
+        "completed": 74
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T14:48:04.854707+03:00",
-      "next_run_at": "2026-06-22T04:00:00+03:00",
-      "last_run_at": "2026-06-21T04:53:53.197744+03:00",
+      "next_run_at": "2026-06-23T04:00:00+03:00",
+      "last_run_at": "2026-06-22T04:43:14.964009+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -57,15 +57,15 @@
       "schedule_display": "45 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 36
+        "completed": 37
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-08T22:00:00+03:00",
-      "next_run_at": "2026-06-22T04:45:00+03:00",
-      "last_run_at": "2026-06-21T04:54:23.283887+03:00",
+      "next_run_at": "2026-06-23T04:45:00+03:00",
+      "last_run_at": "2026-06-22T04:45:27.707295+03:00",
       "last_status": "error",
       "last_error": "cannot import name 'strip_cron_invisible_chars' from 'tools.cronjob_tools' (/home/maksim/.hermes/hermes-agent/tools/cronjob_tools.py)",
       "last_delivery_error": null,
@@ -206,15 +206,15 @@
       "schedule_display": "10 4 * * *",
       "repeat": {
         "times": null,
-        "completed": 48
+        "completed": 49
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-04-25T16:11:47.068782+03:00",
-      "next_run_at": "2026-06-22T04:10:00+03:00",
-      "last_run_at": "2026-06-21T04:54:23.240990+03:00",
+      "next_run_at": "2026-06-23T04:10:00+03:00",
+      "last_run_at": "2026-06-22T04:43:44.999987+03:00",
       "last_status": "error",
       "last_error": "cannot import name 'strip_cron_invisible_chars' from 'tools.cronjob_tools' (/home/maksim/.hermes/hermes-agent/tools/cronjob_tools.py)",
       "last_delivery_error": null,
@@ -243,15 +243,15 @@
       "schedule_display": "0 5,17 * * *",
       "repeat": {
         "times": null,
-        "completed": 84
+        "completed": 85
       },
       "enabled": true,
       "state": "scheduled",
       "paused_at": null,
       "paused_reason": null,
       "created_at": "2026-05-07T19:25:58.350190+03:00",
-      "next_run_at": "2026-06-22T05:00:00+03:00",
-      "last_run_at": "2026-06-21T17:05:16.848973+03:00",
+      "next_run_at": "2026-06-22T17:00:00+03:00",
+      "last_run_at": "2026-06-22T05:04:59.276889+03:00",
       "last_status": "ok",
       "last_error": null,
       "last_delivery_error": null,
@@ -266,5 +266,5 @@
       "workdir": "/home/maksim/.hermes/scripts"
     }
   ],
-  "updated_at": "2026-06-21T17:05:16.850147+03:00"
+  "updated_at": "2026-06-22T05:04:59.278108+03:00"
 }

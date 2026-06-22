@@ -65,6 +65,61 @@ def _prewarm_lmstudio_primary() -> None:
         print(f"## DIGEST_LMSTUDIO_PREWARM_SKIPPED {exc}", flush=True)
 
 
+def _lmstudio_management_base() -> str:
+    """Derive the LM Studio native management base (``/api/v1``) from model.base_url."""
+    import yaml
+
+    cfg = yaml.safe_load((_ROOT / "config.yaml").read_text(encoding="utf-8")) or {}
+    base_url = str((cfg.get("model") or {}).get("base_url") or "").strip().rstrip("/")
+    if not base_url:
+        return ""
+    if base_url.endswith("/v1"):
+        return base_url[:-3].rstrip("/") + "/api/v1"
+    return base_url + "/api/v1"
+
+
+def _unload_all_lmstudio_llms() -> None:
+    """Guarantee the GPU slot is free after the run: unload every loaded LLM instance.
+
+    The blocks final-redactor already swaps qwen out for Vikhr and unloads Vikhr, but
+    a guaranteed sweep at the end covers paths where the redactor was skipped or where
+    publishing JIT-reloaded a model. Embedding models are left to their own idle TTL.
+    """
+    if os.environ.get("DIGEST_LMSTUDIO_UNLOAD_AFTER", "1").strip().lower() in ("0", "false", "no", "off"):
+        return
+    try:
+        import urllib.request
+
+        mgmt = _lmstudio_management_base()
+        if not mgmt:
+            return
+        req = urllib.request.Request(f"{mgmt}/models", method="GET")
+        with urllib.request.urlopen(req, timeout=10) as resp:  # noqa: S310
+            doc = json.loads(resp.read().decode("utf-8"))
+        instance_ids: list[str] = []
+        for model in doc.get("models", []) or []:
+            if model.get("type") != "llm":
+                continue
+            for inst in model.get("loaded_instances") or []:
+                if inst.get("id"):
+                    instance_ids.append(str(inst["id"]))
+        for instance_id in instance_ids:
+            try:
+                ureq = urllib.request.Request(
+                    f"{mgmt}/models/unload",
+                    data=json.dumps({"instance_id": instance_id}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urllib.request.urlopen(ureq, timeout=30):  # noqa: S310
+                    pass
+            except Exception:  # noqa: BLE001
+                continue
+        print(f"## DIGEST_LMSTUDIO_UNLOAD_AFTER unloaded={instance_ids}", flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"## DIGEST_LMSTUDIO_UNLOAD_AFTER_SKIPPED {exc}", flush=True)
+
+
 def _find_resumable_run_id() -> str | None:
     """Return latest pipeline run_id with unfinished item_status entries."""
     explicit = os.environ.get("DIGEST_PIPELINE_RESUME_RUN_ID", "").strip()
@@ -282,11 +337,15 @@ def _run_daily_slot_locked(slot_label: str) -> int:
             f"primary_rc={primary_rc} editorial_rc={editorial_rc}",
             flush=True,
         )
+        # * Free the GPU slot even on a degraded pipeline.
+        _unload_all_lmstudio_llms()
         return 2 if primary_rc != 0 else editorial_rc
     print("## DIGEST_PIPELINE_COMPLETE slot={}".format(slot_label), flush=True)
     if _publish_after_pipeline_enabled():
         pub_rc = _run_telegram_publish_after_pipeline()
         print(f"## DIGEST_TELEGRAM_PUBLISH_AFTER_PIPELINE rc={pub_rc}", flush=True)
+    # * Guarantee an empty GPU slot after the run (covers redactor-skipped / JIT-reload paths).
+    _unload_all_lmstudio_llms()
     return 0
 
 
