@@ -75,12 +75,16 @@ repo directory.
 assistant features) — do not pass them to the CLI. Mode selection works in the
 headless `-p` path; the ACP path (Path 2) always runs in `agent` mode.
 
-Plan-mode example:
+Plan-mode example (use `--output-format json` — `plan` mode prints nothing
+with `text`; the plan is in the JSON `result` field):
 
 ```bash
 /home/maksim/.local/bin/cursor-agent -p "Propose a refactor plan for <area>" \
-  --output-format text --model auto --mode plan --trust
+  --output-format json --model auto --mode plan --trust
 ```
+
+`ask` mode works with plain `--output-format text`. `agent` mode also works
+with `text` (default).
 
 ### Path 2: ACP delegation via `delegate_task` (Pro model as the sub-agent brain)
 
