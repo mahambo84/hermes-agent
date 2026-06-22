@@ -20,6 +20,41 @@ heavy reasoning and the file/terminal edits.
 This skill does NOT replace normal local edits for small changes — reach for it
 only when a task benefits from a frontier model or full agentic coding.
 
+> [!IMPORTANT]
+> The default local orchestrator (`qwen/qwen3.5-9b`) is too weak to reliably
+> drive Cursor: it tends to call `delegate_task` WITHOUT `acp_command` (so the
+> subagent runs on qwen again) and may fabricate a "done, tests passed" answer
+> WITHOUT calling any tool. Always confirm real work happened (files on disk,
+> git diff, test output) — never trust a success message at face value. The
+> most reliable way to use Cursor from a chat session is Path 0 below.
+
+## Path 0 (recommended for Web/Telegram): make Cursor Pro the session brain
+
+Instead of asking the weak orchestrator to delegate, switch the whole session's
+model to Cursor Pro. Then the strong Cursor model itself reasons and calls
+Hermes' tools, so it actually writes files / runs tests (verified end-to-end).
+
+In the chat (Web GUI or Telegram), send:
+
+```text
+/model copilot-acp --provider copilot-acp
+```
+
+Then give the coding task normally ("создай в <repo> файл … и тесты, прогони
+их"). To return to the local default afterwards:
+
+```text
+/model qwen/qwen3.5-9b --provider custom
+```
+(or `/new` to start a fresh session on the config default).
+
+Requirements (already configured here):
+- `~/.hermes/.env` sets `HERMES_COPILOT_ACP_COMMAND=/home/maksim/.local/bin/cursor-agent`
+  and `HERMES_COPILOT_ACP_ARGS=acp` (selecting provider `copilot-acp` spawns
+  `cursor-agent acp`).
+- The gateway must be restarted after editing `.env` so the vars load.
+- Cursor uses its CLI default model (`auto`) over ACP.
+
 ## When to Use
 
 - Large refactors, multi-file features, complex bug hunts.
@@ -108,16 +143,25 @@ delegate_task(
 - Model/mode are NOT controllable per-call here: the ACP path uses the Cursor
   CLI default model (currently `auto`) and always runs in `agent` mode. For an
   explicit model or `plan`/`ask` mode, use Path 1.
+- RELIABILITY CAVEAT: when the orchestrator is the weak local qwen, this path
+  is fragile — qwen often omits `acp_command` (delegating back to qwen) or
+  hallucinates success. Prefer Path 0 (switch the session model) for chat-driven
+  coding; use Path 2 only from a stronger orchestrator or when you can verify.
 
 ## Manual invocation (Telegram / Web / CLI)
 
 The user can trigger this skill on demand:
 
+- BEST (chat): `/model copilot-acp --provider copilot-acp` then state the task —
+  see Path 0. This is the only path that does not depend on the weak qwen
+  orchestrator choosing to delegate correctly.
 - `/cursor <task>` — quick alias for `/cursor-pro` (configured in `config.yaml`).
 - Natural language: "через Cursor …", "use Cursor Pro to …", "поручи Cursor …".
 
-When invoked, prefer Path 1 (headless `--model auto`) for real coding in a
-specific repo; use Path 2 for a Pro-brained sub-agent or parallel batches.
+When invoked, prefer Path 0 for chat-driven coding; use Path 1 (headless
+`--model auto`) for real coding in a specific repo when you control the
+`terminal` directly; use Path 2 for a Pro-brained sub-agent or parallel
+batches from a strong orchestrator.
 
 ## Model Selection
 
