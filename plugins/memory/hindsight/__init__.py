@@ -68,7 +68,7 @@ _PROVIDER_DEFAULT_MODELS = {
     "anthropic": "claude-haiku-4-5",
     "gemini": "gemini-2.5-flash",
     "groq": "openai/gpt-oss-120b",
-    "openrouter": "qwen/qwen3.5-9b",
+    "openrouter": "qwen/qwen3.6-35b-a3b",
     "minimax": "MiniMax-M2.7",
     "ollama": "gemma3:12b",
     "lmstudio": "local-model",
