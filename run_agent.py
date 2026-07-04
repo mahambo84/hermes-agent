@@ -5267,7 +5267,9 @@ class AIAgent:
                 return bool(github_model_reasoning_efforts(self.model))
             except Exception:
                 return False
-        if (self.provider or "").strip().lower() == "lmstudio":
+        from agent.lmstudio_reasoning import is_lmstudio_route
+
+        if is_lmstudio_route(self.provider):
             opts = self._lmstudio_reasoning_options_cached()
             # "off-only" (or absent) means no real reasoning capability.
             return any(opt and opt != "off" for opt in opts)

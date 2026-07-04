@@ -712,7 +712,9 @@ def build_api_kwargs(agent, api_messages: list) -> dict:
         or base_url_host_matches(agent.base_url, "moonshot.cn")
     )
     _is_tokenhub = base_url_host_matches(agent._base_url_lower, "tokenhub.tencentmaas.com")
-    _is_lmstudio = (agent.provider or "").strip().lower() == "lmstudio"
+    from agent.lmstudio_reasoning import is_lmstudio_route
+
+    _is_lmstudio = is_lmstudio_route(agent.provider)
 
     # Temperature: _fixed_temperature_for_model may return OMIT_TEMPERATURE
     # sentinel (temperature omitted entirely), a numeric override, or None.
@@ -1557,8 +1559,10 @@ def handle_max_iterations(agent, messages: list, api_call_count: int) -> str:
         # Mirror ChatCompletionsTransport.build_kwargs() so the summary path
         # — which calls chat.completions.create() directly without going
         # through the transport — sends the same shape the transport does.
+        from agent.lmstudio_reasoning import is_lmstudio_route
+
         _is_lmstudio_summary = (
-            (agent.provider or "").strip().lower() == "lmstudio"
+            is_lmstudio_route(agent.provider)
             and agent._supports_reasoning_extra_body()
         )
         _lm_reasoning_effort: str | None = (
