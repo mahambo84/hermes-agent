@@ -1121,6 +1121,28 @@ async def _send_telegram(token, chat_id, message, media_files=None, thread_id=No
             text_chunks = BasePlatformAdapter.truncate_message(
                 formatted, 4096, len_fn=utf16_len
             )
+            if len(text_chunks) > 1 and send_parse_mode == ParseMode.MARKDOWN_V2:
+                # truncate_message() appends a raw " (N/M)" suffix onto
+                # already-escaped MarkdownV2 text — the parens are unescaped,
+                # so Telegram rejects the whole chunk ("character '(' is
+                # reserved") and this falls through to the plain-text
+                # fallback below for every multi-chunk MarkdownV2 send. The
+                # gateway adapter's own send() already guards against this
+                # (plugins/platforms/telegram/adapter.py, _send()) — mirror
+                # the same fix here since this standalone path duplicates
+                # that chunking logic instead of reusing it.
+                try:
+                    from plugins.platforms.telegram.adapter import (
+                        _separate_chunk_indicator_from_fence,
+                    )
+                    text_chunks = [
+                        _separate_chunk_indicator_from_fence(
+                            re.sub(r" \((\d+)/(\d+)\)$", r" \\(\1/\2\\)", c)
+                        )
+                        for c in text_chunks
+                    ]
+                except Exception:
+                    pass  # Best-effort — worst case, reproduces the pre-fix behaviour.
             for chunk in text_chunks:
                 try:
                     last_msg = await _send_telegram_message_with_retry(
