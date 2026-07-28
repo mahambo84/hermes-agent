@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch, MagicMock
 
 import pytest
 
-from cron.scheduler import _resolve_origin, _resolve_delivery_target, _deliver_result, _send_media_via_adapter, run_job, SILENT_MARKER, _build_job_prompt, _resolve_cron_enabled_toolsets, _merge_mcp_into_per_job_toolsets
+from cron.scheduler import _resolve_origin, _resolve_delivery_target, _deliver_result, _send_media_via_adapter, run_job, SILENT_MARKER, _build_job_prompt, _resolve_cron_enabled_toolsets, _merge_mcp_into_per_job_toolsets, _summarize_cron_failure_for_delivery
 from tools.env_passthrough import clear_env_passthrough
 from tools.credential_files import clear_credential_files
 
@@ -4467,3 +4467,37 @@ class TestMultiTargetDeliveryContinuesOnFailure:
         assert "a@example.com" in result
         assert "b@example.com" in result
         assert mock_pool.submit.call_count == 2
+
+
+class TestSummarizeCronFailureForDelivery:
+    """Regression: a bare "429" substring match false-triggers on incidental
+    digits elsewhere in the error text (e.g. a hex event id dumped from a
+    JSON payload in a traceback), misclassifying an unrelated failure as a
+    provider rate limit."""
+
+    JOB = {"name": "Military Digest 04:00"}
+
+    def test_hex_id_containing_429_is_not_misclassified_as_rate_limit(self):
+        error = (
+            "Script exited with code 2\n"
+            'stderr:\n"event_ids": ["ev_d429f68cda276870"], '
+            "digest_assembly_cascade timeout after 3600s"
+        )
+        result = _summarize_cron_failure_for_delivery(self.JOB, error)
+        assert "rate limit" not in result
+        assert "timeout" in result
+
+    def test_real_429_status_code_still_classified_as_rate_limit(self):
+        error = "HTTPStatusError: 429 Too Many Requests"
+        result = _summarize_cron_failure_for_delivery(self.JOB, error)
+        assert "rate limit" in result
+
+    def test_rate_limit_phrase_still_classified_as_rate_limit(self):
+        error = "RuntimeError: hit weekly usage limit for this provider"
+        result = _summarize_cron_failure_for_delivery(self.JOB, error)
+        assert "weekly usage limit" in result
+
+    def test_timeout_phrase_still_classified_as_timeout(self):
+        error = "requests.exceptions.ReadTimeout: timed out"
+        result = _summarize_cron_failure_for_delivery(self.JOB, error)
+        assert "timeout" in result

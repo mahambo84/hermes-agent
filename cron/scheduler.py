@@ -59,7 +59,10 @@ def _summarize_cron_failure_for_delivery(job: dict, error: str | None) -> str:
     lower = text.lower()
 
     # Provider/API failures are the common noisy path. Keep these short.
-    if "429" in text or "rate limit" in lower or "usage limit" in lower:
+    # "429" needs a word boundary: a bare substring match false-triggers on
+    # incidental digits elsewhere in the error text (e.g. a hex event id
+    # like "ev_d429f68..." dumped from a JSON payload in the traceback).
+    if re.search(r"\b429\b", text) or "rate limit" in lower or "usage limit" in lower:
         reason = "rate limit"
         if "weekly usage limit" in lower:
             reason = "weekly usage limit"
